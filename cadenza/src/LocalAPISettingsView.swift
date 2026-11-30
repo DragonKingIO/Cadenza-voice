@@ -104,9 +104,9 @@ struct DeveloperView: View {
     var body: some View {
         SettingsPage {
             Section {
-                Toggle(L10n.tr("developer.enable"), isOn: Binding(get: { enabled }, set: { value in
+                Toggle(isOn: Binding(get: { enabled }, set: { value in
                     enabled = value; service?.setEnabled(value); status = service?.status ?? .stopped
-                }))
+                })) { SettingLabel(L10n.tr("developer.enable"), symbol: "network", tint: .blue) }
                 LabeledContent(L10n.tr("developer.status")) {
                     Text(statusText).foregroundStyle(status == .failed ? Color.orange : Color.secondary)
                 }
@@ -124,9 +124,9 @@ struct DeveloperView: View {
                             service.apply()
                         }
                 }
-                if portInvalid { Text(L10n.tr("developer.port.invalid")).font(.callout).foregroundStyle(.orange) }
+                if portInvalid { Callout(.warning, L10n.tr("developer.port.invalid")) }
             } footer: {
-                Text(L10n.tr("developer.enable.hint")).font(.callout).foregroundStyle(.secondary)
+                FooterNote(L10n.tr("developer.enable.hint"))
             }
 
             Section {
@@ -157,13 +157,16 @@ struct DeveloperView: View {
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     Text(example).font(.system(.callout, design: .monospaced)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                        .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color(nsColor: .textBackgroundColor).opacity(0.7), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color(nsColor: .separatorColor), lineWidth: 0.5))
                     Button(L10n.tr(copiedExample ? "developer.token.copied" : "developer.example.copy")) {
                         copy(example); copiedExample = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copiedExample = false }
                     }.buttonStyle(.borderless)
                 }
             } header: { Text(L10n.tr("developer.example")) } footer: {
-                Text(L10n.tr("developer.token.footer")).font(.callout).foregroundStyle(.secondary)
+                FooterNote(L10n.tr("developer.token.footer"))
             }
 
             Section {

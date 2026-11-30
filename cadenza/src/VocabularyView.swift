@@ -63,25 +63,33 @@ struct VocabularyView: View {
     var body: some View {
         SettingsPage {
             Section {
-                Toggle(L10n.tr("vocab.enable"), isOn: Binding(get: { model.vocabulary.enabled }, set: { v in model.persist { $0.vocabulary.enabled = v } }))
-                Toggle(L10n.tr("vocab.cloud"), isOn: Binding(get: { model.vocabulary.sendToCloud }, set: { v in model.persist { $0.vocabulary.sendToCloud = v } }))
+                Toggle(isOn: Binding(get: { model.vocabulary.enabled }, set: { v in model.persist { $0.vocabulary.enabled = v } })) { SettingLabel(L10n.tr("vocab.enable"), symbol: "character.book.closed.fill", tint: .orange) }
+                Toggle(isOn: Binding(get: { model.vocabulary.sendToCloud }, set: { v in model.persist { $0.vocabulary.sendToCloud = v } })) { SettingLabel(L10n.tr("vocab.cloud"), symbol: "icloud.fill", tint: .cyan) }
                     .disabled(!model.vocabulary.enabled)
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(L10n.tr("vocab.hint"))
-                    Text(L10n.tr("vocab.cloud.hint"))
-                }.font(.callout).foregroundStyle(.primary)
+                    FooterNote(L10n.tr("vocab.hint"))
+                    FooterNote(L10n.tr("vocab.cloud.hint"))
+                }
             }
             Section {
                 HStack {
                     TextField(L10n.tr("vocab.term"), text: $term).textFieldStyle(.roundedBorder)
                     TextField(L10n.tr("vocab.aliases"), text: $aliases, prompt: Text(L10n.tr("vocab.aliases.prompt"))).textFieldStyle(.roundedBorder)
-                    Button(L10n.tr("vocab.add")) { add() }.disabled(term.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Button { add() } label: { Label(L10n.tr("vocab.add"), systemImage: "plus") }.buttonStyle(.borderedProminent).disabled(term.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
-                if let message { Label(message, systemImage: "info.circle").font(.callout).foregroundStyle(.secondary) }
+                if let message { Callout(.info, message) }
+                if user.isEmpty {
+                    VStack(spacing: 6) {
+                        Image(systemName: "character.book.closed").font(.system(size: 26, weight: .light)).foregroundStyle(.orange.gradient)
+                        Text(L10n.tr("vocab.empty")).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    }.frame(maxWidth: .infinity).padding(.vertical, 12)
+                }
                 if user.count > 8 { TextField(L10n.tr("vocab.search"), text: $search).textFieldStyle(.roundedBorder) }
                 ForEach(shown, id: \.term) { entry in
-                    HStack {
+                    HStack(spacing: 10) {
+                        Text(String(entry.term.prefix(1))).font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(.orange)
+                            .frame(width: 24, height: 24).background(Color.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(entry.term)
                             if !entry.aliases.isEmpty { Text(entry.aliases.joined(separator: "、")).font(.caption).foregroundStyle(.secondary) }
@@ -91,24 +99,21 @@ struct VocabularyView: View {
                     }
                 }
                 HStack {
-                    Button(L10n.tr("vocab.import")) { importFile() }
-                    Button(L10n.tr("vocab.export")) { exportFile() }.disabled(user.isEmpty)
+                    Button { importFile() } label: { Label(L10n.tr("vocab.import"), systemImage: "square.and.arrow.down") }
+                    Button { exportFile() } label: { Label(L10n.tr("vocab.export"), systemImage: "square.and.arrow.up") }.disabled(user.isEmpty)
                 }
             } header: { Text(L10n.format("vocab.mine", String(user.count))) } footer: {
-                Text(L10n.tr("vocab.mine.hint")).font(.callout).foregroundStyle(.primary)
+                FooterNote(L10n.tr("vocab.mine.hint"))
             }
             Section {
                 if packs.isEmpty { Text(L10n.tr("vocab.packs.none")).foregroundStyle(.secondary) }
                 ForEach(packs, id: \.id) { pack in
                     Toggle(isOn: Binding(get: { model.vocabulary.isOn(pack) }, set: { v in model.persist { $0.vocabulary.packOverrides[pack.id] = v } })) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(pack.localizedName(language) + " · " + L10n.format("vocab.count", String(pack.entries.count)))
-                            Text(pack.localizedDescription(language)).font(.caption).foregroundStyle(.secondary)
-                        }
+                        SettingLabel(pack.localizedName(language) + " · " + L10n.format("vocab.count", String(pack.entries.count)), caption: pack.localizedDescription(language), symbol: "shippingbox.fill", tint: .brown)
                     }.disabled(!model.vocabulary.enabled)
                 }
             } header: { Text(L10n.tr("vocab.packs")) } footer: {
-                Text(L10n.tr("vocab.packs.hint")).font(.callout).foregroundStyle(.primary)
+                FooterNote(L10n.tr("vocab.packs.hint"))
             }
         }
         .onAppear { user = VocabularyStore.shared.user }

@@ -2,7 +2,28 @@ import AppKit
 import Carbon.HIToolbox
 
 enum SettingsPolishFixtures {
+    /// Build 27: menu-bar only by default, grouped sidebar, new window size.
+    static func runMenuBarAndSidebar(_ check:(String,Bool)->Void) {
+        let old=try? JSONDecoder().decode(BridgeConfig.self,from:Data("{}".utf8))
+        check("showDockIcon is false for an old config without the key",old?.showDockIcon == false)
+        check("showDockIcon is false in the default configuration",BridgeConfig.default().showDockIcon == false)
+        var on=BridgeConfig.default();on.showDockIcon=true
+        let again=(try? JSONEncoder().encode(on)).flatMap{try? JSONDecoder().decode(BridgeConfig.self,from:$0)}
+        check("showDockIcon true survives saving and loading",again?.showDockIcon == true)
+        check("the trigger coordinator stays off in a config that has no such key",old?.triggerCoordinatorEnabled == false)
+        check("Dock icon off means the accessory policy, on means regular",DockPresence.policy(showIcon:false) == .accessory && DockPresence.policy(showIcon:true) == .regular)
+        for showDeveloper in [false,true] {
+            let visible=MainTab.visible(showDeveloper:showDeveloper)
+            let listed=MainTabSection.visible(showDeveloper:showDeveloper).flatMap(\.tabs)
+            check("sidebar groups cover every visible tab exactly once (developer pages \(showDeveloper ? "shown":"hidden"))",listed.count == visible.count && Set(listed) == Set(visible))
+            check("the Advanced header is \(showDeveloper ? "shown":"hidden") when the developer pages are \(showDeveloper ? "shown":"hidden")",MainTabSection.visible(showDeveloper:showDeveloper).contains{$0.group == .advanced} == showDeveloper)
+        }
+        check("every tab belongs to one sidebar group",MainTab.allCases.allSatisfy{tab in MainTabGroup.allCases.filter{$0.tabs.contains(tab)}.count == 1})
+        check("sidebar group titles are localized",MainTabGroup.allCases.allSatisfy{!$0.title.hasPrefix("sidebar.group.")})
+        check("settings window opens at 900x640 and shrinks to 760x520",MainWindowLayout.defaultSize == NSSize(width:900,height:640) && MainWindowLayout.minimumSize == NSSize(width:760,height:520))
+    }
     static func run(_ check:(String,Bool)->Void) {
+        runMenuBarAndSidebar(check)
         for parent:CGFloat in [520,560,820] {
             for screen:CGFloat in [700,900,1200] {
                 let height=ProviderSheetLayout.height(parentHeight:parent,screenHeight:screen)

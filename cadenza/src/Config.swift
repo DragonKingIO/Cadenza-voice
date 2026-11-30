@@ -95,6 +95,8 @@ struct BridgeConfig: Codable {
     var microphoneUID = ""
     var inputMode = "hold"
     var triggerCoordinatorEnabled = false
+    /// Menu-bar only by default; true also shows the app icon in the Dock. Old configs without the key load as false.
+    var showDockIcon = false
     var triggerThresholdSec = 0.3
     var triggerNoSpeechSec = 10.0
     var triggerPostSpeechSec = 20.0
@@ -254,6 +256,7 @@ struct BridgeConfig: Codable {
     }
 
     enum CodingKeys: String, CodingKey {
+        case showDockIcon
         case triggerCoordinatorEnabled, triggerThresholdSec, triggerNoSpeechSec, triggerPostSpeechSec
         case localModel, screenshot, polish, refine, vocabulary, translate, llmProfiles
         case cloudASR, localASRMappings, appearanceMode, microphoneUID, inputMode, holdShortcutEnabled, toggleShortcutEnabled, toggleTrigger
@@ -280,6 +283,7 @@ struct BridgeConfig: Codable {
         appearanceMode = try d.decodeIfPresent(String.self,forKey:.appearanceMode) ?? "system"
         microphoneUID = try d.decodeIfPresent(String.self, forKey: .microphoneUID) ?? ""
         triggerCoordinatorEnabled = try d.decodeIfPresent(Bool.self, forKey: .triggerCoordinatorEnabled) ?? false
+        showDockIcon = try d.decodeIfPresent(Bool.self, forKey: .showDockIcon) ?? false
         triggerThresholdSec = try d.decodeIfPresent(Double.self, forKey: .triggerThresholdSec) ?? 0.3
         triggerNoSpeechSec = try d.decodeIfPresent(Double.self, forKey: .triggerNoSpeechSec) ?? 10
         triggerPostSpeechSec = try d.decodeIfPresent(Double.self, forKey: .triggerPostSpeechSec) ?? 20
@@ -321,6 +325,7 @@ struct BridgeConfig: Codable {
         try d.encode(appearanceMode,forKey:.appearanceMode)
         try d.encode(microphoneUID, forKey: .microphoneUID)
         try d.encode(triggerCoordinatorEnabled,forKey:.triggerCoordinatorEnabled)
+        try d.encode(showDockIcon,forKey:.showDockIcon)
         try d.encode(triggerThresholdSec,forKey:.triggerThresholdSec)
         try d.encode(triggerNoSpeechSec,forKey:.triggerNoSpeechSec)
         try d.encode(triggerPostSpeechSec,forKey:.triggerPostSpeechSec)
@@ -383,17 +388,29 @@ final class ConfigStore {
             } else {
                 config = BridgeConfig.default()
                 validationErrors = ["配置文件校验失败，已用内置默认：" + errs.joined(separator: "；")]
+                holdDefaults(reason: "validation-failed")
             }
         } else {
             config = BridgeConfig.default()
             if FileManager.default.fileExists(atPath: fileURL.path) {
                 validationErrors = ["配置文件解析失败，已用内置默认"]
+                holdDefaults(reason: "decode-failed")
             } else {
                 config = initial
+                Log.write("config-defaults-applied reason=file-missing")
                 save() // 首次运行写出有效默认配置，保证菜单编辑/重载路径可用
                 Log.write("first-run default-config-written")
             }
         }
+    }
+
+    /// True while the app runs on built-in defaults only because the file could not be used: saves wait for a real edit (Build 28).
+    private(set) var defaultsHoldingUnreadableFile = false
+
+    private func holdDefaults(reason: String) {
+        defaultsHoldingUnreadableFile = true
+        let kept = ConfigGuard.preserveUnreadable(at: fileURL)
+        Log.write("config-defaults-applied reason=\(reason) kept-copy=\(kept != nil)")
     }
 
     /// 显式重载：校验通过才替换，失败沿用当前配置并返回 false
@@ -411,6 +428,7 @@ final class ConfigStore {
         }
         config = loaded
         validationErrors = []
+        defaultsHoldingUnreadableFile = false
         return true
     }
 
@@ -426,14 +444,17 @@ final class ConfigStore {
         }
         config = copy
         validationErrors = []
+        defaultsHoldingUnreadableFile = false   // the person changed something; the unreadable original stays in its kept copy
         return true
     }
 
     @discardableResult
     func save() -> Bool {
+        if defaultsHoldingUnreadableFile { return false }
         try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         do {
             let data = try JSONEncoder().encode(config)
+            ConfigGuard.beforeWrite(of: data, at: fileURL)
             try writeFile(data,fileURL)
             return true
         } catch { return false }

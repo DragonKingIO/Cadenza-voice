@@ -31,9 +31,12 @@ enum SidebarClickFixtures {
         guard let table=find(window.contentView,NSTableView.self) ?? find(window.contentView,NSOutlineView.self) else{check("sidebar: native list found",false);return}
         for _ in 0..<40 where !(window.isKeyWindow && NSApp.isActive) {NSApp.activate(ignoringOtherApps:true);window.makeKeyAndOrderFront(nil);pump(0.25)}
         print("[sidebar-debug] key=\(window.isKeyWindow) active=\(NSApp.isActive) selected=\(table.selectedRow) tab=\(model.tab.rawValue)")
-        let tabs=MainTab.visible(showDeveloper:model.showDeveloper)
-        check("sidebar: one row per visible tab (\(table.numberOfRows) rows, \(tabs.count) tabs)",table.numberOfRows==tabs.count)
-        for (index,tab) in tabs.enumerated().reversed() {
+        // Grouped sidebar: each section contributes a header row before its tabs, in the order the groups are listed.
+        let sections=MainTabSection.visible(showDeveloper:model.showDeveloper)
+        var rows:[(index:Int,tab:MainTab)]=[];var rowIndex=0
+        for section in sections {rowIndex+=1;for tab in section.tabs {rows.append((rowIndex,tab));rowIndex+=1}}
+        check("sidebar: one row per visible tab plus one header per group (\(table.numberOfRows) rows, \(rows.count) tabs, \(sections.count) headers)",table.numberOfRows==rows.count+sections.count)
+        for (index,tab) in rows.reversed() {
             let rowRect=table.convert(table.rect(ofRow:index),to:nil)
             click(window,at:NSPoint(x:rowRect.midX,y:rowRect.midY))
             if model.tab != tab {print("[sidebar-debug] row \(index): selectedRow=\(table.selectedRow) tab=\(model.tab.rawValue) firstResponder=\(String(describing:window.firstResponder.map{type(of:$0)}))")}

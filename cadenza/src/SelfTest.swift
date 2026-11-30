@@ -26,6 +26,7 @@ enum SelfTest {
         ASRSettingsFixtures.run(check)
         ASREntryFixtures.run(check)
         LocalModelFixtures.run(check)
+        ConfigGuardFixtures.run(check)
         ScreenshotFixtures.run(check)
         SharedCredentialsFixtures.run(check)
         BatchTranscriptionFixtures.run(check)

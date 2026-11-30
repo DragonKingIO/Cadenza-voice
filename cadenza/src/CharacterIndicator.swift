@@ -276,7 +276,7 @@ struct IndicatorStyleSection: View {
                 Text(L10n.tr("indicator.waveform")).tag(IndicatorStyle.waveform)
                 Text(L10n.tr("indicator.character")).tag(IndicatorStyle.character)
             }
-            .pickerStyle(.segmented)
+            .neutralMenu()
             .onChange(of: style) { _, value in
                 IndicatorStyle.current = value
                 if value == .character { loadCharacter() }
@@ -304,7 +304,7 @@ struct IndicatorStyleSection: View {
         } header: {
             Text(L10n.tr("indicator.header"))
         } footer: {
-            Text(L10n.tr("indicator.hint")).font(.callout).foregroundStyle(.primary)
+            Text(L10n.tr("indicator.hint")).font(.callout).foregroundStyle(.secondary)
         }
         .onReceive(NotificationCenter.default.publisher(for: .characterAssetsReady)) { _ in
             assetsReady = CharacterAssets.ready

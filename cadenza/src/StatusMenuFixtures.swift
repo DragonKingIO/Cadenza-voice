@@ -24,7 +24,7 @@ enum StatusMenuFixtures {
             check("\(state) settings and quit shortcuts",entry("settings")?.keyEquivalent=="," && entry("quit")?.keyEquivalent=="q" && entry("settings")?.keyEquivalentModifierMask == .command)
             check("\(state) copy protects empty or active results",entry("copy")?.isEnabled == !s.busy)
             check("\(state) busy blocks config and pause",entry("engine")?.submenu?.items.first?.isEnabled == !s.busy && entry("pause")?.isEnabled == !s.busy)
-            check("\(state) current values are native subtitles",entry("engine")?.subtitleText==L10n.tr("engine.iflytek") && entry("mic")?.subtitleText==L10n.tr("ui.04b77083689b"))
+            check("\(state) current values are right-aligned in the title",entry("engine")?.subtitleText==L10n.tr("engine.iflytek") && entry("mic")?.subtitleText==L10n.tr("ui.04b77083689b") && (entry("engine")?.attributedTitle?.string.hasSuffix("\t"+L10n.tr("engine.iflytek")) ?? false))
             check("\(state) unconfigured engine disabled",entry("engine")?.submenu?.items[2].isEnabled==false)
             check("\(state) symbol respects template color",StatusMenuController.image(s)?.isTemplate==s.template)
             check("\(state) quit targets the application",entry("quit")?.target === NSApplication.shared)
@@ -91,5 +91,107 @@ enum StatusMenuFixtures {
             menu.popUp(positioning:nil,at:NSPoint(x:100,y:(NSScreen.main?.frame.maxY ?? 800)-60),in:nil)
         }
         app.run();return 0
+    }
+
+    /// Offscreen picture of the menu for design review: the real header view, and every item's real image, title,
+    /// attributed title, value and key equivalent laid out the way AppKit lays out a menu. An approximation of the
+    /// system menu chrome (material, highlight), not a screenshot of NSMenu.
+    static func renderImage(_ state:String,output:String)->Int32 {
+        let app=NSApplication.shared;app.setActivationPolicy(.accessory)
+        let dark=CommandLine.arguments.contains("--preview-brand-theme=dark")
+        let appearance=NSAppearance(named:dark ? .darkAqua:.aqua)!
+        NSApp.appearance=appearance
+        var s=snapshot(state)
+        s.update=CommandLine.arguments.contains("--preview-update") ? UpdateInfo(version:"1.3.7",pageURL:URL(string:"https://github.com/")!,notes:[],published:"2026-11-01"):nil
+        s.screenshotShortcut="⌃⇧A";s.ocrShortcut="⌃⇧S";s.hasOriginalResult=true
+        s.translations=[.init(title:L10n.tr("menu.translate.off"),value:"",available:true)]
+        s.hardware=(L10n.tr("hardware.title"),"43%")
+        let menu=NSMenu();StatusMenuController.rebuild(menu,s:s,target:NSObject())
+        let font=NSFont.menuFont(ofSize:0)
+        func titleWidth(_ i:NSMenuItem)->CGFloat {(i.attributedTitle?.size().width ?? (i.title as NSString).size(withAttributes:[.font:font]).width)}
+        let contentWidth=max(StatusMenuHeaderView.width,(menu.items.map{titleWidth($0)+44+($0.keyEquivalent.isEmpty ? 0:40)+($0.submenu == nil ? 0:24)}.max() ?? 0)+28)
+        let w=ceil(contentWidth),pad:CGFloat=6
+        var rows:[(NSMenuItem,CGFloat)]=[]
+        for i in menu.items {
+            if let v=i.view {v.appearance=appearance;v.frame.size.width=w;v.layoutSubtreeIfNeeded();rows.append((i,v.frame.height))}
+            else if i.isSeparatorItem {rows.append((i,11))}
+            else if i.isSectionHeader {rows.append((i,24))}
+            else {rows.append((i,24))}
+        }
+        let h=rows.reduce(pad*2){$0+$1.1}
+        let scale:CGFloat=2,margin:CGFloat=24
+        let size=NSSize(width:w+margin*2,height:h+margin*2)
+        guard let rep=NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:Int(size.width*scale),pixelsHigh:Int(size.height*scale),bitsPerSample:8,samplesPerPixel:4,hasAlpha:true,isPlanar:false,colorSpaceName:.deviceRGB,bytesPerRow:0,bitsPerPixel:0) else {return 3}
+        rep.size=size
+        // Menu item views draw only when hosted in a window; snapshot them first in a clear offscreen one.
+        var viewImages:[ObjectIdentifier:NSBitmapImageRep]=[:]
+        for (i,_) in rows {
+            guard let v=i.view else {continue}
+            let host=NSWindow(contentRect:v.bounds,styleMask:[.borderless],backing:.buffered,defer:false)
+            host.isReleasedWhenClosed=false;host.backgroundColor = .clear;host.isOpaque=false;host.appearance=appearance
+            let holder=NSView(frame:v.bounds);host.contentView=holder;holder.addSubview(v);v.frame=holder.bounds
+            holder.layoutSubtreeIfNeeded();holder.displayIfNeeded()
+            if let bitmap=holder.bitmapImageRepForCachingDisplay(in:holder.bounds) {
+                holder.cacheDisplay(in:holder.bounds,to:bitmap);viewImages[ObjectIdentifier(i)]=bitmap
+            }
+            v.removeFromSuperview();host.close()
+        }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current=NSGraphicsContext(bitmapImageRep:rep)
+        appearance.performAsCurrentDrawingAppearance {
+            (dark ? NSColor(white:0.12,alpha:1):NSColor(white:0.86,alpha:1)).setFill();NSRect(origin:.zero,size:size).fill()
+            let panel=NSRect(x:margin,y:margin,width:w,height:h)
+            NSGraphicsContext.saveGraphicsState()
+            let shadow=NSShadow();shadow.shadowBlurRadius=18;shadow.shadowOffset=NSSize(width:0,height:-6);shadow.shadowColor=NSColor.black.withAlphaComponent(0.25);shadow.set()
+            (dark ? NSColor(white:0.20,alpha:0.97):NSColor(white:0.97,alpha:0.97)).setFill()
+            NSBezierPath(roundedRect:panel,xRadius:12,yRadius:12).fill()
+            NSGraphicsContext.restoreGraphicsState()
+            NSColor.separatorColor.setStroke();let border=NSBezierPath(roundedRect:panel.insetBy(dx:0.5,dy:0.5),xRadius:12,yRadius:12);border.lineWidth=0.5;border.stroke()
+            var y=panel.maxY-pad
+            for (i,height) in rows {
+                y-=height
+                let row=NSRect(x:panel.minX,y:y,width:w,height:height)
+                if let v=i.view {
+                    _=v;viewImages[ObjectIdentifier(i)]?.draw(in:row,from:.zero,operation:.sourceOver,fraction:1,respectFlipped:true,hints:nil)
+                    continue
+                }
+                if i.isSeparatorItem {NSColor.separatorColor.setFill();NSRect(x:row.minX+12,y:row.midY,width:row.width-24,height:1).fill();continue}
+                if i.isSectionHeader {
+                    (i.title as NSString).draw(at:NSPoint(x:row.minX+14,y:row.minY+4),withAttributes:[.font:NSFont.systemFont(ofSize:11,weight:.semibold),.foregroundColor:NSColor.secondaryLabelColor]);continue
+                }
+                let textColor:NSColor=i.isEnabled ? .labelColor:.tertiaryLabelColor
+                if let image=i.image {
+                    let tinted=image.isTemplate ? image.tinted(textColor):image
+                    let r=NSRect(x:row.minX+14+(16-image.size.width)/2,y:row.midY-image.size.height/2,width:image.size.width,height:image.size.height)
+                    tinted.draw(in:r)
+                }
+                let titleOrigin=NSPoint(x:row.minX+38,y:row.minY+4)
+                if let attributed=i.attributedTitle {
+                    let m=NSMutableAttributedString(attributedString:attributed)
+                    if !i.isEnabled {m.addAttribute(.foregroundColor,value:NSColor.tertiaryLabelColor,range:NSRange(location:0,length:(i.title as NSString).length))}
+                    m.draw(at:titleOrigin)
+                } else {(i.title as NSString).draw(at:titleOrigin,withAttributes:[.font:font,.foregroundColor:textColor])}
+                if !i.keyEquivalent.isEmpty {
+                    let k="⌘"+i.keyEquivalent.uppercased() as NSString,a:[NSAttributedString.Key:Any]=[.font:font,.foregroundColor:NSColor.secondaryLabelColor]
+                    k.draw(at:NSPoint(x:row.maxX-14-k.size(withAttributes:a).width,y:titleOrigin.y),withAttributes:a)
+                }
+                if i.submenu != nil, let chevron=NSImage(systemSymbolName:"chevron.right",accessibilityDescription:nil)?.withSymbolConfiguration(.init(pointSize:10,weight:.semibold)) {
+                    chevron.tinted(.secondaryLabelColor).draw(in:NSRect(x:row.maxX-20,y:row.midY-chevron.size.height/2,width:chevron.size.width,height:chevron.size.height))
+                }
+            }
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        guard let data=rep.representation(using:.png,properties:[:]) else {return 3}
+        do {try data.write(to:URL(fileURLWithPath:output))} catch {return 3}
+        return 0
+    }
+}
+
+private extension NSImage {
+    func tinted(_ color:NSColor)->NSImage {
+        let image=NSImage(size:size,flipped:false){rect in
+            self.draw(in:rect);color.set();rect.fill(using:.sourceAtop);return true
+        }
+        return image
     }
 }

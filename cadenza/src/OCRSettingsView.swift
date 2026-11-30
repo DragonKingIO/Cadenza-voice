@@ -118,33 +118,33 @@ struct OCRSettingsView: View {
     var body: some View {
         SettingsPage {
             Section {
-                EngineRow(title: L10n.tr("ocr.engine.vision"), detail: L10n.tr("ocr.engine.vision.detail"), badge: L10n.tr("ocr.engine.builtin"), selected: settings.ocrEngine == "vision", configurable: false,
+                EngineRow(symbol: "eye.fill", tint: .blue, title: L10n.tr("ocr.engine.vision"), detail: L10n.tr("ocr.engine.vision.detail"), badge: L10n.tr("ocr.engine.builtin"), selected: settings.ocrEngine == "vision", configurable: false,
                           onSelect: { model.selectOCREngine("vision") }, onConfigure: {})
                 ForEach(OCRProvider.allCases) { provider in
-                    EngineRow(title: provider.title, detail: detail(for: provider), badge: nil, selected: settings.ocrEngine == provider.rawValue, configurable: true,
+                    EngineRow(symbol: "cloud.fill", tint: .indigo, title: provider.title, detail: detail(for: provider), badge: nil, selected: settings.ocrEngine == provider.rawValue, configurable: true,
                               onSelect: { model.selectOCREngine(provider.rawValue) }, onConfigure: { model.configuringOCR = provider })
                 }
-            } header: { Text(L10n.tr("ocr.engines.header")) } footer: { Text(L10n.tr("ocr.engines.footer")).font(.callout).foregroundStyle(.primary) }
+            } header: { Text(L10n.tr("ocr.engines.header")) } footer: { FooterNote(L10n.tr("ocr.engines.footer")) }
 
             if !localModels.isEmpty {
                 Section {
                     ForEach(localModels) { entry in OCRLocalModelRow(entry: entry, center: center, model: model, askDelete: { deleting = entry }) }
                 } header: { Text(L10n.tr("ocr.local.header")) } footer: {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(L10n.tr(PaddleOCREngine.isAvailable ? "ocr.local.footer" : "ppocr.err.runtime")).font(.callout).foregroundStyle(.primary)
-                        if localModels.contains(where: { $0.profile != nil }) { Text(L10n.tr("local.profile.footnote")).font(.caption).foregroundStyle(.secondary) }
+                        FooterNote(L10n.tr(PaddleOCREngine.isAvailable ? "ocr.local.footer" : "ppocr.err.runtime"))
+                        if localModels.contains(where: { $0.profile != nil }) { FooterNote(L10n.tr("local.profile.footnote")) }
                     }
                 }
             }
 
             Section {
-                Toggle(L10n.tr("ocr.fallback"), isOn: Binding(get: { settings.ocrFallback }, set: { v in model.persist { $0.screenshot.ocrFallback = v } }))
-            } header: { Text(L10n.tr("ocr.fallback.header")) } footer: { Text(L10n.tr("ocr.fallback.footer")).font(.callout).foregroundStyle(.primary) }
+                Toggle(isOn: Binding(get: { settings.ocrFallback }, set: { v in model.persist { $0.screenshot.ocrFallback = v } })) { SettingLabel(L10n.tr("ocr.fallback"), symbol: "arrow.uturn.backward.circle.fill", tint: .orange) }
+            } header: { Text(L10n.tr("ocr.fallback.header")) } footer: { FooterNote(L10n.tr("ocr.fallback.footer")) }
 
             Section {
-                LabeledContent(L10n.tr("ocr.privacy.local")) { Text(L10n.tr("ocr.privacy.localValue")).foregroundStyle(.secondary) }
-                LabeledContent(L10n.tr("ocr.privacy.cloud")) { Text(cloudSummary).foregroundStyle(.secondary) }
-            } header: { Text(L10n.tr("ocr.privacy.header")) } footer: { Text(L10n.tr("ocr.privacy.footer")).font(.callout).foregroundStyle(.primary) }
+                LabeledContent { Text(L10n.tr("ocr.privacy.localValue")).foregroundStyle(.secondary) } label: { SettingLabel(L10n.tr("ocr.privacy.local"), symbol: "desktopcomputer", tint: .green) }
+                LabeledContent { Text(cloudSummary).foregroundStyle(.secondary) } label: { SettingLabel(L10n.tr("ocr.privacy.cloud"), symbol: "icloud.fill", tint: .cyan) }
+            } header: { Text(L10n.tr("ocr.privacy.header")) } footer: { FooterNote(L10n.tr("ocr.privacy.footer")) }
         }
         .sheet(item: $model.configuringOCR) { provider in
             OCRProviderSheet(draft: model.ocrDraft(provider)) { model.configuringOCR = nil; model.sync() }
@@ -231,15 +231,18 @@ private struct OCRLocalModelRow: View {
 }
 
 private struct EngineRow: View {
+    var symbol: String = "text.viewfinder"
+    var tint: Color = .accentColor
     let title: String, detail: String
     let badge: String?
     let selected: Bool, configurable: Bool
     let onSelect: () -> Void, onConfigure: () -> Void
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
+        HStack(spacing: 10) {
+            RowIcon(symbol: symbol, tint: tint)
+            VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) { Text(title); if let badge { Text(badge).font(.caption2).padding(.horizontal, 6).padding(.vertical, 1).background(.quaternary, in: Capsule()) } }
-                Text(detail).font(.callout).foregroundStyle(.secondary)
+                Text(detail).font(.footnote).foregroundStyle(.secondary)
             }
             Spacer()
             if configurable { Button(L10n.tr("engine.configure"), action: onConfigure).buttonStyle(.bordered) }
@@ -278,7 +281,7 @@ struct OCRProviderSheet: View {
                 }
                 Section {
                     Toggle(L10n.format("ocr.sheet.consent", draft.provider.title), isOn: $draft.consent)
-                } footer: { Text(L10n.tr("ocr.sheet.consent.detail")).font(.callout).foregroundStyle(.primary) }
+                } footer: { Text(L10n.tr("ocr.sheet.consent.detail")).font(.callout).foregroundStyle(.secondary) }
             }
             .formStyle(.grouped).scrollContentBackground(.hidden)
             if !draft.feedback.isEmpty {
