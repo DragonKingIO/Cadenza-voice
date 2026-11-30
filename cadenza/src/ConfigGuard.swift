@@ -138,11 +138,26 @@ enum ConfigGuardFixtures {
             c("the unreadable file is kept aside", names(d, ConfigGuard.unreadablePrefix).count == 1 && (try? Data(contentsOf: d.appendingPathComponent(names(d, ConfigGuard.unreadablePrefix)[0]))) == junk)
             let saved = store.save()
             c("a background save does not replace it with defaults", !saved && (try? Data(contentsOf: url)) == junk)
+            c("a mutate that changes nothing keeps the hold and the file", store.mutate { _ in } && store.mutate { $0 = store.config } && !store.save() && store.defaultsHoldingUnreadableFile && (try? Data(contentsOf: url)) == junk)
+            c("a rollback to the held defaults keeps the hold", store.mutate { $0.appearanceMode = "dark" } && store.mutate { $0 = BridgeConfig.default() } && store.defaultsHoldingUnreadableFile && !store.save() && (try? Data(contentsOf: url)) == junk)
             c("a real edit then saves", store.mutate { $0.appearanceMode = "dark" } && store.save() && (try? JSONDecoder().decode(BridgeConfig.self, from: Data(contentsOf: url)))?.appearanceMode == "dark")
             c("and the original is still there after that save", names(d, ConfigGuard.unreadablePrefix).count == 1)
             _ = ConfigStore(fileURL: url)
             try? junk.write(to: url); _ = ConfigStore(fileURL: url)
             c("the same unreadable content is not copied twice", names(d, ConfigGuard.unreadablePrefix).count == 1)
+        }
+
+        // A failed write after a real edit puts the hold back, so the rollback cannot overwrite the unreadable file
+        do {
+            let d = scratch(), url = d.appendingPathComponent("config.json")
+            let junk = Data(#"{"engine": "local", "cloudASR": 7}"#.utf8)
+            try? junk.write(to: url)
+            struct Refused: Error {}
+            let store = ConfigStore(fileURL: url, writeFile: { _, _ in throw Refused() })
+            let original = store.config
+            c("an edit lifts the hold", store.mutate { $0.appearanceMode = "dark" } && !store.defaultsHoldingUnreadableFile)
+            c("a failed save puts the hold back", !store.save() && store.defaultsHoldingUnreadableFile)
+            c("rolling the edit back keeps the hold and the file", store.mutate { $0 = original } && store.defaultsHoldingUnreadableFile && !store.save() && (try? Data(contentsOf: url)) == junk)
         }
 
         // Validation failure behaves the same way

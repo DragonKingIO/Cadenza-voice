@@ -406,9 +406,12 @@ final class ConfigStore {
 
     /// True while the app runs on built-in defaults only because the file could not be used: saves wait for a real edit (Build 28).
     private(set) var defaultsHoldingUnreadableFile = false
+    /// The built-in defaults the hold was taken with; kept until a save succeeds or the file is reloaded, so a rollback to exactly these values brings the hold back.
+    private var heldSnapshot: Data?
 
     private func holdDefaults(reason: String) {
         defaultsHoldingUnreadableFile = true
+        heldSnapshot = Self.encoded(config)
         let kept = ConfigGuard.preserveUnreadable(at: fileURL)
         Log.write("config-defaults-applied reason=\(reason) kept-copy=\(kept != nil)")
     }
@@ -429,7 +432,13 @@ final class ConfigStore {
         config = loaded
         validationErrors = []
         defaultsHoldingUnreadableFile = false
+        heldSnapshot = nil
         return true
+    }
+
+    private static func encoded(_ c: BridgeConfig) -> Data? {
+        let e = JSONEncoder(); e.outputFormatting = [.sortedKeys]
+        return try? e.encode(c)
     }
 
     /// 带校验的字段修改：通过校验才生效
@@ -444,7 +453,8 @@ final class ConfigStore {
         }
         config = copy
         validationErrors = []
-        defaultsHoldingUnreadableFile = false   // the person changed something; the unreadable original stays in its kept copy
+        // While an unreadable file is being kept aside, only a real change lifts the hold; a no-op, or a rollback to the held defaults, keeps (or restores) it.
+        if let held = heldSnapshot { defaultsHoldingUnreadableFile = Self.encoded(copy) == held }   // the unreadable original stays in its kept copy
         return true
     }
 
@@ -456,8 +466,12 @@ final class ConfigStore {
             let data = try JSONEncoder().encode(config)
             ConfigGuard.beforeWrite(of: data, at: fileURL)
             try writeFile(data,fileURL)
+            heldSnapshot = nil
             return true
-        } catch { return false }
+        } catch {
+            if heldSnapshot != nil { defaultsHoldingUnreadableFile = true }   // the write failed: the unreadable file is still the only copy
+            return false
+        }
     }
 }
 

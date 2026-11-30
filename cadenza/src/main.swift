@@ -415,6 +415,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     func inspectConfigurationActions() {
+        // The inspection edits real settings; do not run it over built-in defaults that are holding an unreadable file.
+        guard !configStore.defaultsHoldingUnreadableFile else { Log.write("ui-config-action skipped reason=unreadable-config-held"); return }
         let original = configStore.config
         defer { configStore.mutate { $0 = original }; configStore.save(); applyHotkey() }
         func invoke(_ menuTitle: String, _ value: String) -> Bool {

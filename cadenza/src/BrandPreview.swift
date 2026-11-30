@@ -54,14 +54,11 @@ enum BrandPreview {
         if let flag=CommandLine.arguments.first(where:{$0.hasPrefix("--preview-switch-language=")}),let target=AppLanguage(rawValue:String(flag.dropFirst("--preview-switch-language=".count))) {
             let saved=DataDirectory.defaults.object(forKey:"appLanguage")
             if CommandLine.arguments.contains("--preview-click-segment") {
-                // Drive the real segmented control the way a click does, instead of calling the setter directly.
+                // Drive the language menu picker through the same selection handler its menu items call, instead of calling the setter directly.
+                // (SwiftUI draws the menu picker itself, so there is no AppKit pop-up or segmented control to click.)
                 DispatchQueue.main.asyncAfter(deadline:.now()+0.5){
-                    func controls(_ view:NSView)->[NSSegmentedControl]{(view as? NSSegmentedControl).map{[$0]} ?? view.subviews.flatMap(controls)}
-                    let list=controls(controller.window?.contentView ?? NSView())
-                    let labels:[String]=list.first.map{c in (0..<c.segmentCount).map{c.label(forSegment:$0) ?? "?"}} ?? []
-                    print("segmented-controls=\(list.map{$0.segmentCount}) labels=\(labels)")
-                    if let c=list.first,let index=(0..<c.segmentCount).first(where:{c.label(forSegment:$0) == L10n.tr(target == .en ? "language.en":target == .zhHans ? "language.zh":"language.system")}) {
-                        c.selectedSegment=index;_=c.sendAction(c.action,to:c.target);print("clicked-segment=\(index) language-now=\(L10n.language)")
+                    if let select=LanguagePickerHook.select {
+                        select(target);print("picked-language=\(target.rawValue) language-now=\(L10n.language)")
                     } else {print("language-control-not-found")}
                     fflush(stdout)
                 }

@@ -272,21 +272,21 @@ final class StatusMenuHeaderView:NSView {
         let v=NSImageView(image:NSImage(systemSymbolName:name,accessibilityDescription:nil)?.withSymbolConfiguration(.init(pointSize:10,weight:.semibold)) ?? NSImage())
         v.contentTintColor=color;return v
     }
-    override func mouseUp(with event:NSEvent) {
-        guard actionable,let item,let action=item.action else {return}
-        item.menu?.cancelTracking()
-        NSApp.sendAction(action,to:item.target,from:item)
-    }
+    override func mouseUp(with event:NSEvent) {dispatchResolve()}
+    override func accessibilityPerformPress()->Bool {dispatchResolve()}
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         // The action button in an issue header runs the same resolve action as clicking the header.
         func wire(_ v:NSView){ if let b=v as? NSButton {b.target=self;b.action=#selector(resolve)}; v.subviews.forEach(wire) }
         wire(self)
     }
-    @objc private func resolve() {
-        guard let item,let action=item.action else {return}
+    @objc private func resolve() {dispatchResolve()}
+    /// The one guarded dispatcher behind a click, the child button and the accessibility press. Static headers never dispatch.
+    @discardableResult
+    private func dispatchResolve()->Bool {
+        guard actionable,let item,let action=item.action else {return false}
         item.menu?.cancelTracking()
-        NSApp.sendAction(action,to:item.target,from:item)
+        return NSApp.sendAction(action,to:item.target,from:item)
     }
 }
 

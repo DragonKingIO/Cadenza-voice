@@ -1,6 +1,9 @@
 import SwiftUI
 import AppKit
 
+/// While the General page shows the language picker, this runs the picker's own selection handler; the preview driver uses it to choose a language the way a menu item does.
+enum LanguagePickerHook { static var select: ((AppLanguage) -> Void)? }
+
 /// General page: language, appearance, the Dock icon, and the developer pages.
 struct GeneralView: View {
     @Bindable var model: SettingsModel
@@ -16,6 +19,8 @@ struct GeneralView: View {
                     ForEach(AppLanguage.allCases, id: \.self) { Text($0.title).tag($0) }
                 } label: { SettingLabel(L10n.tr("general.language"), caption: L10n.tr("general.language.hint"), symbol: "globe", tint: .blue) }
                 .neutralMenu()
+                .onAppear { LanguagePickerHook.select = { value in language = value; AppLanguage.current = value } }
+                .onDisappear { LanguagePickerHook.select = nil }
                 Picker(selection: Binding(get: { model.appearanceMode }, set: { value in
                     model.persist { $0.appearanceMode = value }
                     AppearanceController.apply(value)
