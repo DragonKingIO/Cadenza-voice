@@ -82,8 +82,11 @@ struct PrivacyPromiseSection: View {
     var body: some View {
         Section {
             ForEach(["privacy.promise.collect", "privacy.promise.voice", "privacy.promise.keep", "privacy.promise.keys"], id: \.self) { key in
-                Label { Text(key == "privacy.promise.collect" ? L10n.format(key, String(describing: Brand.name)) : L10n.tr(key)).fixedSize(horizontal: false, vertical: true) }
-                    icon: { Image(systemName: "lock.shield").foregroundStyle(.tint) }
+                HStack(alignment: .center, spacing: 10) {
+                    RowIcon(symbol: ["privacy.promise.collect": "eye.slash.fill", "privacy.promise.voice": "waveform", "privacy.promise.keep": "internaldrive.fill", "privacy.promise.keys": "key.fill"][key] ?? "lock.fill",
+                            tint: ["privacy.promise.collect": Color.blue, "privacy.promise.voice": .indigo, "privacy.promise.keep": .teal, "privacy.promise.keys": Color(nsColor: .systemGray)][key] ?? .blue)
+                    Text(key == "privacy.promise.collect" ? L10n.format(key, String(describing: Brand.name)) : L10n.tr(key)).fixedSize(horizontal: false, vertical: true)
+                }
             }
         } header: { Text(L10n.tr("privacy.promise.header")) }
     }
@@ -98,20 +101,20 @@ struct PrivacyControlsSection: View {
 
     var body: some View {
         Section {
-            Toggle(L10n.tr("privacy.log.toggle"), isOn: Binding(get: { logging }, set: { logging = $0; DiagnosticLogging.enabled = $0 }))
-            LabeledContent(L10n.tr("privacy.log.size")) {
+            Toggle(isOn: Binding(get: { logging }, set: { logging = $0; DiagnosticLogging.enabled = $0 })) { SettingLabel(L10n.tr("privacy.log.toggle"), symbol: "doc.text.magnifyingglass", tint: Color(nsColor: .systemGray)) }
+            LabeledContent {
                 HStack {
                     Text(ByteCountFormatter.string(fromByteCount: Int64(logSize), countStyle: .file)).foregroundStyle(.secondary)
                     Button(L10n.tr("privacy.log.clear"), role: .destructive) { message = LogFile.clear() ? L10n.tr("privacy.log.cleared") : L10n.tr("privacy.failed"); logSize = LogFile.size }
-                        .buttonStyle(.borderless).disabled(logSize == 0)
+                        .buttonStyle(.bordered).disabled(logSize == 0)
                 }
-            }
-            LabeledContent(L10n.tr("privacy.credentials")) {
-                Button(L10n.tr("privacy.credentials.delete"), role: .destructive) { confirmingKeys = true }.buttonStyle(.borderless)
-            }
-            if !message.isEmpty { Text(message).font(.callout).foregroundStyle(.secondary) }
+            } label: { SettingLabel(L10n.tr("privacy.log.size"), symbol: "externaldrive.fill", tint: .teal) }
+            LabeledContent {
+                Button(L10n.tr("privacy.credentials.delete"), role: .destructive) { confirmingKeys = true }.buttonStyle(.bordered)
+            } label: { SettingLabel(L10n.tr("privacy.credentials"), symbol: "key.fill", tint: .red) }
+            if !message.isEmpty { Callout(.info, message) }
         } header: { Text(L10n.tr("privacy.controls.header")) } footer: {
-            Text(L10n.tr("privacy.log.footer")).font(.callout).foregroundStyle(.primary)
+            FooterNote(L10n.tr("privacy.log.footer"))
         }
         .confirmationDialog(L10n.tr("privacy.credentials.confirm"), isPresented: $confirmingKeys) {
             Button(L10n.tr("privacy.credentials.delete"), role: .destructive) {
@@ -121,11 +124,11 @@ struct PrivacyControlsSection: View {
         }
         Section {
             ForEach(LegalDocument.allCases, id: \.self) { doc in
-                Button(doc.title) { shown = doc }.buttonStyle(.link)
+                Button { shown = doc } label: { HStack { SettingLabel(doc.title, symbol: "doc.text.fill", tint: Color(nsColor: .systemGray)); Spacer(); Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }.contentShape(Rectangle()) }.buttonStyle(.plain)
             }
-            LabeledContent(L10n.tr("legal.status")) {
+            LabeledContent {
                 Text(TermsAcceptance.accepted ? L10n.format("legal.accepted", LegalDocument.version) : L10n.tr("legal.notAccepted")).foregroundStyle(.secondary)
-            }
+            } label: { SettingLabel(L10n.tr("legal.status"), symbol: "checkmark.seal.fill", tint: .green) }
         } header: { Text(L10n.tr("legal.header")) }
         .sheet(item: $shown) { doc in LegalDocumentSheet(document: doc) { shown = nil } }
         .onAppear { logSize = LogFile.size; logging = DiagnosticLogging.enabled }

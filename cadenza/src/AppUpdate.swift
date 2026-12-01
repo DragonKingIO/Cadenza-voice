@@ -248,19 +248,15 @@ struct UpdateSection: View {
     }
 
     var body: some View {
-        VStack(spacing: 10) {
-            if case .available(let info) = checker.status { availableCard(info) }
-            HStack(spacing: 10) {
-                Button(L10n.tr("update.check")) { checker.check() }.buttonStyle(.bordered).disabled(checker.status == .checking)
-            }
-            if let line = line {
-                Text(line).font(.callout).foregroundStyle(checker.status == .failed || checker.status == .locked ? Color.orange : Color.secondary)
-                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            }
-            Toggle(L10n.tr("update.auto"), isOn: Binding(get: { auto }, set: { auto = $0; UpdateChecker.autoCheck = $0 })).toggleStyle(.checkbox)
-            Text(L10n.tr("update.privacy")).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        if case .available(let info) = checker.status { availableCard(info) }
+        LabeledContent {
+            Button(L10n.tr("update.check")) { checker.check() }.buttonStyle(.bordered).disabled(checker.status == .checking)
+        } label: {
+            SettingLabel(L10n.tr("update.header"), caption: line, symbol: "arrow.triangle.2.circlepath", tint: checker.status == .failed || checker.status == .locked ? .orange : .blue)
         }
-        .padding(.vertical, 6)
+        Toggle(isOn: Binding(get: { auto }, set: { auto = $0; UpdateChecker.autoCheck = $0 })) {
+            SettingLabel(L10n.tr("update.auto"), caption: L10n.tr("update.privacy"), symbol: "clock.arrow.circlepath", tint: .green)
+        }
     }
 
     private func availableCard(_ info: UpdateInfo) -> some View {
@@ -284,9 +280,6 @@ struct UpdateSection: View {
                 Button(L10n.tr("update.skip")) { checker.skipAvailable() }.buttonStyle(.borderless)
             }
         }
-        .padding(14)
-        .frame(maxWidth: 420, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color.accentColor.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.accentColor.opacity(0.25)))
+        .padding(.vertical, 4)
     }
 }

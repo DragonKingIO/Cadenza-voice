@@ -22,6 +22,7 @@ ORT_BASE="https://raw.githubusercontent.com/microsoft/onnxruntime/${ORT_VERSION}
 ORT_C_API_SHA256="b69a133143c0da61782b2b02cc8a620d21ac139231fd211719776d10385135c1"
 ORT_ERROR_CODE_SHA256="5ce3b054e798eced8d14f5b86e98692fd33470463f96194ce0700a2d53dd8721"
 ORT_EP_C_API_SHA256="db86df0f846b8d3bdbf429a5c76c5805293196575ca3c475878612591cd18e51"
+ORT_VENDOR="vendor/onnxruntime-headers"   # upstream raw URLs returned 404 from 2026-11-27, so the headers are vendored
 DEST="third_party/sherpa-onnx"
 LIBS="libsherpa-onnx-c-api libsherpa-onnx-core libonnxruntime libkaldi-native-fbank-core libkaldi-decoder-core libkissfft-float libsherpa-onnx-fst libsherpa-onnx-fstfar libsherpa-onnx-kaldifst-core libssentencepiece_core"
 
@@ -37,9 +38,9 @@ fetch() { # name url sha256 override
 
 fetch archive "$ARCHIVE_URL" "$ARCHIVE_SHA256" "${SHERPA_ARCHIVE:-}"
 fetch c-api.h "$HEADER_URL" "$HEADER_SHA256" "${SHERPA_HEADER:-}"
-fetch onnxruntime_c_api.h "$ORT_BASE/onnxruntime_c_api.h" "$ORT_C_API_SHA256" "${ORT_C_API_HEADER:-}"
-fetch onnxruntime_error_code.h "$ORT_BASE/onnxruntime_error_code.h" "$ORT_ERROR_CODE_SHA256" "${ORT_ERROR_CODE_HEADER:-}"
-fetch onnxruntime_ep_c_api.h "$ORT_BASE/onnxruntime_ep_c_api.h" "$ORT_EP_C_API_SHA256" "${ORT_EP_C_API_HEADER:-}"
+fetch onnxruntime_c_api.h "$ORT_BASE/onnxruntime_c_api.h" "$ORT_C_API_SHA256" "${ORT_C_API_HEADER:-$ORT_VENDOR/onnxruntime_c_api.h}"
+fetch onnxruntime_error_code.h "$ORT_BASE/onnxruntime_error_code.h" "$ORT_ERROR_CODE_SHA256" "${ORT_ERROR_CODE_HEADER:-$ORT_VENDOR/onnxruntime_error_code.h}"
+fetch onnxruntime_ep_c_api.h "$ORT_BASE/onnxruntime_ep_c_api.h" "$ORT_EP_C_API_SHA256" "${ORT_EP_C_API_HEADER:-$ORT_VENDOR/onnxruntime_ep_c_api.h}"
 
 rm -rf "$DEST"; mkdir -p "$DEST/lib" "$DEST/include/sherpa-onnx/c-api" "$DEST/include/onnxruntime/core/session"
 tar -xjf "$WORK/archive" -C "$WORK"

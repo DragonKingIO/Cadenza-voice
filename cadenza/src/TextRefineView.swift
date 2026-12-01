@@ -14,13 +14,14 @@ private struct ProfilePicker: View {
         if model.llmProfiles.isEmpty {
             Button { model.tab = .aiModels } label: { Label(L10n.tr("llm.none"), systemImage: "arrow.down.circle") }.buttonStyle(.link)
         } else {
-            Picker(L10n.tr(use == .polish ? "llm.useForPolish" : "llm.useForTranslate"), selection: Binding(get: { selected }, set: { id in
+            Picker(selection: Binding(get: { selected }, set: { id in
                 if use == .polish { model.selectPolishProfile(id) }
                 else { model.persist { $0.translate.profileID = id } }
             })) {
                 if model.llmProfiles.first(where: { $0.id == selected }) == nil { Text(L10n.tr("llm.choose")).tag(selected) }
                 ForEach(model.llmProfiles) { p in Text(p.name + " · " + p.model).tag(p.id) }
-            }
+            } label: { SettingLabel(L10n.tr(use == .polish ? "llm.useForPolish" : "llm.useForTranslate"), symbol: "cpu", tint: .indigo) }
+            .neutralMenu()
         }
     }
 }
@@ -30,17 +31,18 @@ struct TextRefineSection: View {
     @Bindable var model: SettingsModel
     var body: some View {
         Section {
-            Toggle(L10n.tr("refine.enable"), isOn: Binding(get: { model.refine.enabled }, set: { model.setPolishEnabled($0) }))
-            Text(model.polishPrivacyHint).font(.callout).foregroundStyle(.primary)
+            Toggle(isOn: Binding(get: { model.refine.enabled }, set: { model.setPolishEnabled($0) })) {
+                SettingLabel(L10n.tr("refine.enable"), caption: model.polishPrivacyHint, symbol: "sparkles", tint: .purple)
+            }
             if model.refine.enabled {
                 ProfilePicker(model: model, use: .polish)
-                Picker(L10n.tr("refine.style"), selection: Binding(get: { model.refine.style }, set: { v in model.persist { $0.refine.style = v } })) {
+                Picker(selection: Binding(get: { model.refine.style }, set: { v in model.persist { $0.refine.style = v } })) {
                     Text(L10n.tr("refine.style.clean")).tag(RefineStyle.clean)
                     Text(L10n.tr("refine.style.formal")).tag(RefineStyle.formal)
-                }.pickerStyle(.segmented)
+                } label: { SettingLabel(L10n.tr("refine.style"), symbol: "paintbrush.pointed.fill", tint: .pink) }.neutralMenu()
             }
         } header: { Text(L10n.tr("refine.header")) } footer: {
-            Text(L10n.tr("refine.hint")).font(.callout).foregroundStyle(.primary)
+            FooterNote(L10n.tr("refine.hint"))
         }
         .disabled(model.listening || model.recognizing)
         .alert(L10n.tr("refine.privacy.title"), isPresented: $model.showingCloudPolishNotice) {
@@ -75,18 +77,19 @@ struct TranslateSection: View {
 
     var body: some View {
         Section {
-            Picker(L10n.tr("translate.target"), selection: Binding(get: { targetChoice }, set: { setTarget($0) })) {
+            Picker(selection: Binding(get: { targetChoice }, set: { setTarget($0) })) {
                 Text(L10n.tr("translate.off")).tag("")
                 ForEach(TranslationLanguages.all) { Text($0.display).tag($0.id) }
                 Text(L10n.tr("translate.other")).tag(Self.otherTag)
-            }
+            } label: { SettingLabel(L10n.tr("translate.target"), symbol: "globe", tint: .teal) }
+            .neutralMenu()
             if targetChoice == Self.otherTag {
                 TextField(L10n.tr("translate.custom"), text: Binding(get: { model.translate.target }, set: { v in model.persist { $0.translate.target = TranslationLanguages.valid(v) ? v : $0.translate.target } }),
                           prompt: Text(L10n.tr("translate.custom.prompt"))).textFieldStyle(.roundedBorder).autocorrectionDisabled()
             }
             if model.translate.active { ProfilePicker(model: model, use: .translate) }
         } header: { Text(L10n.tr("translate.header")) } footer: {
-            Text(L10n.tr("translate.hint")).font(.callout).foregroundStyle(.primary)
+            FooterNote(L10n.tr("translate.hint"))
         }
     }
 }
@@ -120,10 +123,16 @@ struct LLMModelsSection: View {
 
     var body: some View {
         Section {
-            if model.llmProfiles.isEmpty { Text(L10n.tr("llm.empty")).foregroundStyle(.secondary) }
+            if model.llmProfiles.isEmpty {
+                VStack(spacing: 8) {
+                    Image(systemName: "sparkles").font(.system(size: 28, weight: .light)).foregroundStyle(.purple.gradient)
+                    Text(L10n.tr("llm.empty")).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                }.frame(maxWidth: .infinity).padding(.vertical, 14)
+            }
             ForEach(model.llmProfiles) { p in
                 Button { edit(editing == p.id ? nil : p.id) } label: {
-                    HStack {
+                    HStack(spacing: 10) {
+                        RowIcon(symbol: p.isLocal ? "desktopcomputer" : "cloud.fill", tint: p.isLocal ? .green : .purple)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(p.name).foregroundStyle(.primary)
                             Text(subtitle(p)).font(.caption).foregroundStyle(.secondary)
@@ -136,12 +145,12 @@ struct LLMModelsSection: View {
                 }.buttonStyle(.plain)
                 if editing == p.id { editor(p) }
             }
-            Button { add() } label: { Label(L10n.tr("llm.add"), systemImage: "plus") }.disabled(model.llmProfiles.count >= LLMProfiles.maxProfiles)
+            Button { add() } label: { Label(L10n.tr("llm.add"), systemImage: "plus.circle.fill") }.buttonStyle(.borderless).disabled(model.llmProfiles.count >= LLMProfiles.maxProfiles)
         } header: { Text(L10n.tr("llm.header")) } footer: {
             VStack(alignment: .leading, spacing: 6) {
-                Text(L10n.tr("llm.hint"))
-                Text(L10n.tr("refine.hint.cloud"))
-            }.font(.callout).foregroundStyle(.primary)
+                FooterNote(L10n.tr("llm.hint"))
+                FooterNote(L10n.tr("refine.hint.cloud"))
+            }
         }
     }
 
@@ -195,7 +204,7 @@ struct LLMModelsSection: View {
             TextField(L10n.tr("refine.address"), text: Binding(get: { p.baseURL }, set: { v in update(p.id) { $0.baseURL = v } }), prompt: Text(verbatim: "https://api.example.com/v1"))
                 .textFieldStyle(.roundedBorder).autocorrectionDisabled()
             if !p.baseURL.isEmpty && LLMEndpoint.url(p.baseURL) == nil {
-                Label(L10n.tr("refine.address.invalid"), systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange)
+                Callout(.warning, L10n.tr("refine.address.invalid"))
             }
             HStack {
                 TextField(L10n.tr("refine.model"), text: Binding(get: { p.model }, set: { v in update(p.id) { $0.model = v } })).textFieldStyle(.roundedBorder).autocorrectionDisabled()

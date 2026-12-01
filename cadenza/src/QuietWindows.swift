@@ -34,3 +34,22 @@ extension NSWindow {
     /// Sheets fade in on their own; hide them before they are attached.
     @objc fileprivate func quiet_beginSheet(_ sheet: NSWindow, completionHandler: ((NSApplication.ModalResponse) -> Void)?) { sheet.quietly(); quietly(); quiet_beginSheet(sheet, completionHandler: completionHandler) }
 }
+
+/// Menu-bar only by default: the app has no Dock icon unless the user turns "show the app icon in the Dock" on.
+enum DockPresence {
+    static func policy(showIcon: Bool) -> NSApplication.ActivationPolicy { showIcon ? .regular : .accessory }
+    /// Applies the choice while the app runs. Changing the policy can drop the app out of the foreground, so the visible
+    /// windows are brought back to the front afterwards and the settings window does not vanish.
+    static func apply(showIcon: Bool) {
+        let app = NSApplication.shared
+        guard app.activationPolicy() != policy(showIcon: showIcon) else { return }
+        let visible = app.windows.filter { $0.isVisible && $0.canBecomeKey }
+        let key = app.keyWindow
+        app.setActivationPolicy(policy(showIcon: showIcon))
+        DispatchQueue.main.async {
+            app.activate(ignoringOtherApps: true)
+            visible.forEach { $0.orderFront(nil) }
+            (key ?? visible.first)?.makeKeyAndOrderFront(nil)
+        }
+    }
+}

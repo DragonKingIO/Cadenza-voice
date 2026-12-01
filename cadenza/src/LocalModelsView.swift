@@ -94,7 +94,7 @@ struct LocalModelRow: View {
     @ViewBuilder private func compactTrailing(_ state: LocalModelState) -> some View {
         switch state {
         case .installed:
-            if inUse { Text(L10n.tr("engine.card.inuse")).font(.caption.bold()).padding(.horizontal, 8).padding(.vertical, 2).background(Color.accentColor.opacity(0.15), in: Capsule()).foregroundStyle(Color.accentColor) }
+            if inUse { Label(L10n.tr("engine.card.inuse"), systemImage: "checkmark.circle.fill").font(.caption.weight(.semibold)).padding(.horizontal, 9).padding(.vertical, 3).background(Color.accentColor.opacity(0.13), in: Capsule()).foregroundStyle(Color.accentColor) }
             else { Button(L10n.tr("engine.use")) { model.selectLocalModel(entry.id, ready: center.installedEntries) }.buttonStyle(.bordered).disabled(!canUse) }
             Menu {
                 Button(L10n.tr("local.test")) { testModel() }.disabled(testing || model.listening || model.recognizing)
@@ -123,12 +123,13 @@ struct LocalModelRow: View {
         let state = center.state(entry.id)
         return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 10) {
+                RowIcon(symbol: "cpu.fill", tint: inUse ? .green : (center.state(entry.id) == .notInstalled ? Color(nsColor: .systemGray) : .indigo))
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(entry.name()).font(.headline)
+                        Text(entry.name())
                         if entry.id == LocalModelCatalog.recommendedID { Text(L10n.tr("local.recommended")).font(.caption.bold()).padding(.horizontal, 6).padding(.vertical, 1).background(Color.green.opacity(0.18), in: Capsule()).foregroundStyle(Color.green) }
                     }
-                    Text(Self.languageList(entry.languages) + " · " + Self.mb(entry.downloadSize)).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                    Text(Self.languageList(entry.languages) + " · " + Self.mb(entry.downloadSize)).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                     if let profile = entry.profile { Text(profile.summary()).font(.caption).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
                     if let rank = LocalModelRanking.lines(for: entry.id) { Text(rank.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
                 }
@@ -137,7 +138,7 @@ struct LocalModelRow: View {
             }
             if case .failed = state { content(state) }
             if case .downloading(let done, let total) = state { Text(L10n.format("local.progress", Self.mb(done), Self.mb(total))).font(.caption).foregroundStyle(.secondary) }
-            if !usable { Text(L10n.tr("local.needsAppUpdate")).font(.callout).foregroundStyle(.orange) }
+            if !usable { Callout(.warning, L10n.tr("local.needsAppUpdate")) }
             if !testMessage.isEmpty { Text(testMessage).font(.callout).foregroundStyle(.primary) }
         }
         .padding(.vertical, 4)
@@ -162,7 +163,7 @@ struct LocalModelRow: View {
             Text(L10n.format("local.meta", Self.languageList(entry.languages), Self.mb(entry.downloadSize), Self.mb(entry.installedSize))).font(.caption).foregroundStyle(.tertiary)
             if let profile = entry.profile { Text(profile.summary()).font(.caption).foregroundStyle(.secondary) }
             if let rank = LocalModelRanking.lines(for: entry.id) { Text(rank.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary) }
-            if !usable { Text(L10n.tr("local.needsAppUpdate")).font(.callout).foregroundStyle(.orange) }
+            if !usable { Callout(.warning, L10n.tr("local.needsAppUpdate")) }
             content(state)
             if !testMessage.isEmpty {Text(testMessage).font(.callout).foregroundStyle(.primary)}
         }
@@ -291,7 +292,7 @@ struct LocalFallbackSection: View {
                 }
             }
         } header: { Text(L10n.tr("local.fallback.header")) } footer: {
-            Text(L10n.tr(model.engine == .local ? "local.primary.localOnly" : (model.engine == .apple ? "local.fallback.systemInactive" : "local.fallback.footer"))).font(.callout).foregroundStyle(.primary)
+            Text(L10n.tr(model.engine == .local ? "local.primary.localOnly" : (model.engine == .apple ? "local.fallback.systemInactive" : "local.fallback.footer"))).font(.callout).foregroundStyle(.secondary)
         }
         .disabled(model.engine == .local || model.engine == .apple || model.listening || model.recognizing)
 

@@ -16,26 +16,26 @@ struct ScreenshotShortcutSection: View {
     @State private var recording: ScreenshotShortcutTarget?
 
     private func row(_ target: ScreenshotShortcutTarget, _ title: String, binding: String) -> some View {
-        LabeledContent(title) {
-            HStack {
-                Text(binding.isEmpty ? L10n.tr("screenshot.shortcut.none") : binding).foregroundStyle(binding.isEmpty ? Color.secondary : Color.primary)
+        LabeledContent {
+            HStack(spacing: 10) {
+                if binding.isEmpty { Text(L10n.tr("screenshot.shortcut.none")).foregroundStyle(.secondary) } else { KeyCap(binding) }
                 Button(L10n.tr(binding.isEmpty ? "shortcut.set" : "shortcut.change")) { recording = target }.buttonStyle(.bordered)
                 if !binding.isEmpty { Button(L10n.tr("screenshot.shortcut.clear")) { model.persist { target.set(&$0, nil) } }.buttonStyle(.borderless) }
             }
-        }
+        } label: { SettingLabel(title, symbol: target == .capture ? "camera.viewfinder" : "text.viewfinder", tint: target == .capture ? .green : .teal) }
     }
 
     var body: some View {
         Section {
             row(.capture, L10n.tr("screenshot.shortcut"), binding: model.screenshotBinding)
             row(.ocr, L10n.tr("screenshot.shortcut.ocr"), binding: model.ocrBinding)
-            LabeledContent(L10n.tr("screenshot.start")) {
+            LabeledContent {
                 Button(L10n.tr("screenshot.start.button")) { model.onStartScreenshot?() }.buttonStyle(.bordered)
-            }
+            } label: { SettingLabel(L10n.tr("screenshot.start"), symbol: "camera.fill", tint: Color(nsColor: .systemGray)) }
         } header: {
             Text(L10n.tr("screenshot.header"))
         } footer: {
-            Text(L10n.tr("screenshot.footer")).font(.callout).foregroundStyle(.primary)
+            FooterNote(L10n.tr("screenshot.footer"))
         }
         .sheet(item: $recording) { target in ScreenshotShortcutRecorder(model: model, target: target) { recording = nil } }
     }

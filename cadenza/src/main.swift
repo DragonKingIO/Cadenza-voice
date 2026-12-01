@@ -22,6 +22,10 @@ if CommandLine.arguments.contains("--selftest-status-menu") {
     print("[status-menu] checks=\(count) failures=\(failed)");exit(failed == 0 ? 0:1)
 }
 if let state=CommandLine.arguments.first(where:{$0.hasPrefix("--preview-status-menu=")}) {exit(StatusMenuFixtures.preview(String(state.dropFirst("--preview-status-menu=".count))))}
+if let state=CommandLine.arguments.first(where:{$0.hasPrefix("--preview-status-menu-image=")}),
+   let output=CommandLine.arguments.first(where:{$0.hasPrefix("--preview-brand-output=")}) {
+    exit(StatusMenuFixtures.renderImage(String(state.dropFirst("--preview-status-menu-image=".count)),output:String(output.dropFirst("--preview-brand-output=".count))))
+}
 
 if CommandLine.arguments.contains("--check-brand-resources") {exit(L10n.verifyResources())}
 if let flag=CommandLine.arguments.first(where:{$0.hasPrefix("--preview-brand-page=")}),
@@ -285,6 +289,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         capsule.onPrivacy = { [weak self] in self?.showSettings();self?.showSwiftMain(.privacy) }
         capsule.onTargetHelp = { [weak self] in
             guard let self=self else{return};self.showSettings()
+            NSApp.activate(ignoringOtherApps:true)
             let alert=NSAlert();alert.messageText=L10n.tr("ui.01dec732402b");alert.informativeText=self.pipeline.lastResult;alert.addButton(withTitle:L10n.tr("ui.de32e20193ad"));alert.runModal()
         }
         capsule.onRetry = { [weak self] in self?.pipeline.holdStarted(source: .menu, target: FocusProbe.snapshot()) }
@@ -410,6 +415,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     func inspectConfigurationActions() {
+        // The inspection edits real settings; do not run it over built-in defaults that are holding an unreadable file.
+        guard !configStore.defaultsHoldingUnreadableFile else { Log.write("ui-config-action skipped reason=unreadable-config-held"); return }
         let original = configStore.config
         defer { configStore.mutate { $0 = original }; configStore.save(); applyHotkey() }
         func invoke(_ menuTitle: String, _ value: String) -> Bool {
@@ -776,7 +783,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     @objc func showSettings() { showSettingsLegacy() }
-    private func showSwiftMain(_ tab: MainTab?) { settingsWindow?.showSwift(tab) }
+    /// Opens the settings window on a page; creates the window first when the app has not shown it yet (menu-bar only mode keeps no window around).
+    private func showSwiftMain(_ tab: MainTab?) { if settingsWindow == nil { showSettingsLegacy() }; settingsWindow?.showSwift(tab); NSApp.activate(ignoringOtherApps: true) }
     @objc func showSettingsLegacy() {
         if settingsWindow == nil {
             let controller = SettingsWindowController()
@@ -831,6 +839,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if FileManager.default.fileExists(atPath: AppPaths.testField.path) {
             NSWorkspace.shared.open(AppPaths.testField)
         } else {
+            NSApp.activate(ignoringOtherApps: true)
             let alert = NSAlert()
             alert.messageText = L10n.format("ui.1de3fd4c69c6", String(describing: AppPaths.testField.path))
             alert.runModal()
@@ -903,7 +912,7 @@ pipeline.onLevel = { [weak delegate] v in
 let app = NSApplication.shared
 fputs("[cadenza] nsapp-ready\n", stderr)
 app.delegate = delegate
-app.setActivationPolicy(.regular)
+app.setActivationPolicy(DockPresence.policy(showIcon: configStore.config.showDockIcon))
 fputs("[cadenza] policy-set\n", stderr)
 delegate.startup()
 if !LaunchMode.probe && !LaunchMode.probeGlobal && !LaunchMode.targetAXDiagnostic && (configStore.config.hasSeenOnboarding || CommandLine.arguments.contains("--show-main")) { delegate.perform(#selector(AppDelegate.showSettings)) }

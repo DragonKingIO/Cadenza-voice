@@ -20,6 +20,18 @@ Each release is also published, with its package and checksum, on
 
 ## [Unreleased]
 
+## [1.3.6] - 2026-11-30
+
+Still an **early preview**.
+
+### Changed
+- **Cadenza now lives in the menu bar by default.** After updating, the app icon no longer appears in the Dock. Turn on **Settings → General → Show the app icon in the Dock** if you want it back. Opening Settings, About or an alert from the menu bar still brings the window to the front.
+- **Settings has a new look that follows macOS.** The sidebar is grouped (Everyday, AI, Devices & system, Advanced) with coloured icons, pages use native grouped rows with short grey captions, and the window opens larger (900 x 640) while still shrinking to 760 x 520.
+- **The menu bar menu has been redesigned.** It opens with a header that shows the app, its state, your shortcut and the recognition engine, and the current values of engine, microphone and translation are aligned to the right of each item.
+
+### Fixed
+- **Your settings are no longer lost silently if the settings file becomes unreadable.** The unreadable file is kept next to the original (`config.json.unreadable-<time>`) and built-in defaults are not written over it until you change a setting yourself. Cadenza also keeps the last five backups of the settings file, one per launch (`config.json.bak-auto-<time>`), and an extra copy before any save that would clear several set-up values at once (`...-shrink`).
+
 ## [1.3.5] - 2026-11-14
 
 Still an **early preview**.

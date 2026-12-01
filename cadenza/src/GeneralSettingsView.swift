@@ -1,7 +1,10 @@
 import SwiftUI
 import AppKit
 
-/// General page: language and appearance.
+/// While the General page shows the language picker, this runs the picker's own selection handler; the preview driver uses it to choose a language the way a menu item does.
+enum LanguagePickerHook { static var select: ((AppLanguage) -> Void)? }
+
+/// General page: language, appearance, the Dock icon, and the developer pages.
 struct GeneralView: View {
     @Bindable var model: SettingsModel
     @State private var language = AppLanguage.current
@@ -9,35 +12,36 @@ struct GeneralView: View {
     var body: some View {
         SettingsPage {
             Section {
-                Picker(L10n.tr("general.language"), selection: Binding(get: { language }, set: { value in
+                Picker(selection: Binding(get: { language }, set: { value in
                     language = value
                     AppLanguage.current = value
                 })) {
                     ForEach(AppLanguage.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-            } footer: {
-                Text(L10n.tr("general.language.hint")).font(.callout).foregroundStyle(.primary)
-            }
-            Section {
-                Picker(L10n.tr("general.appearance"), selection: Binding(get: { model.appearanceMode }, set: { value in
+                } label: { SettingLabel(L10n.tr("general.language"), caption: L10n.tr("general.language.hint"), symbol: "globe", tint: .blue) }
+                .neutralMenu()
+                .onAppear { LanguagePickerHook.select = { value in language = value; AppLanguage.current = value } }
+                .onDisappear { LanguagePickerHook.select = nil }
+                Picker(selection: Binding(get: { model.appearanceMode }, set: { value in
                     model.persist { $0.appearanceMode = value }
                     AppearanceController.apply(value)
                 })) {
                     Text(L10n.tr("appearance.system")).tag("system")
                     Text(L10n.tr("appearance.light")).tag("light")
                     Text(L10n.tr("appearance.dark")).tag("dark")
+                } label: { SettingLabel(L10n.tr("general.appearance"), symbol: "circle.lefthalf.filled", tint: .indigo) }
+                .neutralMenu()
+                Toggle(isOn: Binding(get: { model.showDockIcon }, set: { model.setShowDockIcon($0) })) {
+                    SettingLabel(L10n.tr("general.showDockIcon"), caption: L10n.tr("general.showDockIcon.hint"), symbol: "dock.rectangle", tint: .teal)
                 }
-                .pickerStyle(.segmented)
             } header: {
                 Text(L10n.tr("general.appearance.header"))
             }
             if CharacterAssets.present { IndicatorStyleSection() }
             Section {
-                Toggle(L10n.tr("general.showDeveloper"), isOn: Binding(get: { model.showDeveloper }, set: { model.setShowDeveloper($0) }))
-            } header: { Text(L10n.tr("general.advanced")) } footer: {
-                Text(L10n.tr("general.showDeveloper.hint")).font(.callout).foregroundStyle(.primary)
-            }
+                Toggle(isOn: Binding(get: { model.showDeveloper }, set: { model.setShowDeveloper($0) })) {
+                    SettingLabel(L10n.tr("general.showDeveloper"), caption: L10n.tr("general.showDeveloper.hint"), symbol: "hammer.fill", tint: .brown)
+                }
+            } header: { Text(L10n.tr("general.advanced")) }
         }
     }
 }

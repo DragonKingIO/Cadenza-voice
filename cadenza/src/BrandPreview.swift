@@ -54,14 +54,11 @@ enum BrandPreview {
         if let flag=CommandLine.arguments.first(where:{$0.hasPrefix("--preview-switch-language=")}),let target=AppLanguage(rawValue:String(flag.dropFirst("--preview-switch-language=".count))) {
             let saved=DataDirectory.defaults.object(forKey:"appLanguage")
             if CommandLine.arguments.contains("--preview-click-segment") {
-                // Drive the real segmented control the way a click does, instead of calling the setter directly.
+                // Drive the language menu picker through the same selection handler its menu items call, instead of calling the setter directly.
+                // (SwiftUI draws the menu picker itself, so there is no AppKit pop-up or segmented control to click.)
                 DispatchQueue.main.asyncAfter(deadline:.now()+0.5){
-                    func controls(_ view:NSView)->[NSSegmentedControl]{(view as? NSSegmentedControl).map{[$0]} ?? view.subviews.flatMap(controls)}
-                    let list=controls(controller.window?.contentView ?? NSView())
-                    let labels:[String]=list.first.map{c in (0..<c.segmentCount).map{c.label(forSegment:$0) ?? "?"}} ?? []
-                    print("segmented-controls=\(list.map{$0.segmentCount}) labels=\(labels)")
-                    if let c=list.first,let index=(0..<c.segmentCount).first(where:{c.label(forSegment:$0) == L10n.tr(target == .en ? "language.en":target == .zhHans ? "language.zh":"language.system")}) {
-                        c.selectedSegment=index;_=c.sendAction(c.action,to:c.target);print("clicked-segment=\(index) language-now=\(L10n.language)")
+                    if let select=LanguagePickerHook.select {
+                        select(target);print("picked-language=\(target.rawValue) language-now=\(L10n.language)")
                     } else {print("language-control-not-found")}
                     fflush(stdout)
                 }
@@ -145,6 +142,9 @@ enum BrandPreview {
                 scrollBottom(view)
             }
             view.layoutSubtreeIfNeeded()
+            if CommandLine.arguments.contains("--preview-sidebar-debug") {sidebarReport(view)}
+            let restore=paintSidebarSelection(view)
+            defer{restore()}
             if let bitmap=view.bitmapImageRepForCachingDisplay(in:view.bounds){
                 (controller.window?.attachedSheet ?? controller.window)?.effectiveAppearance.performAsCurrentDrawingAppearance{view.cacheDisplay(in:view.bounds,to:bitmap)}
                 if let bytes=bitmap.representation(using:.png,properties:[:]){try? bytes.write(to:URL(fileURLWithPath:output))}
@@ -155,6 +155,43 @@ enum BrandPreview {
         }
         app.run()
         return FileManager.default.fileExists(atPath:output) ? 0:3
+    }
+
+    /// An offscreen capture cannot draw the system selection material (NSVisualEffectView, material .selection), so it
+    /// comes out as a black bar. For the picture only, the selected row is shown as it looks in the key window: the accent
+    /// fill and an emphasized row. Returns a closure that puts everything back.
+    static func paintSidebarSelection(_ root:NSView)->()->Void {
+        func all(_ v:NSView)->[NSView]{[v]+v.subviews.flatMap(all)}
+        var undo:[()->Void]=[]
+        for row in all(root).compactMap({$0 as? NSTableRowView}) where row.isSelected {
+            let wasEmphasized=row.isEmphasized
+            row.isEmphasized=true
+            for effect in row.subviews.compactMap({$0 as? NSVisualEffectView}) where effect.material == .selection {
+                let fill=PreviewSelectionFill(frame:effect.frame);effect.isHidden=true
+                row.addSubview(fill,positioned:.above,relativeTo:effect)
+                undo.append{fill.removeFromSuperview();effect.isHidden=false}
+            }
+            row.layoutSubtreeIfNeeded()
+            undo.append{row.isEmphasized=wasEmphasized}
+        }
+        return {undo.forEach{$0()}}
+    }
+
+    /// Prints how the sidebar draws its selected row, to tell a drawing bug from what an offscreen capture cannot show.
+    static func sidebarReport(_ root:NSView) {
+        func all(_ v:NSView)->[NSView]{[v]+v.subviews.flatMap(all)}
+        guard let table=all(root).compactMap({$0 as? NSTableView}).first else {print("sidebar-debug no-table");return}
+        print("sidebar-debug table=\(type(of:table)) style=\(table.style.rawValue) highlight=\(table.selectionHighlightStyle.rawValue) selected=\(table.selectedRow) key=\(table.window?.isKeyWindow == true)")
+        if table.selectedRow>=0,let row=table.rowView(atRow:table.selectedRow,makeIfNecessary:false) {
+            print("sidebar-debug rowView=\(type(of:row)) emphasized=\(row.isEmphasized) selected=\(row.isSelected) background=\(row.backgroundColor)")
+            for v in all(row) where v !== row {
+                var extra=""
+                if let e=v as? NSVisualEffectView {extra=" material=\(e.material.rawValue) state=\(e.state.rawValue) emphasized=\(e.isEmphasized)"}
+                if let t=v as? NSTextField {extra=" text=\(t.stringValue) color=\(String(describing:t.textColor))"}
+                print("sidebar-debug   \(type(of:v)) frame=\(v.frame)\(extra)")
+            }
+        }
+        fflush(stdout)
     }
 
     /// Renders one first-run wizard page with a temporary config. No listeners, no recording, no network.
@@ -242,5 +279,13 @@ enum BrandPreview {
         }
         app.run()
         return FileManager.default.fileExists(atPath:output) ? 0:3
+    }
+}
+
+/// The accent selection pill drawn in place of the selection material in offscreen previews.
+final class PreviewSelectionFill:NSView {
+    override func draw(_ dirtyRect:NSRect) {
+        NSColor.selectedContentBackgroundColor.setFill()
+        NSBezierPath(roundedRect:bounds,xRadius:6,yRadius:6).fill()
     }
 }
