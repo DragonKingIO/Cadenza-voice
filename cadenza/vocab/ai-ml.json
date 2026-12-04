@@ -197,7 +197,11 @@
    ]
   },
   {
-   "term": "Codex"
+   "term": "Codex",
+   "aliases": [
+    "codeex",
+    "库迪克斯"
+   ]
   },
   {
    "term": "Copilot"

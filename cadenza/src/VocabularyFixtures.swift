@@ -94,6 +94,7 @@ enum VocabularyFixtures {
         c("packs: no alias points at two different terms", !clash)
         let everyTerm = shipped.flatMap(\.entries)
         c("packs: the shipped terms do their job", fix("把代码提交到吉特哈勃上", pack(everyTerm)) == "把代码提交到GitHub上" && fix("装一个多克和库伯内特斯", pack(everyTerm)) == "装一个Docker和Kubernetes" && fix("我用派森写杰森", pack(everyTerm)) == "我用Python写JSON")
+        c("packs: the listed mishearings of Codex are corrected", fix("用库迪克斯写代码", pack(everyTerm)) == "用Codex写代码" && fix("open codeex now", pack(everyTerm)) == "open Codex now")
         c("packs: ordinary sentences are not changed by any pack", ["今天下午三点开会，请提前十分钟到。", "我想只用本地识别，不想用云端。", "Please send the file to the product manager.", "We meet tomorrow at three thirty in the conference room.", "明天我要去北京见李明和王芳。", "Open the settings and turn on local recognition."].allSatisfy { fix($0, pack(everyTerm)) == $0 })
 
         // Speed: every shipped pack on a long dictation must not delay the insertion noticeably

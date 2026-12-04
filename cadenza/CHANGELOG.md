@@ -20,6 +20,17 @@ Each release is also published, with its package and checksum, on
 
 ## [Unreleased]
 
+## [1.3.7] - 2026-12-04
+
+Still an **early preview**.
+
+### Added
+- **A panel under the menu bar icon.** Click the icon to see what Cadenza is doing, pause or resume voice input, start or stop speaking, change the engine, microphone or translation language, copy the last result, take a screenshot, check a connected remote and open Settings. The classic menu is still there: right-click the icon, or hold Option or Control while clicking it. The panel normally leaves the keyboard with the app you are typing in.
+
+### Changed
+- **Settings is smoother.** The Voice Input page now redraws only what actually changed, and rechecks permissions, saved keys and the recognizer every few seconds instead of twice a second. It still checks at once after you change a setting or come back to Cadenza. Pages that list cloud services and local models do less repeated work.
+- The built-in AI vocabulary now corrects two common mishearings of “Codex”.
+
 ## [1.3.6] - 2026-11-30
 
 Still an **early preview**.
