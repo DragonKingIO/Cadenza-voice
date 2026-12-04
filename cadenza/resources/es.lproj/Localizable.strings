@@ -1111,6 +1111,8 @@
 "engine.section.system" = "Integrado en tu Mac";
 "engine.recognitionLanguage" = "Idioma de reconocimiento";
 "engine.recognitionLanguage.hint" = "El idioma de reconocimiento es el que hablas; lo usa el reconocimiento integrado del Mac. Es independiente del idioma de la interfaz. Los modelos locales y los servicios en la nube que detectan el idioma pueden usarlo como pista.";
+"engine.recognitionLanguage.noModel" = "Ningún modelo local instalado admite este idioma, así que el reconocimiento en uso ya no puede recurrir a uno, ni siquiera sin conexión. Instala un modelo que lo admita o vuelve al anterior.";
+"engine.recognitionLanguage.back" = "Volver a %@";
 "engine.use" = "Usar";
 "engine.configured" = "Configurado";
 "engine.notConfigured" = "Sin configurar. Necesita tu propia cuenta.";

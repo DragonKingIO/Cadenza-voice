@@ -59,6 +59,23 @@ enum RecognitionLanguageFixtures {
         c("识别语言：设置页选择后保存，中文同时用于讯飞", model.recognitionLocale == "zh-TW" && ConfigStore(fileURL: file).config.recognitionLocale == "zh-TW" && first.config.iflytekLanguage == "zh_cn")
         model.setRecognitionLocale("de-DE")
         c("识别语言：讯飞不支持的语言不改讯飞设置", ConfigStore(fileURL: file).config.recognitionLocale == "de-DE" && first.config.iflytekLanguage == "zh_cn")
+        // Offline fallback: a Chinese and English model behind a cloud service that follows the recognition language.
+        let chineseOnly = LocalModelCatalog.builtin.filter { $0.id == "paraformer-zh-int8" }
+        _ = first.mutate { $0.engine = "openai"; $0.recognitionLocale = "zh-CN"; $0.localModel.enabled = true; var o = $0.options(.openai); o.language = "multi"; $0.setOptions(.openai, o) }
+        model.sync()
+        func has() -> Bool { RecognitionLanguage.hasLocalModel(first.config, ready: chineseOnly, supported: true) }
+        c("识别语言：中文时云端服务有本机兜底模型", chineseOnly.count == 1 && has())
+        model.setRecognitionLocale("ja-JP", ready: chineseOnly, supported: true)
+        c("识别语言：换语言后兜底模型不再适用时给出提示和原语言", !has() && model.languageToReturnTo(ready: chineseOnly, supported: true) == "zh-CN")
+        model.setRecognitionLocale("ko-KR", ready: chineseOnly, supported: true)
+        c("识别语言：继续换语言时仍记着有兜底的那一种", model.languageToReturnTo(ready: chineseOnly, supported: true) == "zh-CN")
+        model.setRecognitionLocale("zh-CN", ready: chineseOnly, supported: true)
+        c("识别语言：换回后提示消失", has() && model.languageToReturnTo(ready: chineseOnly, supported: true) == nil)
+        _ = first.mutate { $0.engine = "apple" }
+        model.sync()
+        model.setRecognitionLocale("ja-JP", ready: chineseOnly, supported: true)
+        c("识别语言：用 Mac 自带识别时没有本机模型可丢，不提示", model.languageToReturnTo(ready: chineseOnly, supported: true) == nil)
+
         _ = first.mutate { $0.iflytekLanguage = "auto" }
         model.setRecognitionLocale("en-GB")
         c("识别语言：讯飞设为自动时保持自动", first.config.recognitionLocale == "en-GB" && first.config.iflytekLanguage == "auto")

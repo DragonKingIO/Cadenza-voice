@@ -20,6 +20,16 @@ enum RecognitionLanguage {
         engine == "apple" && mic && speech && !onDevice && !allowCloud
     }
 
+    /// Whether a local model stands behind the recognition in use: the model itself for local recognition, the fallback of a
+    /// cloud service. The recognition language takes part in choosing it, so a change of language can take it away.
+    static func hasLocalModel(_ config: BridgeConfig, ready: [LocalModelEntry], supported: Bool = LocalTranscriberLoader.supported) -> Bool {
+        guard supported, let engine = ASREngine(rawValue: config.engine), engine != .apple else { return false }
+        if engine == .local { return FallbackPolicy.resolvePrimary(settings: config.localModel, ready: ready, recognitionLocale: config.recognitionLocale) != nil }
+        guard config.localModel.enabled else { return false }
+        let languages = FallbackPolicy.languages(provider: engine, options: config.recordingOptions(engine), iflytekLanguage: config.iflytekLanguage, recognitionLocale: config.recognitionLocale)
+        return FallbackPolicy.resolveModel(settings: config.localModel, ready: ready, languages: languages) != nil
+    }
+
     static func normalized(_ identifier: String) -> String { identifier.replacingOccurrences(of: "_", with: "-") }
 
     /// The first of the Mac's preferred languages that recognition supports, else English.
