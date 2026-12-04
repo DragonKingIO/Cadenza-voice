@@ -117,22 +117,26 @@ enum KeychainStore {
     static let presenceLifetime: TimeInterval = 10
     private static let presenceLock = NSLock()
     private static var presence: [String: (at: TimeInterval, saved: Bool)] = [:]
+    /// Counts the times answers were dropped; one read across such a moment may be from before the change and is not kept.
+    private static var presenceGeneration = 0
 
-    static func present(_ key: String) -> Bool {
+    /// `afterRead` lets a self-check change the item between the lookup and the remembering of its answer.
+    static func present(_ key: String, afterRead: () -> Void = {}) -> Bool {
         let now = ProcessInfo.processInfo.systemUptime
-        presenceLock.lock(); let known = presence[key]; presenceLock.unlock()
+        presenceLock.lock(); let known = presence[key], generation = presenceGeneration; presenceLock.unlock()
         if let known, now - known.at < presenceLifetime { return known.saved }
         let value = read(key)
+        afterRead()
         let saved = !(value ?? "").isEmpty
         // A locked or refused Keychain is not an answer; ask again next time.
         if inMemory || value != nil || lastStatus == errSecItemNotFound {
-            presenceLock.lock(); presence[key] = (now, saved); presenceLock.unlock()
+            presenceLock.lock(); if generation == presenceGeneration { presence[key] = (now, saved) }; presenceLock.unlock()
         }
         return saved
     }
-    private static func forgetPresence(_ key: String) { presenceLock.lock(); presence[key] = nil; presenceLock.unlock() }
+    private static func forgetPresence(_ key: String) { presenceLock.lock(); presenceGeneration += 1; presence[key] = nil; presenceLock.unlock() }
     /// For changes made around `set` and `delete` (the move of old credentials at launch).
-    static func forgetAllPresence() { presenceLock.lock(); presence = [:]; presenceLock.unlock() }
+    static func forgetAllPresence() { presenceLock.lock(); presenceGeneration += 1; presence = [:]; presenceLock.unlock() }
 
     private static func read(_ key: String) -> String? {
         if inMemory { memoryLock.lock(); defer { memoryLock.unlock() }; return memory[key] }

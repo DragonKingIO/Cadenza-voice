@@ -31,7 +31,7 @@ enum StatusPanelFixtures {
             check("\(state) rows show the label and the current value apart", engine?.title == L10n.tr("ui.8545bbfc5af9") && engine?.value == L10n.tr("engine.iflytek") && (layout.dictation + layout.screenshot + layout.device).allSatisfy { !$0.title.contains("\t") })
             let order = layout.focusOrder(s)
             check("\(state) keyboard order has no repeats and ends at the bottom bar", Set(order).count == order.count && Array(order.suffix(2)) == ["settings", "more"])
-            check("\(state) keyboard order skips unavailable controls", order.contains("record") == (s.canRecord && layout.resolve == nil) && order.contains("pause") == !s.busy && order.contains("copy") == !s.busy)
+            check("\(state) keyboard order skips unavailable controls", order.contains("record") == s.canRecord && order.contains("pause") == !s.busy && order.contains("copy") == !s.busy)
         }
 
         let controller = StatusPanelController(menu: menu)
@@ -148,6 +148,25 @@ enum StatusPanelFixtures {
         check("panel keys", key(53) == .close && key(43, .command) == .settings && key(12, .command) == .quit && key(125) == .next && key(126) == .previous && key(48) == .next && key(48, .shift) == .previous && key(36) == .activate && key(49) == .activate)
         check("other typing is left alone", key(0) == nil && key(13, .command) == nil && key(53, .command) == nil && key(12) == nil && key(43, [.command, .shift]) == nil)
         check("only close, settings and quit are taken while another app has the keyboard", [StatusPanelKey.close, .settings, .quit].allSatisfy(\.global) && [StatusPanelKey.next, .previous, .activate].allSatisfy { !$0.global })
+        var failed = full("idle"); failed.phase = .previousError
+        func openFailed() { StatusMenuController.rebuild(menu, s: failed, target: target); controller.update(failed, battery: 43); controller.show(under: nil, screenFrame: screen, buttonFrame: icon, keyboard: true) }
+        openFailed(); sent = []
+        let path = controller.model.layout.focusOrder(failed)
+        check("after a failed input both the microphone and the fix are on the keyboard path", controller.model.layout.resolve == "status" && Array(path.prefix(3)) == ["pause", "record", "status"])
+        controller.handle(.next); controller.handle(.next); controller.handle(.activate)
+        check("after a failed input Return on the microphone records again", sent == ["record"])
+
+        open(); sent = []
+        let elsewhere = NSWindow(contentRect: .zero, styleMask: [.titled], backing: .buffered, defer: true)
+        elsewhere.isReleasedWhenClosed = false
+        let untouched = [StatusPanelKey.next, .previous, .activate].allSatisfy { !controller.monitored($0, in: elsewhere) } && controller.model.focus == nil
+        controller.handle(.next)
+        let unpressed = !controller.monitored(.activate, in: elsewhere) && !controller.monitored(.next, in: nil)
+        check("Tab, Space and Return meant for another window of the app stay there", untouched && unpressed && sent.isEmpty && controller.model.focus == "pause" && controller.isShown)
+        check("the panel's own window moves and presses", controller.monitored(.next, in: controller.window) && controller.model.focus == "record" && controller.monitored(.activate, in: controller.window) && sent == ["record"])
+        open()
+        check("Escape from another window of the app still closes the panel", controller.monitored(.close, in: elsewhere) && !controller.isShown)
+
         typealias C = StatusPanelController
         check("right, Option and Control clicks ask for the classic menu", C.wantsClassicMenu(type: .rightMouseDown, flags: []) && C.wantsClassicMenu(type: .leftMouseDown, flags: .option) && C.wantsClassicMenu(type: .leftMouseDown, flags: .control))
         check("a plain click opens the panel", !C.wantsClassicMenu(type: .leftMouseDown, flags: []) && !C.wantsClassicMenu(type: .keyDown, flags: .option))

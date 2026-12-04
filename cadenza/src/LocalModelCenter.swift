@@ -109,7 +109,9 @@ final class LocalModelCenter {
         let stamp = [Int(info.st_mtimespec.tv_sec), Int(info.st_mtimespec.tv_nsec), Int(info.st_size), Int(truncatingIfNeeded: info.st_ino)]
         decodedLock.lock(); let known = decoded[url.path]; decodedLock.unlock()
         if let known, known.stamp == stamp { return known.entry }
-        let entry = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(LocalModelEntry.self, from: $0) }.flatMap { LocalModelCatalog.validate($0) == nil ? $0 : nil }
+        // A read that failed says nothing about the file: ask again next time (restoring access does not change the stamp).
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        let entry = (try? JSONDecoder().decode(LocalModelEntry.self, from: data)).flatMap { LocalModelCatalog.validate($0) == nil ? $0 : nil }
         decodedLock.lock(); decoded[url.path] = (stamp, entry); decodedLock.unlock()
         return entry
     }

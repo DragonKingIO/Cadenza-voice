@@ -32,7 +32,8 @@ struct StatusPanelLayout {
     func focusOrder(_ s: StatusMenuSnapshot) -> [String] {
         var out: [String] = []
         if !s.busy { out.append("pause") }
-        if resolve != nil { out.append("status") } else if record && s.canRecord { out.append("record") }
+        if record && s.canRecord { out.append("record") }
+        if resolve != nil { out.append("status") }
         out += (dictation + screenshot + device).filter(\.enabled).map(\.id)
         out += [update?.id, settings?.id].compactMap { $0 }
         if !more.isEmpty { out.append("more") }
@@ -747,6 +748,13 @@ final class StatusPanelController: NSObject {
         return true
     }
 
+    /// A key press that reached this app. Closing, settings and quit are the panel's wherever the press was headed, as with
+    /// an open menu; moving and pressing are its own only in its own window, so that Tab, Space and Return stay in Settings.
+    func monitored(_ key: StatusPanelKey, in eventWindow: NSWindow?) -> Bool {
+        guard key.global || (eventWindow != nil && eventWindow === window) else { return false }
+        return handle(key)
+    }
+
     /// A click somewhere. Clicks in the panel, in a menu it popped up, or on its own icon do not close it.
     func clicked(in clickedWindow: NSWindow?, at point: NSPoint = NSEvent.mouseLocation) {
         guard isShown, !picking, clickedWindow !== window, clickedWindow == nil || clickedWindow !== anchor?.window else { return }
@@ -800,7 +808,7 @@ final class StatusPanelController: NSObject {
         if let m = NSEvent.addLocalMonitorForEvents(matching: clicks, handler: { [weak self] event in self?.clicked(in: event.window); return event }) { monitors.append(m) }
         if let m = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { [weak self] event in
             guard let self, !self.picking, let key = StatusPanelKey.action(keyCode: event.keyCode, flags: event.modifierFlags) else { return event }
-            return self.handle(key) ? nil : event
+            return self.monitored(key, in: event.window) ? nil : event
         }) { monitors.append(m) }
         spaces = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in self?.close() }
         activation = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
