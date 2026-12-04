@@ -145,6 +145,7 @@ enum LegacyMigration {
         guard applies(), keychainAttemptAllowed() else { return }
         DispatchQueue.global(qos: .utility).async {
             let result = migrateKeychain(from: legacyKeychainService, to: KeychainStore.service, label: KeychainStore.itemLabel)
+            if result.moved > 0 { KeychainStore.forgetAllPresence() }
             if result.moved > 0 || result.kept > 0 { Log.write("legacy-keychain-migration moved=\(result.moved) kept=\(result.kept)") }
             if result.kept > 0 { UserDefaults.standard.set(UserDefaults.standard.integer(forKey: keychainAttemptsKey) + 1, forKey: keychainAttemptsKey) }
         }

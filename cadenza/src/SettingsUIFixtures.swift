@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 enum SettingsUIFixtures {
     final class Writer:ASRCredentialWriting {
@@ -49,6 +50,22 @@ enum SettingsUIFixtures {
         check("confirmed cloud selection keeps independent consent", store.config.refine.profileID == "cloud" && !store.config.llmService(.polish).consent && settings.polishPrivacyHint == L10n.tr("refine.privacy.cloud"))
         check("old polishing configuration defaults to no acknowledgement", (try? JSONDecoder().decode(TextRefineSettings.self, from: Data("{}".utf8)))?.cloudNoticeAcknowledged == false)
         _ = store.mutate { $0.refine = TextRefineSettings(); $0.llmProfiles = [] }; settings.sync()
+        do {
+            let asked = settings.probeCount
+            var changed = false
+            withObservationTracking { _ = (settings.engine, settings.refine, settings.micAuthorized, settings.engineAvailable, settings.resultText, settings.localSettings, settings.screenshotSettings) } onChange: { changed = true }
+            settings.poll(); settings.poll()
+            check("the half-second refresh reuses permission and credential answers", settings.probeCount == asked)
+            check("a refresh that finds nothing new redraws nothing", !changed)
+            settings.sync()
+            check("an explicit refresh asks permissions and credentials again", settings.probeCount == asked + 1)
+            NotificationCenter.default.post(name: .permissionsChanged, object: nil)
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            check("a permission notification refreshes at once", settings.probeCount >= asked + 2)
+            _ = store.mutate { $0.refine.timeoutSec += 1 }; settings.poll()
+            check("a saved setting shows on the next refresh", settings.refine == store.config.refine)
+            _ = store.mutate { $0.refine = TextRefineSettings() }; settings.sync()
+        }
         let entries = LocalModelCatalog.builtin.filter { LocalModelCatalog.usable($0) }
         if LocalTranscriberLoader.supported, entries.count >= 2 {
             _ = store.mutate { $0.engine = ASREngine.iflytek.rawValue; $0.localModel.modelID = entries[1].id }

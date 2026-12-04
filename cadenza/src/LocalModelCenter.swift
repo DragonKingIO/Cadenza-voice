@@ -96,8 +96,22 @@ final class LocalModelCenter {
     var installedEntries: [LocalModelEntry] { entries.compactMap { e in guard installed[e.id] != nil, isComplete(e) else{return nil};return installedEntry(e.id) } }
     func installedEntry(_ id:String)->LocalModelEntry? {
         guard let dir=modelDir(id) else{return nil}
-        if let data=try? Data(contentsOf:dir.appendingPathComponent(".cadenza-model-entry.json")),let e=try? JSONDecoder().decode(LocalModelEntry.self,from:data),e.id==id,e.version==installed[id]?.version,LocalModelCatalog.validate(e)==nil {return e}
+        if let e=savedEntry(dir.appendingPathComponent(".cadenza-model-entry.json")),e.id==id,e.version==installed[id]?.version {return e}
         return entry(id)
+    }
+    /// The entry saved beside an installed model, if it is valid. Model lists ask many times per redraw, so the decoded and
+    /// checked answer is reused until the file itself changes.
+    @ObservationIgnored private var decoded: [String: (stamp: [Int], entry: LocalModelEntry?)] = [:]
+    @ObservationIgnored private let decodedLock = NSLock()
+    private func savedEntry(_ url: URL) -> LocalModelEntry? {
+        var info = stat()
+        guard stat(url.path, &info) == 0 else { return nil }
+        let stamp = [Int(info.st_mtimespec.tv_sec), Int(info.st_mtimespec.tv_nsec), Int(info.st_size), Int(truncatingIfNeeded: info.st_ino)]
+        decodedLock.lock(); let known = decoded[url.path]; decodedLock.unlock()
+        if let known, known.stamp == stamp { return known.entry }
+        let entry = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(LocalModelEntry.self, from: $0) }.flatMap { LocalModelCatalog.validate($0) == nil ? $0 : nil }
+        decodedLock.lock(); decoded[url.path] = (stamp, entry); decodedLock.unlock()
+        return entry
     }
     func isReady(_ id: String) -> Bool { entry(id).map { installed[id] != nil && isComplete($0) } ?? false }
 

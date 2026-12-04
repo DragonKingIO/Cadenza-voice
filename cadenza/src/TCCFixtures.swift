@@ -22,6 +22,8 @@ enum TCCFixtures {
         let realQuery: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: KeychainStore.service, kSecAttrAccount as String: probeKey, kSecUseAuthenticationUI as String: kSecUseAuthenticationUIFail]
         c("keychain: and the real Keychain never sees it", SecItemCopyMatching(realQuery as CFDictionary, nil) == errSecItemNotFound)
         c("keychain: deleting works", KeychainStore.delete(probeKey) && !KeychainStore.has(probeKey) && KeychainStore.get(probeKey) == nil)
+        c("keychain: the remembered yes or no follows saving and deleting at once", !KeychainStore.present(probeKey) && KeychainStore.set("secret", for: probeKey) && KeychainStore.present(probeKey)
+          && SharedCredentials.has(probeKey) && KeychainStore.delete(probeKey) && !KeychainStore.present(probeKey) && !SharedCredentials.has(probeKey))
         c("keychain: label migration does nothing in a test run", KeychainStore.migrateLegacyLabels() == (0, 0) && KeychainStore.migrateAccessDescriptions() == (0, 0))
 
         var probes = 0

@@ -73,6 +73,7 @@ enum KeychainStore {
 
     @discardableResult
     static func set(_ value: String, for key: String) -> Bool {
+        defer { forgetPresence(key) }
         if inMemory { memoryLock.lock(); memory[key] = value; memoryLock.unlock(); lastStatus = errSecSuccess; return true }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -98,6 +99,7 @@ enum KeychainStore {
     /// Removes one stored item. A missing item counts as removed.
     @discardableResult
     static func delete(_ key: String) -> Bool {
+        defer { forgetPresence(key) }
         if inMemory { memoryLock.lock(); memory[key] = nil; memoryLock.unlock(); lastStatus = errSecSuccess; return true }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -108,6 +110,29 @@ enum KeychainStore {
         lastStatus = SecItemDelete(query as CFDictionary)
         return lastStatus == errSecSuccess || lastStatus == errSecItemNotFound
     }
+
+    /// Whether a non-empty secret is saved under `key`, remembered for a few seconds: settings pages ask this for every
+    /// service they list, and each real lookup is a round trip to the Keychain. Only the yes or no is kept, never the secret.
+    /// Saving or deleting here forgets the answer at once.
+    static let presenceLifetime: TimeInterval = 10
+    private static let presenceLock = NSLock()
+    private static var presence: [String: (at: TimeInterval, saved: Bool)] = [:]
+
+    static func present(_ key: String) -> Bool {
+        let now = ProcessInfo.processInfo.systemUptime
+        presenceLock.lock(); let known = presence[key]; presenceLock.unlock()
+        if let known, now - known.at < presenceLifetime { return known.saved }
+        let value = read(key)
+        let saved = !(value ?? "").isEmpty
+        // A locked or refused Keychain is not an answer; ask again next time.
+        if inMemory || value != nil || lastStatus == errSecItemNotFound {
+            presenceLock.lock(); presence[key] = (now, saved); presenceLock.unlock()
+        }
+        return saved
+    }
+    private static func forgetPresence(_ key: String) { presenceLock.lock(); presence[key] = nil; presenceLock.unlock() }
+    /// For changes made around `set` and `delete` (the move of old credentials at launch).
+    static func forgetAllPresence() { presenceLock.lock(); presence = [:]; presenceLock.unlock() }
 
     private static func read(_ key: String) -> String? {
         if inMemory { memoryLock.lock(); defer { memoryLock.unlock() }; return memory[key] }
