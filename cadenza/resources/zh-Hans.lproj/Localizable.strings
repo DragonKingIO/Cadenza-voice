@@ -1110,8 +1110,7 @@
 "engine.section.system" = "Mac 自带";
 "engine.recognitionLanguage" = "识别语言";
 "engine.recognitionLanguage.hint" = "识别语言是你说话用的语言，供 Mac 自带识别使用，和软件的界面语言是两回事。本机模型和能自动判断语言的云端服务可能把它当作参考。";
-"engine.recognitionLanguage.noModel" = "已安装的本机模型都不支持这种语言，当前的识别方式不能再用本机模型兜底，离线时也一样。请安装支持它的模型，或换回原来的语言。";
-"engine.recognitionLanguage.back" = "换回%@";
+"engine.localModel.uncovered" = "当前的识别方式没有支持以下语言的本机模型：%@。这时不能指望本机识别或离线兜底。请安装或选择支持的模型，或更换语言。";
 "engine.use" = "使用";
 "engine.configured" = "已配置";
 "engine.notConfigured" = "未配置，需要你自己的账号";

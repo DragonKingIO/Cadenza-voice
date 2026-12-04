@@ -20,14 +20,42 @@ enum RecognitionLanguage {
         engine == "apple" && mic && speech && !onDevice && !allowCloud
     }
 
-    /// Whether a local model stands behind the recognition in use: the model itself for local recognition, the fallback of a
-    /// cloud service. The recognition language takes part in choosing it, so a change of language can take it away.
+    /// The languages a local model has to cover to serve the recognition in use: the model itself for local recognition,
+    /// the fallback of a cloud service. Empty when no local model takes part.
+    static func localModelLanguages(_ config: BridgeConfig) -> [String] {
+        guard let engine = ASREngine(rawValue: config.engine), engine != .apple else { return [] }
+        if engine == .local {
+            let chosen = config.localModel.recognition.language
+            return [chosen == "auto" ? config.recognitionLocale : chosen]
+        }
+        guard config.localModel.enabled else { return [] }
+        return FallbackPolicy.languages(provider: engine, options: config.recordingOptions(engine), iflytekLanguage: config.iflytekLanguage, recognitionLocale: config.recognitionLocale)
+    }
+
+    /// Whether the local model that would be taken lists those languages. A model chosen by hand for local recognition is
+    /// taken whatever it lists, so its languages are checked here.
     static func hasLocalModel(_ config: BridgeConfig, ready: [LocalModelEntry], supported: Bool = LocalTranscriberLoader.supported) -> Bool {
-        guard supported, let engine = ASREngine(rawValue: config.engine), engine != .apple else { return false }
-        if engine == .local { return FallbackPolicy.resolvePrimary(settings: config.localModel, ready: ready, recognitionLocale: config.recognitionLocale) != nil }
-        guard config.localModel.enabled else { return false }
-        let languages = FallbackPolicy.languages(provider: engine, options: config.recordingOptions(engine), iflytekLanguage: config.iflytekLanguage, recognitionLocale: config.recognitionLocale)
+        let languages = localModelLanguages(config)
+        guard supported, !languages.isEmpty, let engine = ASREngine(rawValue: config.engine) else { return false }
+        if engine == .local {
+            guard let model = FallbackPolicy.resolvePrimary(settings: config.localModel, ready: ready, recognitionLocale: config.recognitionLocale) else { return false }
+            return LocalModelCatalog.covers(model, languages: languages)
+        }
         return FallbackPolicy.resolveModel(settings: config.localModel, ready: ready, languages: languages) != nil
+    }
+
+    /// There are installed local models and the recognition in use calls for one, but none that would be taken covers its
+    /// language. With no model installed at all, the pages say that in their own words.
+    static func lacksLocalModel(_ config: BridgeConfig, ready: [LocalModelEntry], supported: Bool = LocalTranscriberLoader.supported) -> Bool {
+        supported && !ready.isEmpty && !localModelLanguages(config).isEmpty && !hasLocalModel(config, ready: ready, supported: supported)
+    }
+
+    /// Languages as a list in the language of the interface.
+    static func names(_ languages: [String], interfaceLanguage: String) -> String {
+        let locale = Locale(identifier: interfaceLanguage), list = ListFormatter()
+        list.locale = locale
+        let names = languages.map { locale.localizedString(forIdentifier: $0) ?? $0 }
+        return list.string(from: names) ?? names.joined(separator: ", ")
     }
 
     static func normalized(_ identifier: String) -> String { identifier.replacingOccurrences(of: "_", with: "-") }

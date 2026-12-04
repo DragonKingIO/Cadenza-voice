@@ -1111,8 +1111,7 @@
 "engine.section.system" = "Macに内蔵";
 "engine.recognitionLanguage" = "認識する言語";
 "engine.recognitionLanguage.hint" = "「認識する言語」は話す言語で、Mac内蔵の音声認識で使います。アプリの表示言語とは別の設定です。ローカルモデルや言語を自動判定するクラウドサービスが参考にする場合があります。";
-"engine.recognitionLanguage.noModel" = "インストール済みのローカルモデルはどれもこの言語に対応していないため、現在の認識方法はオフラインでもローカルモデルに切り替えられなくなりました。対応するモデルをインストールするか、元の言語に戻してください。";
-"engine.recognitionLanguage.back" = "%@に戻す";
+"engine.localModel.uncovered" = "現在の認識方法には、次の言語に対応するローカルモデルがありません：%@。ローカル認識やオフライン時の代替は当てにできません。対応するモデルをインストールまたは選択するか、言語を変更してください。";
 "engine.use" = "使用";
 "engine.configured" = "設定済み";
 "engine.notConfigured" = "未設定。ご自身のアカウントが必要です。";

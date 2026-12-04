@@ -1111,8 +1111,7 @@
 "engine.section.system" = "Mac 내장";
 "engine.recognitionLanguage" = "인식 언어";
 "engine.recognitionLanguage.hint" = "인식 언어는 말하는 언어이며 Mac 내장 인식에 사용합니다. 앱의 표시 언어와는 별개의 설정입니다. 로컬 모델과 언어를 자동으로 감지하는 클라우드 서비스가 참고할 수 있습니다.";
-"engine.recognitionLanguage.noModel" = "설치된 로컬 모델 중 이 언어를 지원하는 것이 없어, 현재 인식 방식은 오프라인에서도 로컬 모델로 대체할 수 없습니다. 지원하는 모델을 설치하거나 이전 언어로 되돌리세요.";
-"engine.recognitionLanguage.back" = "%@(으)로 되돌리기";
+"engine.localModel.uncovered" = "현재 인식 방식에는 다음 언어를 지원하는 로컬 모델이 없습니다: %@. 로컬 인식이나 오프라인 대체를 기대할 수 없습니다. 지원하는 모델을 설치하거나 선택하고, 또는 언어를 바꾸세요.";
 "engine.use" = "사용";
 "engine.configured" = "설정됨";
 "engine.notConfigured" = "아직 설정되지 않았습니다. 본인 계정이 필요합니다.";

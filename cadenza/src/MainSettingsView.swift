@@ -63,8 +63,8 @@ final class SettingsModel {
     var languageIndex = 0
     var allowCloud = false
     var recognitionLocale = ""
-    /// Set when a change of recognition language left the recognition in use without a local model: the language before it.
-    var languageBeforeModelLoss: String?
+    /// The languages a local model has to cover for the recognition in use; empty when none takes part.
+    var localModelLanguages: [String] = []
     var consent = false
     var credentialsConfigured = false
     var localSettings = LocalModelSettings()
@@ -199,6 +199,7 @@ final class SettingsModel {
         put(\.allowCloud, cfg.allowCloudRecognition)
         put(\.recognitionLocale, RecognitionLanguage.normalized(cfg.recognitionLocale))
         put(\.localSettings, cfg.localModel)
+        put(\.localModelLanguages, RecognitionLanguage.localModelLanguages(cfg))
         put(\.consent, cfg.options(engine).consent)
         let probe = probes(cfg, engine: engine, reuse: reusingProbes)
         put(\.credentialsConfigured, probe.credentials)
@@ -312,8 +313,11 @@ final class SettingsModel {
             let selected = FallbackPolicy.resolvePrimary(settings: localSettings, ready: ready, recognitionLocale: store?.config.recognitionLocale ?? "en-US")
             return L10n.format("mode.local", selected?.name() ?? L10n.tr("local.primary.unavailable"))
         default:
-            let hasModel = LocalModelCenter.shared.installedEntries.contains { LocalModelCatalog.usable($0) }
-            return L10n.format(localSettings.enabled && hasModel ? "mode.cloud.fallback" : "mode.cloud", engine.title)
+            let ready = LocalModelCenter.shared.installedEntries.filter { LocalModelCatalog.usable($0) }
+            // The fallback is announced only when a model would really take over for this service and its language.
+            _ = (localModelLanguages, localSettings)
+            let covered = store.map { RecognitionLanguage.hasLocalModel($0.config, ready: ready) } ?? false
+            return L10n.format(covered ? "mode.cloud.fallback" : "mode.cloud", engine.title)
         }
     }
     var primaryModelName: String {
@@ -400,24 +404,23 @@ final class SettingsModel {
         }; store?.save(); sync()
     }
     /// The iFLYTEK service has a language setting of its own; Chinese and English keep it in step, other languages leave it.
-    func setRecognitionLocale(_ identifier: String, ready: [LocalModelEntry] = LocalModelCenter.shared.installedEntries.filter { LocalModelCatalog.usable($0) }, supported: Bool = LocalTranscriberLoader.supported) {
-        guard let store, !identifier.isEmpty, identifier != recognitionLocale else { return }
-        let previous = recognitionLocale, had = RecognitionLanguage.hasLocalModel(store.config, ready: ready, supported: supported)
+    func setRecognitionLocale(_ identifier: String) {
+        guard !identifier.isEmpty, identifier != recognitionLocale else { return }
         persist { c in
             c.recognitionLocale = identifier
             if c.iflytekLanguage != "auto" {
                 if identifier.hasPrefix("en-") { c.iflytekLanguage = "en_us" } else if identifier.hasPrefix("zh-") { c.iflytekLanguage = "zh_cn" }
             }
         }
-        guard recognitionLocale != previous else { return }
-        if RecognitionLanguage.hasLocalModel(store.config, ready: ready, supported: supported) { languageBeforeModelLoss = nil }
-        else if had { languageBeforeModelLoss = previous }
     }
-    /// The language to offer going back to, for as long as the change that lost the local model still has that effect.
-    func languageToReturnTo(ready: [LocalModelEntry], supported: Bool = LocalTranscriberLoader.supported) -> String? {
-        guard let previous = languageBeforeModelLoss, let config = store?.config, engine != .apple,
-              !RecognitionLanguage.hasLocalModel(config, ready: ready, supported: supported) else { return nil }
-        return previous
+    /// The languages left without a local model although some are installed. Read from the settings as they are, so it
+    /// holds however they came about: this page, a service's own form, another recognizer taken up, or an earlier run.
+    func uncoveredLanguages(ready: [LocalModelEntry], supported: Bool = LocalTranscriberLoader.supported) -> [String] {
+        // Reading these makes the page follow them; the answer itself comes from the saved configuration.
+        let languages = localModelLanguages
+        _ = (engine, localSettings)
+        guard let config = store?.config, RecognitionLanguage.lacksLocalModel(config, ready: ready, supported: supported) else { return [] }
+        return languages
     }
     func setAllowCloud(_ on: Bool) { _ = store?.mutate { $0.allowCloudRecognition = on }; store?.save(); sync() }
     /// "Hold ⌥ · Tap ⌃⌥D": what is on, in words for the summary.
@@ -875,6 +878,8 @@ struct EngineSettingsView: View {
                 LabeledContent { InfoPill(text: model.primaryModelName, symbol: "waveform") } label: { SettingLabel(L10n.tr("engine.current"), symbol: "waveform", tint: .indigo) }
                 Toggle(isOn: Binding(get: { model.localOnlyOn }, set: { model.setLocalOnly($0); model.onSettingsChanged?() })) { SettingLabel(L10n.tr("localonly.toggle"), symbol: "lock.shield.fill", tint: .green) }
                 if !model.localOnlyMessage.isEmpty { Callout(.warning, model.localOnlyMessage) }
+                let uncovered = model.uncoveredLanguages(ready: readyEntries)
+                if !uncovered.isEmpty { Callout(.warning, L10n.format("engine.localModel.uncovered", RecognitionLanguage.names(uncovered, interfaceLanguage: L10n.language))) }
             } footer: { FooterNote(L10n.tr("localonly.footer")) }
 
             if visibleTabs.count > 1 {
@@ -928,11 +933,6 @@ struct EngineSettingsView: View {
                         ForEach(RecognitionLanguage.options(current: model.recognitionLocale, supported: RecognitionLanguage.systemSupported, interfaceLanguage: L10n.language), id: \.id) { Text($0.name).tag($0.id) }
                     } label: { SettingLabel(L10n.tr("engine.recognitionLanguage"), symbol: "character.bubble.fill", tint: .blue) }
                     .neutralMenu().disabled(model.listening || model.recognizing)
-                    if let previous = model.languageToReturnTo(ready: readyEntries) {
-                        Callout(.warning, L10n.tr("engine.recognitionLanguage.noModel"))
-                        Button(L10n.format("engine.recognitionLanguage.back", Locale(identifier: L10n.language).localizedString(forIdentifier: previous) ?? previous)) { model.setRecognitionLocale(previous) }
-                            .buttonStyle(.bordered).disabled(model.listening || model.recognizing)
-                    }
                     if model.engine == .apple {
                         Toggle(isOn: Binding(get: { model.allowCloud }, set: { value in model.persist { $0.allowCloudRecognition = value } })) { SettingLabel(L10n.tr("engine.appleCloud"), symbol: "icloud.fill", tint: .cyan) }
                     }

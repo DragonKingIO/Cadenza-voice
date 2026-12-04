@@ -1110,8 +1110,7 @@
 "engine.section.system" = "Built into your Mac";
 "engine.recognitionLanguage" = "Recognition language";
 "engine.recognitionLanguage.hint" = "Recognition language is the language you speak, used by the Mac's built-in recognition. It is separate from the app's interface language. Local models and cloud services that detect the language may use it as a hint.";
-"engine.recognitionLanguage.noModel" = "None of the installed local models covers this language, so the recognition in use can no longer fall back to one, even offline. Install a model that covers it, or switch back.";
-"engine.recognitionLanguage.back" = "Switch back to %@";
+"engine.localModel.uncovered" = "The recognition in use has no local model for: %@. Don’t count on local recognition or offline fallback here. Install or choose a model that covers it, or change the language.";
 "engine.use" = "Use";
 "engine.configured" = "Set up";
 "engine.notConfigured" = "Not set up yet. Needs your own account.";

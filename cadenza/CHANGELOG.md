@@ -13,8 +13,9 @@ Each release is also published, with its package and checksum, on
 - Interfaces without their own privacy notice and terms say next to the links that the English text opens. The Traditional Chinese interface also links the Simplified Chinese text.
 
 ### Changed
-- A new installation starts with the first language of your macOS language list that the Mac's built-in recognition supports, and with English when it supports none. Before, every new installation started with Mandarin. Existing settings are not changed. The setup guide shows the recognition language next to the built-in recognition, and when this Mac cannot recognize it by itself, lists the languages it can. Choosing a language that leaves the cloud service in use without a local fallback model shows a warning and a way back.
+- A new installation starts with the first language of your macOS language list that the Mac's built-in recognition supports, and with English when it supports none. Before, every new installation started with Mandarin. Existing settings are not changed. The setup guide shows the recognition language next to the built-in recognition, and when this Mac cannot recognize it by itself, lists the languages it can.
 - Saving the iFLYTEK settings changes the recognition language only when you changed the language there.
+- The speech recognition page warns when local models are installed but none that would be taken lists the language in use, whether for local recognition or as the fallback of a cloud service. This includes a local model chosen by hand. The summary of a cloud service mentions a fallback only when one covers that language.
 - "Follow system" now picks the first language in your macOS language list that the app has, and English when it has none. Traditional Chinese systems get the Traditional Chinese interface.
 - The language choice in the setup guide is a menu.
 

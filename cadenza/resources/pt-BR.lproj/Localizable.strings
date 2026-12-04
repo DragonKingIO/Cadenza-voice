@@ -1111,8 +1111,7 @@
 "engine.section.system" = "Integrado ao seu Mac";
 "engine.recognitionLanguage" = "Idioma de reconhecimento";
 "engine.recognitionLanguage.hint" = "O idioma de reconhecimento é o que você fala, usado pelo reconhecimento integrado do Mac. É independente do idioma da interface. Modelos locais e serviços em nuvem que detectam o idioma podem usá-lo como pista.";
-"engine.recognitionLanguage.noModel" = "Nenhum modelo local instalado cobre este idioma, então o reconhecimento em uso não pode mais recorrer a um, nem offline. Instale um modelo que o cubra ou volte ao anterior.";
-"engine.recognitionLanguage.back" = "Voltar para %@";
+"engine.localModel.uncovered" = "O reconhecimento em uso não tem um modelo local para: %@. Não conte aqui com o reconhecimento local nem com a alternativa offline. Instale ou escolha um modelo compatível, ou mude o idioma.";
 "engine.use" = "Usar";
 "engine.configured" = "Configurado";
 "engine.notConfigured" = "Ainda não configurado. Requer sua própria conta.";

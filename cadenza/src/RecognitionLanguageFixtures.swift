@@ -59,22 +59,40 @@ enum RecognitionLanguageFixtures {
         c("识别语言：设置页选择后保存，中文同时用于讯飞", model.recognitionLocale == "zh-TW" && ConfigStore(fileURL: file).config.recognitionLocale == "zh-TW" && first.config.iflytekLanguage == "zh_cn")
         model.setRecognitionLocale("de-DE")
         c("识别语言：讯飞不支持的语言不改讯飞设置", ConfigStore(fileURL: file).config.recognitionLocale == "de-DE" && first.config.iflytekLanguage == "zh_cn")
-        // Offline fallback: a Chinese and English model behind a cloud service that follows the recognition language.
-        let chineseOnly = LocalModelCatalog.builtin.filter { $0.id == "paraformer-zh-int8" }
-        _ = first.mutate { $0.engine = "openai"; $0.recognitionLocale = "zh-CN"; $0.localModel.enabled = true; var o = $0.options(.openai); o.language = "multi"; $0.setOptions(.openai, o) }
-        model.sync()
-        func has() -> Bool { RecognitionLanguage.hasLocalModel(first.config, ready: chineseOnly, supported: true) }
-        c("识别语言：中文时云端服务有本机兜底模型", chineseOnly.count == 1 && has())
-        model.setRecognitionLocale("ja-JP", ready: chineseOnly, supported: true)
-        c("识别语言：换语言后兜底模型不再适用时给出提示和原语言", !has() && model.languageToReturnTo(ready: chineseOnly, supported: true) == "zh-CN")
-        model.setRecognitionLocale("ko-KR", ready: chineseOnly, supported: true)
-        c("识别语言：继续换语言时仍记着有兜底的那一种", model.languageToReturnTo(ready: chineseOnly, supported: true) == "zh-CN")
-        model.setRecognitionLocale("zh-CN", ready: chineseOnly, supported: true)
-        c("识别语言：换回后提示消失", has() && model.languageToReturnTo(ready: chineseOnly, supported: true) == nil)
-        _ = first.mutate { $0.engine = "apple" }
-        model.sync()
-        model.setRecognitionLocale("ja-JP", ready: chineseOnly, supported: true)
-        c("识别语言：用 Mac 自带识别时没有本机模型可丢，不提示", model.languageToReturnTo(ready: chineseOnly, supported: true) == nil)
+        // Local models behind the recognition in use: one that lists Chinese and English, and the same limited to Chinese.
+        let chineseEnglish = LocalModelCatalog.builtin.filter { $0.id == "paraformer-zh-int8" }
+        let chineseOnly = chineseEnglish.map { entry -> LocalModelEntry in var e = entry; e.languages = ["zh"]; return e }
+        func follow(_ change: (inout BridgeConfig) -> Void) { _ = first.mutate(change); model.sync() }
+        func has(_ ready: [LocalModelEntry] = chineseEnglish) -> Bool { RecognitionLanguage.hasLocalModel(first.config, ready: ready, supported: true) }
+        func gap(_ ready: [LocalModelEntry] = chineseEnglish) -> [String] { model.uncoveredLanguages(ready: ready, supported: true) }
+        follow { $0.engine = "openai"; $0.recognitionLocale = "zh-CN"; $0.localModel.enabled = true; var o = $0.options(.openai); o.language = "multi"; $0.setOptions(.openai, o) }
+        c("本机兜底：中文时云端服务有兜底模型，不提示", chineseEnglish.count == 1 && has() && gap().isEmpty)
+        model.setRecognitionLocale("ja-JP")
+        c("本机兜底：换成模型不支持的语言后指出该语言", !has() && gap() == ["ja-JP"])
+        let saved = ConfigStore(fileURL: file) // the model holds its store weakly
+        let reopened = SettingsModel(store: saved, pipeline: pipeline)
+        c("本机兜底：重新打开应用后提示仍在", withExtendedLifetime(saved) { reopened.uncoveredLanguages(ready: chineseEnglish, supported: true) } == ["ja-JP"])
+        c("本机兜底：没装模型或本版本不支持本机模型时不另作提示", gap([]).isEmpty && model.uncoveredLanguages(ready: chineseEnglish, supported: false).isEmpty)
+        follow { $0.localModel.enabled = false }
+        c("本机兜底：关闭兜底时不提示", gap().isEmpty && !has())
+        follow { $0.localModel.enabled = true; $0.engine = "apple" }
+        c("本机兜底：Mac 自带识别用不到本机模型", gap().isEmpty)
+        follow { $0.engine = "openai" }
+        c("本机兜底：之后换到云端服务时按当时的语言提示", gap() == ["ja-JP"])
+
+        follow { $0.engine = "iflytek"; $0.iflytekLanguage = "zh_cn"; $0.recognitionLocale = "zh-CN" }
+        let form = ProviderSettingsDraft(store: first, engine: .iflytek, busy: { false }, changed: { model.sync() }, writer: ASRSettingsFixtures.Credentials(), read: { _ in "" }, has: { _ in true }, own: { _ in "x" })
+        form.options.consent = true; form.recognitionLanguage = "en_us"
+        c("本机兜底：在讯飞配置里改语言后同样提示", gap(chineseOnly).isEmpty && form.save() && gap(chineseOnly) == ["en"])
+
+        follow { $0.engine = "local"; $0.localModel.primaryModelID = "paraformer-zh-int8"; $0.localModel.recognition.language = "auto"; $0.recognitionLocale = "zh-CN" }
+        c("本机识别：手选模型支持当前语言时不提示", has() && gap().isEmpty)
+        model.setRecognitionLocale("ja-JP")
+        c("本机识别：手选模型不支持当前语言时提示", !has() && gap() == ["ja-JP"])
+        follow { $0.localModel.recognition.language = "en" }
+        c("本机识别：以本机识别自己的语言设置为准", has() && gap().isEmpty)
+        c("本机兜底：语言按界面语言列出", RecognitionLanguage.names(["ja-JP"], interfaceLanguage: "en") == "Japanese (Japan)" && RecognitionLanguage.names(["zh", "en"], interfaceLanguage: "en") == "Chinese and English")
+        follow { $0.engine = "apple"; $0.localModel.primaryModelID = ""; $0.localModel.recognition.language = "auto" }
 
         _ = first.mutate { $0.iflytekLanguage = "auto" }
         model.setRecognitionLocale("en-GB")

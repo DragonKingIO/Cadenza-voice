@@ -1111,8 +1111,7 @@
 "engine.section.system" = "Mac 內建";
 "engine.recognitionLanguage" = "辨識語言";
 "engine.recognitionLanguage.hint" = "辨識語言是你說話用的語言，供 Mac 內建辨識使用，和軟體的介面語言是兩回事。本機模型和能自動判斷語言的雲端服務可能把它當作參考。";
-"engine.recognitionLanguage.noModel" = "已安裝的本機模型都不支援這種語言，目前的辨識方式無法再以本機模型備援，離線時也一樣。請安裝支援它的模型，或換回原來的語言。";
-"engine.recognitionLanguage.back" = "換回%@";
+"engine.localModel.uncovered" = "目前的辨識方式沒有支援下列語言的本機模型：%@。這時無法倚靠本機辨識或離線備援。請安裝或選擇支援的模型，或更換語言。";
 "engine.use" = "使用";
 "engine.configured" = "已設定";
 "engine.notConfigured" = "未設定，需要你自己的帳號";
