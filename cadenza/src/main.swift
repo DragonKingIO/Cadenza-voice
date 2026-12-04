@@ -658,6 +658,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             return Int(max(0, ProcessInfo.processInfo.systemUptime - session.startedUptime))
         }
         panel.onClose = { [weak self] in self?.statusItem?.button?.highlight(false) }
+        panel.escapeCancels(pipeline)
         return panel
     }
     private func remoteBattery() -> Int? {

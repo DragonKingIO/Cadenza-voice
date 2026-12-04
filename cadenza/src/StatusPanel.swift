@@ -547,6 +547,9 @@ final class StatusPanelController: NSObject {
     private(set) var target: FocusIdentity?
     var captureTarget: () -> FocusIdentity? = { FocusProbe.snapshot() }
     var onClose: () -> Void = {}
+    /// Ends a running dictation. With the panel closed the shortcut listener sees Escape and does this; the open panel takes
+    /// the key itself, so that it never reaches the listener, and has to do it instead (see `escapeCancels`).
+    var cancelDictation: () -> Void = {}
     /// After a row that leaves the panel open: the owner rebuilds the menu so that the panel shows the new state.
     var refresh: () -> Void = {}
     /// Seconds of the running dictation, for the clock in the panel.
@@ -721,9 +724,14 @@ final class StatusPanelController: NSObject {
         if isShown { keys?.start() }
     }
 
+    /// Makes Escape in the open panel end the dictation of `pipeline`, recording or recognizing.
+    func escapeCancels(_ pipeline: VoicePipeline) {
+        cancelDictation = { [weak pipeline] in pipeline?.forceEnd(reason: L10n.tr("ui.4460c389c8a2")) }
+    }
+
     @discardableResult func handle(_ key: StatusPanelKey) -> Bool {
         switch key {
-        case .close: close()
+        case .close: cancelDictation(); close()
         case .settings: perform("settings")
         case .quit: perform("quit")
         case .next, .previous:
@@ -754,7 +762,7 @@ final class StatusPanelController: NSObject {
         w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
         w.title = Brand.name
         w.setAccessibilityLabel(Brand.name)
-        w.onCancel = { [weak self] in self?.close() }
+        w.onCancel = { [weak self] in self?.handle(.close) }
         let effect = NSVisualEffectView(); effect.material = .popover; effect.blendingMode = .behindWindow; effect.state = .active
         effect.wantsLayer = true; effect.layer?.cornerRadius = 14; effect.layer?.cornerCurve = .continuous; effect.layer?.masksToBounds = true
         effect.layer?.borderWidth = 0.5; effect.layer?.borderColor = NSColor.black.withAlphaComponent(0.18).cgColor

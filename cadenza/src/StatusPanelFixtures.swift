@@ -198,7 +198,43 @@ enum StatusPanelFixtures {
         pipeline.holdStarted(source: .hotkey)
         check("a shortcut dictation asks the panel first and uses the target it hands over", asked == 1 && probed == 0 && recorder.begins == 1)
         pipeline.forceEnd(reason: "fixture"); TriggerStage2Fixtures.drain()
+
+        // The open panel takes Escape before the shortcut listener can see it, so it has to end the dictation itself.
+        let escaping = StatusPanelController(menu: menu)
+        escaping.captureTarget = { nil }
+        escaping.escapeCancels(pipeline)
+        pipeline.yieldedFocus = { [weak escaping] in escaping?.yieldToDictation() }
+        func during(_ source: HoldSource, keyboard: Bool, recognizing: Bool = false, _ act: () -> Void) -> (cancelled: Bool, running: Bool, shown: Bool) {
+            pipeline.holdStarted(source: source)
+            if recognizing { pipeline.holdEnded() }
+            let before = recorder.aborts, started = pipeline.hasActiveSession
+            escaping.show(under: nil, screenFrame: screen, buttonFrame: icon, keyboard: keyboard)
+            act()
+            let result = (started && recorder.aborts > before, pipeline.hasActiveSession, escaping.isShown)
+            escaping.close(); pipeline.forceEnd(reason: "fixture"); TriggerStage2Fixtures.drain()
+            return result
+        }
+        let escape = StatusPanelKey.action(keyCode: 53, flags: [])
+        let tapped = during(.menu, keyboard: false) { if let escape, escape.global { escaping.handle(escape) } }
+        check("Escape taken by the panel's key tap cancels the recording and closes the panel", tapped == (true, false, false))
+        let toggled = during(.toggle, keyboard: false) { escaping.handle(.close) }
+        check("Escape cancels a toggle recording with the panel open", toggled == (true, false, false))
+        let waiting = during(.menu, keyboard: false, recognizing: true) { escaping.handle(.close) }
+        check("Escape cancels while the text is still being recognized", waiting == (true, false, false))
+        let keyed = during(.menu, keyboard: true) { escaping.window?.cancelOperation(nil) }
+        check("a panel that holds the keyboard during a recording cancels it on Escape too", keyed == (true, false, false))
+        let outside = during(.menu, keyboard: false) { escaping.clicked(in: nil, at: NSPoint(x: 100, y: 100)) }
+        check("closing the panel any other way leaves the recording running", outside == (false, true, false))
+        escaping.show(under: nil, screenFrame: screen, buttonFrame: icon, keyboard: true)
+        pipeline.holdStarted(source: .hotkey)
+        check("a panel holding the keyboard is gone before a new recording starts", pipeline.hasActiveSession && !escaping.isShown)
+        pipeline.forceEnd(reason: "fixture"); TriggerStage2Fixtures.drain()
+        escaping.show(under: nil, screenFrame: screen, buttonFrame: icon, keyboard: false)
+        escaping.handle(.close)
+        check("Escape without a dictation only closes the panel", !escaping.isShown && !pipeline.hasActiveSession)
+
         pipeline.yieldedFocus = { nil }
+        probed = 0
         pipeline.holdStarted(source: .hotkey)
         check("otherwise the focus is read as before", probed >= 1)
         pipeline.forceEnd(reason: "fixture"); TriggerStage2Fixtures.drain()
