@@ -2,18 +2,6 @@
 
 Users download, select and delete models in **Settings → Speech → Local**. Models are never bundled. This file covers how it fits together, how to host an update list, and how to add a model.
 
-## Pieces
-
-| File | Role |
-|---|---|
-| `src/LocalModelCatalog.swift` | Data types, the built-in list, validation of untrusted lists, signature check, language pick |
-| `src/LocalModelDownloader.swift` | One-file resumable download (`.part` + `Range`, several mirrors), `tar` extraction with path/link checks |
-| `src/LocalModelCenter.swift` | State machine: download → verify (SHA-256) → unpack → load check → atomic activate; delete, rollback, import, update check |
-| `src/LocalASR.swift` | Recognizer protocol, sherpa-onnx bridge (`#if LOCAL_SHERPA`), recognizer cache with idle unload, local recording session |
-| `src/FallbackRecordingSession.swift` | Policy, network state, cloud-then-local session |
-| `src/LocalModelsView.swift` | SwiftUI page |
-| `src/LocalModelFixtures.swift` | Self-tests (`--selftest-local-model`, `--selftest-local-model-real`) |
-
 ## Build
 
 `tools/fetch-sherpa-onnx.sh` downloads the pinned sherpa-onnx static library and C header (both SHA-256 checked) into `third_party/sherpa-onnx` (git-ignored). `build.sh` links it when present (`-D LOCAL_SHERPA`); otherwise the app builds without local inference and the Local page says so. This is the inference library only — no model is fetched. The same script also fetches the pinned onnxruntime C API headers (SHA-256 checked, git-ignored); with them `build.sh` adds `-D LOCAL_ORT`, which the on-device text recognition models need (see `docs/SCREENSHOT.md`).
@@ -49,13 +37,10 @@ Update checking downloads only this small list. A new version appears as an **Up
 
 ## Tests
 
-```bash
-"/Applications/随言.app/Contents/MacOS/Cadenza" --selftest-local-model
-"/Applications/随言.app/Contents/MacOS/Cadenza" --verify-local-models
-# Explicit download acceptance (uses the same production downloader and installer):
-"/Applications/随言.app/Contents/MacOS/Cadenza" --verify-local-models --download-models
-```
-The fixture suite uses a loopback HTTP server with Range and fault injection, generated archives and fake recorders. Acceptance downloads only when explicitly requested, verifies the pinned size and SHA-256, loads both real models, and measures generated speech recognition (WER/CER), quiet generated speech, long paused speech, silence and synthetic noise. A missing model or failed synthesis is a failure, not a passing skip. Acceptance uses no microphone, Keychain credential, cloud audio request, insertion or clipboard. Generated samples are temporary and removed afterward. The English UI model test is a smaller smoke test, not comprehensive microphone acceptance.
+`--selftest-local-model` uses a loopback HTTP server with Range and fault injection, generated archives and fake recorders.
+`--verify-local-models` (add `--download-models` to download) is the acceptance run with the real models: it checks the
+pinned size and SHA-256, loads both and measures recognition of generated speech. A missing model or failed synthesis is a
+failure, not a passing skip. It uses no microphone, Keychain credential, cloud request, insertion or clipboard.
 
 ## Known limits
 
