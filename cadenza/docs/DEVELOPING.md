@@ -25,7 +25,8 @@ there is no Xcode project. Local speech models run through [sherpa-onnx](https:/
 ./cadenza/tools/with-staged-app.sh --inspect-page=1     # a settings page, with a temporary data folder
 ```
 
-The helper accepts only modes that never ask macOS for permissions. To keep the data of such a copy from one run to the
+Launch a staged copy only through this helper: it accepts only modes that never ask macOS for permissions, and a copy
+signed differently from the installed app that asks makes macOS drop the installed app's grants. To keep the data of such a copy from one run to the
 next, add `--data-dir="$HOME/Library/Application Support/Cadenza-dev"` (an absolute path). That moves the settings, models,
 logs and preferences there and keeps credentials in memory. It does not separate permissions: macOS keeps one record for
 each Bundle ID. Turn the same global shortcut or the same local API port on in only one of the two copies.

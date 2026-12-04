@@ -14,6 +14,6 @@ default; the app's normal path does not depend on it.
 ./cadenza/trigger-state-machine/run-tests.sh
 ```
 
-Passing tests with a fake clock do not prove real shortcut behavior on a Mac; say what you tried on a real keyboard.
+A change to trigger behavior needs a test that fails without it. Passing tests with a fake clock do not prove real shortcut behavior on a Mac; say what you tried on a real keyboard.
 `diagnostics/loopback_probe.py` is a local-only fixture for provider network checks: synthetic audio, dummy credentials,
 nothing stored.

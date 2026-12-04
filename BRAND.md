@@ -2,6 +2,7 @@
 
 - English UI and documents: **Cadenza** (capital C only). Simplified Chinese: **随言**. Traditional Chinese: **隨言**.
 - Never show both product names in one UI or document. Exceptions: copyright lines and repository URLs.
+- English UI contains no Chinese anywhere, including permission prompts and text written in code.
 - English tagline: **Speak where you type.** Chinese tagline: **随口说，随处写。**
 - English subtitle: **Open-source voice typing for macOS.** Chinese subtitle: **在光标所在的地方，开口就是输入。**
 - Use provider names as text; never use provider logos or imply endorsement.

@@ -103,8 +103,10 @@ def trigger_off(repo):
     if not re.search(r"forKey:\s*\.triggerCoordinatorEnabled\)\s*\?\?\s*false", config):
         yield "cadenza/src/Config.swift: a saved configuration without triggerCoordinatorEnabled must decode to false"
     for path in repo.swift():
-        if path not in TRIGGER_ON_FILES and re.search(r"triggerCoordinatorEnabled\s*=\s*true", repo.read(path)):
-            yield "%s: switches triggerCoordinatorEnabled on" % path
+        # Any write that is not plainly "false" (or the decoder above), including a toggle or a SwiftUI binding.
+        writes = r"triggerCoordinatorEnabled\s*=(?!=)(?!\s*(?:false|try)\b)|triggerCoordinatorEnabled\.toggle|\$[A-Za-z_][\w.]*\btriggerCoordinatorEnabled|\\[A-Z]?\w*\.triggerCoordinatorEnabled"
+        if path not in TRIGGER_ON_FILES and re.search(writes, repo.read(path)):
+            yield "%s: can switch triggerCoordinatorEnabled on" % path
 
 
 @rule("identity-frozen", "Bundle ID, executable, Keychain service, support folder, install path and signing identity")

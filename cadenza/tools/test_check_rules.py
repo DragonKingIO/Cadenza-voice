@@ -31,7 +31,11 @@ def replace(path, old, new):
 # One way of breaking each rule. The coverage test below fails when a rule has none.
 BREAKAGES = {
     "trigger-off": [replace("cadenza/src/Config.swift", "var triggerCoordinatorEnabled = false", "var triggerCoordinatorEnabled = true"),
-                    append("cadenza/src/Config.swift", "\nfunc x(_ c: inout BridgeConfig) { c.triggerCoordinatorEnabled = true }\n")],
+                    append("cadenza/src/Config.swift", "\nfunc x(_ c: inout BridgeConfig) { c.triggerCoordinatorEnabled = true }\n"),
+                    append("cadenza/src/GeneralSettingsView.swift", "\nfunc x(_ c: inout BridgeConfig, _ on: Bool) { c.triggerCoordinatorEnabled = on }\n"),
+                    append("cadenza/src/GeneralSettingsView.swift", "\nfunc x(_ c: inout BridgeConfig) { c.triggerCoordinatorEnabled.toggle() }\n"),
+                    append("cadenza/src/GeneralSettingsView.swift", "\nlet binding = $model.config.triggerCoordinatorEnabled\n"),
+                    append("cadenza/src/GeneralSettingsView.swift", "\nlet path = \\BridgeConfig.triggerCoordinatorEnabled\n")],
     "identity-frozen": [replace("cadenza/build.sh", "<string>local.cadenza.app</string>", "<string>local.other.app</string>"),
                         replace("cadenza/src/Capsule.swift", 'static let service = "Cadenza"', 'static let service = "Other"')],
     "retired-names": [append("cadenza/src/Config.swift", '\nlet old = "Yansui"\n')],

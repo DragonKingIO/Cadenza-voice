@@ -50,7 +50,8 @@ Cadenza's promise is that nothing leaves the Mac unless the user turns it on. Ev
 - Discuss large changes in an issue before implementation.
 - User-facing text belongs in `Localizable.strings`; follow [BRAND.md](BRAND.md).
 - Trigger behavior has one state owner, `TriggerStateMachine`.
-- Turning the mixed trigger path on by default needs a maintainer's acceptance on a real device first.
+- Enabling the mixed trigger path needs a maintainer's acceptance on a real device first.
+- Keychain account names and the names of saved files and settings keys are compatibility identifiers: do not rename them.
 - Separate implementation, unit tests, integration tests, and real microphone or provider acceptance. Report which of
   these were done.
 - Preserve the existing license and copyright notice unless the rights holder explicitly authorizes a correction.
