@@ -93,6 +93,8 @@ enum PrivacyFixtures {
 
         // MARK: Notices and terms
         c("文档文件名按语言区分", LegalDocument.privacy.fileName(language: "en") == "PRIVACY.md" && LegalDocument.privacy.fileName(language: "ja") == "PRIVACY.md" && LegalDocument.terms.fileName(language: "zh-Hant") == "TERMS.md" && LegalDocument.terms.fileName(language: "zh-Hans") == "TERMS.zh-CN.md")
+        c("没有自己文档的界面语言会提示打开的是英文版", AppLanguage.bundled.allSatisfy { LegalDocument.writtenLanguages.contains($0) || LegalDocument.privacy.fileName(language: $0) == "PRIVACY.md" })
+        c("只有繁体中文界面另给简体中文版入口", AppLanguage.bundled.filter { LegalDocument.secondLanguage(for: $0) != nil } == ["zh-Hant"] && LegalDocument.secondLanguage(for: "zh-Hant") == "zh-Hans")
         if let legal = Bundle.main.resourceURL?.appendingPathComponent("legal"), FileManager.default.fileExists(atPath: legal.path) {
             for doc in LegalDocument.allCases {
                 let en = doc.text(language: "en"), zh = doc.text(language: "zh-Hans")

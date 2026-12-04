@@ -1024,6 +1024,8 @@
 "legal.header" = "文档";
 "legal.privacy" = "隐私说明";
 "legal.terms" = "使用条款";
+"legal.englishOnly" = "隐私说明与使用条款只有英文和简体中文版本，链接打开的是英文版。";
+"legal.inSimplifiedChinese" = "%@（简体中文版）";
 "legal.status" = "你的同意";
 "legal.accepted" = "已同意版本 %@";
 "legal.notAccepted" = "尚未同意";
@@ -1058,6 +1060,8 @@
 "onboard.method.cloud" = "云端服务";
 "onboard.method.cloud.detail" = "某些语言可能更准确。需要你自己的服务商账号。只有你对该服务商同意后才会上传音频。";
 "onboard.method.needSystem" = "系统识别还没准备好，请检查上一步的权限。";
+"onboard.method.needDeviceLanguage" = "这台 Mac 无法在本机识别这种语言。请换一种本机支持的语言，或在上面选择其他方式。";
+"onboard.method.deviceLanguages" = "本机可识别的语言";
 "onboard.method.needLocal" = "还没有安装本地模型。请先在设置里下载，之后这个选择会自动生效。";
 "onboard.method.needCloud" = "请先在设置里填入服务商密钥并确认同意。";
 "onboard.method.open" = "打开设置";

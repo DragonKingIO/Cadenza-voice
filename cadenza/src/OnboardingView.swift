@@ -27,6 +27,9 @@ final class OnboardingModel {
     var holdTitle = ""
     var bindingText = ""
     var engineReady = false
+    var languageBlocks = false
+    /// Asked once, when the guide first needs it: asking takes a recognizer for every language.
+    var deviceLanguages: [String] = []
     var busy = false
     var onSettings: () -> Void = {}
     var onDone: () -> Void = {}
@@ -64,7 +67,10 @@ final class OnboardingModel {
         settings.sync()
         mic = HoldNativeEngine.micAuthorized(); speech = HoldNativeEngine.speechAuthorized()
         accessibility = FocusProbe.accessibilityTrusted; monitoring = PermissionProbe.monitorGranted
-        let deviceReady = SFSpeechRecognizer(locale: Locale(identifier: c.recognitionLocale))?.supportsOnDeviceRecognition == true || c.allowCloudRecognition
+        let onDevice = SFSpeechRecognizer(locale: Locale(identifier: c.recognitionLocale))?.supportsOnDeviceRecognition == true
+        let deviceReady = onDevice || c.allowCloudRecognition
+        languageBlocks = RecognitionLanguage.blocksBuiltIn(engine: c.engine, mic: mic, speech: speech, onDevice: onDevice, allowCloud: c.allowCloudRecognition)
+        if languageBlocks && deviceLanguages.isEmpty { deviceLanguages = RecognitionLanguage.onDevice(RecognitionLanguage.systemSupported) }
         let current = ASREngine(rawValue: c.engine) ?? .apple
         engineReady = EngineReadiness.ready(engine: c.engine, mic: mic, speech: speech, local: deviceReady, cloud: c.allowCloudRecognition, credentials: current.configured, consent: c.options(current).consent)
         busy = pipeline.hasActiveSession && pipeline.session?.id != trialSessionID
@@ -214,6 +220,7 @@ struct OnboardingView: View {
             HStack(spacing: 16) {
                 ForEach(LegalDocument.allCases, id: \.self) { doc in Button(doc.title) { shown = doc }.buttonStyle(.link) }
             }
+            LegalLanguageNote()
             Toggle(L10n.tr("onboard.privacy.agree"), isOn: $model.termsChecked).toggleStyle(.checkbox).padding(.top, 4)
             Text(L10n.tr("onboard.privacy.separate")).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
@@ -258,6 +265,18 @@ struct OnboardingView: View {
             .background(.quaternary.opacity(model.settings.scope == scope ? 0.9 : 0.4), in: RoundedRectangle(cornerRadius: 10))
         }.buttonStyle(.plain).disabled(model.busy)
     }
+    private func chooseRecognitionLanguage(_ identifier: String) {
+        model.settings.setRecognitionLocale(identifier); model.onConfigurationChanged(); model.refresh()
+    }
+    private var recognitionLanguage: some View {
+        HStack {
+            Text(L10n.tr("engine.recognitionLanguage"))
+            Spacer()
+            Picker("", selection: Binding(get: { model.settings.recognitionLocale }, set: { chooseRecognitionLanguage($0) })) {
+                ForEach(RecognitionLanguage.options(current: model.settings.recognitionLocale, supported: RecognitionLanguage.systemSupported, interfaceLanguage: L10n.language), id: \.id) { Text($0.name).tag($0.id) }
+            }.pickerStyle(.menu).labelsHidden().fixedSize().disabled(model.busy)
+        }
+    }
     private var method: some View {
         VStack(alignment: .leading, spacing: 12) {
             title(L10n.tr("onboard.method.title"))
@@ -265,8 +284,18 @@ struct OnboardingView: View {
             methodCard(.system, L10n.tr("onboard.method.system"), L10n.tr("onboard.method.system.detail"))
             methodCard(.local, L10n.tr("onboard.method.local"), L10n.tr("onboard.method.local.detail"))
             methodCard(.cloud, L10n.tr("onboard.method.cloud"), L10n.tr("onboard.method.cloud.detail"))
+            if model.settings.scope == .system { recognitionLanguage }
             Text(model.settings.recognitionSummary).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            if !model.engineReady {
+            if model.languageBlocks && model.settings.scope == .system {
+                Label(L10n.tr("onboard.method.needDeviceLanguage"), systemImage: "info.circle").font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                if !model.deviceLanguages.isEmpty {
+                    Menu(L10n.tr("onboard.method.deviceLanguages")) {
+                        ForEach(RecognitionLanguage.options(current: "", supported: model.deviceLanguages, interfaceLanguage: L10n.language), id: \.id) { choice in
+                            Button(choice.name) { chooseRecognitionLanguage(choice.id) }
+                        }
+                    }.fixedSize()
+                }
+            } else if !model.engineReady {
                 HStack {
                     Label(L10n.tr(model.settings.scope == .local ? "onboard.method.needLocal" : model.settings.scope == .cloud ? "onboard.method.needCloud" : "onboard.method.needSystem"), systemImage: "info.circle").font(.callout).foregroundStyle(.orange)
                     Spacer()

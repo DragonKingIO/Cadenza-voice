@@ -1025,6 +1025,8 @@
 "legal.header" = "문서";
 "legal.privacy" = "개인정보 처리방침";
 "legal.terms" = "이용 약관";
+"legal.englishOnly" = "개인정보 처리방침과 이용 약관은 영어와 중국어 간체로만 제공됩니다. 링크를 열면 영어 문서가 표시됩니다.";
+"legal.inSimplifiedChinese" = "%@(중국어 간체)";
 "legal.status" = "동의 상태";
 "legal.accepted" = "버전 %@에 동의함";
 "legal.notAccepted" = "아직 동의하지 않음";
@@ -1059,6 +1061,8 @@
 "onboard.method.cloud" = "클라우드 서비스";
 "onboard.method.cloud.detail" = "일부 언어에서는 더 정확할 수 있습니다. 서비스 제공업체의 본인 계정이 필요합니다. 오디오는 해당 업체에 동의한 후에만 업로드됩니다.";
 "onboard.method.needSystem" = "시스템 인식이 아직 준비되지 않았습니다. 이전 단계의 권한을 확인하세요.";
+"onboard.method.needDeviceLanguage" = "이 Mac에서는 이 언어를 자체적으로 인식할 수 없습니다. 인식 가능한 언어를 고르거나 위의 다른 방식을 선택하세요.";
+"onboard.method.deviceLanguages" = "이 Mac에서 인식하는 언어";
 "onboard.method.needLocal" = "설치된 로컬 모델이 아직 없습니다. 설정에서 다운로드하면 이 선택이 자동으로 적용됩니다.";
 "onboard.method.needCloud" = "먼저 설정에서 서비스 제공업체 키를 추가하고 동의하세요.";
 "onboard.method.open" = "설정 열기";

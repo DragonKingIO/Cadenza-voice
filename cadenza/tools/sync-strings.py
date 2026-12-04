@@ -12,13 +12,19 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "resources"
-# An entry may be followed on its line by a comment.
-ENTRY = re.compile(r'^"((?:[^"\\]|\\.)*)"\s*=\s*"(?:[^"\\]|\\.)*";[ \t]*(?:/\*.*?\*/[ \t]*)*(?://[^\n]*)?$', re.M)
+ENTRY = re.compile(r'^[ \t]*"((?:[^"\\]|\\.)*)"\s*=\s*"(?:[^"\\]|\\.)*";[ \t]*$', re.M)
+# A quoted string, or a comment. Strings come first in the scan, so "/*" or "//" inside a value is not a comment.
+TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|/\*.*?\*/|//[^\n]*', re.S)
 NOTE = "/* Not translated yet */"
 
 
+def without_comments(text):
+    """The text with every comment blanked out; line breaks stay, so that entries keep their lines."""
+    return TOKEN.sub(lambda m: m.group(0) if m.group(0).startswith('"') else re.sub(r"[^\n]", " ", m.group(0)), text)
+
+
 def entries(path):
-    return {m.group(1): m.group(0).rstrip() for m in ENTRY.finditer(path.read_text(encoding="utf-8"))}
+    return {m.group(1): m.group(0).strip() for m in ENTRY.finditer(without_comments(path.read_text(encoding="utf-8")))}
 
 
 def main():

@@ -31,6 +31,13 @@ enum RecognitionLanguageFixtures {
 
         c("识别语言：选项名称首字母大写", RecognitionLanguage.options(current: "ru-RU", supported: supported, interfaceLanguage: "ru").allSatisfy { $0.name.first?.isUppercase == true })
 
+        c("识别语言：本机可识别的语言按实际能力筛选", RecognitionLanguage.onDevice(supported) { $0.hasPrefix("en-") } == ["en-GB", "en-IN", "en-US"])
+        func blocks(engine: String = "apple", mic: Bool = true, speech: Bool = true, onDevice: Bool = false, allowCloud: Bool = false) -> Bool {
+            RecognitionLanguage.blocksBuiltIn(engine: engine, mic: mic, speech: speech, onDevice: onDevice, allowCloud: allowCloud)
+        }
+        c("识别语言：只有语言本机不支持且未允许联网时，向导才提示换语言",
+          blocks() && !blocks(onDevice: true) && !blocks(allowCloud: true) && !blocks(mic: false) && !blocks(speech: false) && !blocks(engine: "local"))
+
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("recognition-language-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

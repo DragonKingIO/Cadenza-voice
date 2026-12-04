@@ -1025,6 +1025,8 @@
 "legal.header" = "Dokumente";
 "legal.privacy" = "Datenschutzhinweis";
 "legal.terms" = "Nutzungsbedingungen";
+"legal.englishOnly" = "Datenschutzhinweis und Nutzungsbedingungen gibt es auf Englisch und in vereinfachtem Chinesisch. Die Links öffnen den englischen Text.";
+"legal.inSimplifiedChinese" = "%@ (vereinfachtes Chinesisch)";
 "legal.status" = "Deine Zustimmung";
 "legal.accepted" = "Version %@ akzeptiert";
 "legal.notAccepted" = "Noch nicht akzeptiert";
@@ -1059,6 +1061,8 @@
 "onboard.method.cloud" = "Cloud-Dienst";
 "onboard.method.cloud.detail" = "Kann bei manchen Sprachen genauer sein. Erfordert ein eigenes Anbieterkonto. Audio wird erst nach deiner Zustimmung für diesen Anbieter hochgeladen.";
 "onboard.method.needSystem" = "Die Systemerkennung ist noch nicht bereit. Prüfe die Berechtigungen im vorherigen Schritt.";
+"onboard.method.needDeviceLanguage" = "Dieser Mac kann diese Sprache nicht selbst erkennen. Wähle eine Sprache, die er erkennt, oder oben eine andere Methode.";
+"onboard.method.deviceLanguages" = "Auf diesem Mac erkannte Sprachen";
 "onboard.method.needLocal" = "Noch ist kein lokales Modell installiert. Lade eines in den Einstellungen; danach wird diese Wahl automatisch aktiv.";
 "onboard.method.needCloud" = "Füge zuerst in den Einstellungen deine Anbieterschlüssel hinzu und stimme zu.";
 "onboard.method.open" = "Einstellungen öffnen";

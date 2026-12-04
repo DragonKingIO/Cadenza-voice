@@ -1024,6 +1024,8 @@
 "legal.header" = "Documents";
 "legal.privacy" = "Privacy notice";
 "legal.terms" = "Terms of use";
+"legal.englishOnly" = "The privacy notice and the terms are written in English and Simplified Chinese. The links open the English text.";
+"legal.inSimplifiedChinese" = "%@ (Simplified Chinese)";
 "legal.status" = "Your agreement";
 "legal.accepted" = "Accepted version %@";
 "legal.notAccepted" = "Not accepted yet";
@@ -1058,6 +1060,8 @@
 "onboard.method.cloud" = "Cloud service";
 "onboard.method.cloud.detail" = "Can be more accurate in some languages. Needs your own provider account. Audio is uploaded only after you consent for that provider.";
 "onboard.method.needSystem" = "System recognition is not ready yet. Check the permissions in the previous step.";
+"onboard.method.needDeviceLanguage" = "This Mac cannot recognize this language by itself. Choose a language that it can, or another method above.";
+"onboard.method.deviceLanguages" = "Languages recognized on this Mac";
 "onboard.method.needLocal" = "No local model is installed yet. Download one in Settings; this choice turns on by itself afterwards.";
 "onboard.method.needCloud" = "Add your provider keys and consent in Settings first.";
 "onboard.method.open" = "Open Settings";

@@ -1025,6 +1025,8 @@
 "legal.header" = "ドキュメント";
 "legal.privacy" = "プライバシーに関する通知";
 "legal.terms" = "利用規約";
+"legal.englishOnly" = "プライバシーに関する通知と利用規約は、英語と簡体字中国語のみで提供しています。リンクを開くと英語版が表示されます。";
+"legal.inSimplifiedChinese" = "%@（簡体字中国語版）";
 "legal.status" = "同意の状況";
 "legal.accepted" = "バージョン%@に同意済み";
 "legal.notAccepted" = "未同意";
@@ -1059,6 +1061,8 @@
 "onboard.method.cloud" = "クラウドサービス";
 "onboard.method.cloud.detail" = "言語によっては精度が高くなります。ご自身のプロバイダアカウントが必要です。音声は、そのプロバイダに同意した後にのみアップロードされます。";
 "onboard.method.needSystem" = "システム認識の準備ができていません。前のステップでアクセス権を確認してください。";
+"onboard.method.needDeviceLanguage" = "このMacだけではこの言語を認識できません。認識できる言語を選ぶか、上の別の方法を選んでください。";
+"onboard.method.deviceLanguages" = "このMacで認識できる言語";
 "onboard.method.needLocal" = "ローカルモデルがまだインストールされていません。「設定」でダウンロードすると、この選択が自動で有効になります。";
 "onboard.method.needCloud" = "先に「設定」でプロバイダのキーを追加し、同意してください。";
 "onboard.method.open" = "設定を開く";

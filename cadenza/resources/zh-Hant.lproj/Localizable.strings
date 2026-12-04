@@ -1025,6 +1025,8 @@
 "legal.header" = "文件";
 "legal.privacy" = "隱私權說明";
 "legal.terms" = "使用條款";
+"legal.englishOnly" = "隱私權說明與使用條款只有英文和簡體中文版本，連結開啟的是英文版。";
+"legal.inSimplifiedChinese" = "%@（簡體中文版）";
 "legal.status" = "你的同意";
 "legal.accepted" = "已同意版本 %@";
 "legal.notAccepted" = "尚未同意";
@@ -1059,6 +1061,8 @@
 "onboard.method.cloud" = "雲端服務";
 "onboard.method.cloud.detail" = "某些語言可能更準確。需要你自己的服務供應商帳號。只有在你對該服務供應商同意後才會上傳音訊。";
 "onboard.method.needSystem" = "系統辨識尚未準備好，請檢查上一步的權限。";
+"onboard.method.needDeviceLanguage" = "這台 Mac 無法在本機辨識這種語言。請換一種本機支援的語言，或在上面選擇其他方式。";
+"onboard.method.deviceLanguages" = "本機可辨識的語言";
 "onboard.method.needLocal" = "尚未安裝本機模型。請先在設定中下載，之後此選擇會自動生效。";
 "onboard.method.needCloud" = "請先在設定中填入服務供應商金鑰並確認同意。";
 "onboard.method.open" = "打開設定";

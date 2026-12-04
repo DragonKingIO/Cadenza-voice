@@ -9,6 +9,17 @@ enum RecognitionLanguage {
     /// What the Mac's built-in recognition offers, as "ll-RR" identifiers. Asking does not need the speech permission.
     static let systemSupported: [String] = Set(SFSpeechRecognizer.supportedLocales().map { normalized($0.identifier) }).sorted()
 
+    /// Those of `supported` that this Mac recognizes without Apple's servers.
+    static func onDevice(_ supported: [String], recognizes: (String) -> Bool = { SFSpeechRecognizer(locale: Locale(identifier: $0))?.supportsOnDeviceRecognition == true }) -> [String] {
+        supported.filter(recognizes)
+    }
+
+    /// Whether the built-in recognition is held up by the language alone: permissions are there, Apple's servers are not
+    /// allowed, and the Mac cannot recognize the language by itself. Another language, or another method, is the way out.
+    static func blocksBuiltIn(engine: String, mic: Bool, speech: Bool, onDevice: Bool, allowCloud: Bool) -> Bool {
+        engine == "apple" && mic && speech && !onDevice && !allowCloud
+    }
+
     static func normalized(_ identifier: String) -> String { identifier.replacingOccurrences(of: "_", with: "-") }
 
     /// The first of the Mac's preferred languages that recognition supports, else English.
