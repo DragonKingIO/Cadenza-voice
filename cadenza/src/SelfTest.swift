@@ -42,6 +42,7 @@ enum SelfTest {
         TextPolishFixtures.run(check)
         ClipRecognitionFixtures.run(check)
         TCCFixtures.run(check)
+        PermissionGuideFixtures.run(check)
         LLMRefineFixtures.run(check)
         VocabularyFixtures.run(check)
         TailSpliceFixtures.run(check)

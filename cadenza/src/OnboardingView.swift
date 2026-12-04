@@ -20,6 +20,10 @@ final class OnboardingModel {
     var speech = false
     var accessibility = false
     var monitoring = false
+    var screen = false
+    /// Permissions whose System Settings entry is left over from another build.
+    var stale: Set<GuidedPermission> = []
+    let location = LaunchLocation.current
     var languageRevision = 0
     var trialActive = false
     var trialSessionID: UUID?
@@ -63,7 +67,9 @@ final class OnboardingModel {
         let c = store.config
         settings.sync()
         mic = HoldNativeEngine.micAuthorized(); speech = HoldNativeEngine.speechAuthorized()
-        accessibility = FocusProbe.accessibilityTrusted; monitoring = PermissionProbe.monitorGranted
+        let entries = Dictionary(uniqueKeysWithValues: GuidedPermission.allCases.map { ($0, PermissionGuide.read($0).entry) })
+        accessibility = entries[.accessibility] == .granted; monitoring = entries[.inputMonitoring] == .granted; screen = entries[.screenRecording] == .granted
+        stale = Set(entries.filter { $0.value == .stale }.keys)
         let deviceReady = SFSpeechRecognizer(locale: Locale(identifier: c.recognitionLocale))?.supportsOnDeviceRecognition == true || c.allowCloudRecognition
         let current = ASREngine(rawValue: c.engine) ?? .apple
         engineReady = EngineReadiness.ready(engine: c.engine, mic: mic, speech: speech, local: deviceReady, cloud: c.allowCloudRecognition, credentials: current.configured, consent: c.options(current).consent)
@@ -93,8 +99,9 @@ final class OnboardingModel {
     }
     func grantMic() { TCC.micStatus() == .notDetermined ? requestPermissions() : openPrivacyPane("Privacy_Microphone") }
     func grantSpeech() { TCC.speechStatus() == .notDetermined ? requestPermissions() : openPrivacyPane("Privacy_SpeechRecognition") }
-    func grantAccessibility() { openPrivacyPane("Privacy_Accessibility") }
-    func grantMonitoring() { openPrivacyPane("Privacy_ListenEvent") }
+    func grantAccessibility() { PermissionGuide.shared.grant(.accessibility) }
+    func grantMonitoring() { PermissionGuide.shared.grant(.inputMonitoring) }
+    func grantScreen() { PermissionGuide.shared.grant(.screenRecording) }
 
     // Trial recording (window button only; text stays in this window)
     func markTrialStarted() { trialActive = true; trialSessionID = nil; pipeline?.clearTranscript() }
@@ -220,30 +227,67 @@ struct OnboardingView: View {
     }
 
     // 3. Permissions
-    private func permissionRow(_ name: String, _ detail: String, granted: Bool, required: Bool = true, undetermined: Bool = false, action: @escaping () -> Void) -> some View {
+    private func permissionRow(_ symbol: String, _ tint: Color, _ name: String, _ detail: String, granted: Bool, required: Bool = true, stale: Bool = false, undetermined: Bool = false, action: @escaping () -> Void) -> some View {
         HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) { Text(name).font(.headline); Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
-            Spacer()
-            Text(L10n.tr(!required ? "ui.c6ca814dc1e4" : granted ? "ui.521e65ffc7d0" : "ui.94bc3d40defe")).foregroundStyle(!required || granted ? Color.green : Color.orange)
-            Button(L10n.tr(undetermined ? "ui.5a91c6690b18" : "ui.37aa6ad6a36d"), action: action).disabled(!required || model.busy).frame(minWidth: 90)
+            RowIcon(symbol: symbol, tint: tint, size: 30)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 8) {
+                    Text(name).font(.headline)
+                    if required && !granted && stale { statusPill(L10n.tr("onboard.permissions.stale"), symbol: "exclamationmark.triangle.fill", color: .orange, small: true) }
+                }
+                Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            if !required { statusPill(L10n.tr("ui.c6ca814dc1e4"), symbol: "minus.circle.fill", color: .secondary) }
+            else if granted { statusPill(L10n.tr("ui.521e65ffc7d0"), symbol: "checkmark.circle.fill", color: .green) }
+            else { Button(L10n.tr(undetermined ? "ui.5a91c6690b18" : "ui.37aa6ad6a36d"), action: action).disabled(model.busy) }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10).frame(minHeight: 54)
+    }
+    private func statusPill(_ text: String, symbol: String, color: Color, small: Bool = false) -> some View {
+        Label(text, systemImage: symbol).font((small ? Font.caption : .callout).weight(.medium)).foregroundStyle(color).fixedSize()
+            .padding(.horizontal, small ? 7 : 9).padding(.vertical, small ? 1.5 : 3).background(color.opacity(0.13), in: Capsule())
+    }
+    private func permissionGroup<C: View>(_ header: String, @ViewBuilder _ rows: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(header).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).padding(.leading, 4)
+            VStack(spacing: 0, content: rows)
+                .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.5))
         }
     }
+    private var rowDivider: some View { Divider().padding(.leading, 56) }
     private var permissions: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             title(L10n.tr("onboard.permissions.title"))
             Text(L10n.tr("onboard.permissions.lead")).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            card {
-                permissionRow(L10n.tr("ui.714cac30e2ff"), L10n.tr("ui.e0d4c05278a5"), granted: model.mic, undetermined: TCC.micStatus() == .notDetermined, action: model.grantMic)
-                Divider()
-                permissionRow(L10n.tr("ui.654a661d7492"), L10n.tr("ui.8dafd7521162"), granted: model.speech, required: model.engine == .apple, undetermined: TCC.speechStatus() == .notDetermined, action: model.grantSpeech)
-                Divider()
-                permissionRow(L10n.tr("ui.b8f88aeead15"), L10n.tr("onboard.permissions.accessibility"), granted: model.accessibility, action: model.grantAccessibility)
-                Divider()
-                permissionRow(L10n.tr("ui.fc22bc8bea45"), L10n.tr("onboard.permissions.monitoring"), granted: model.monitoring, action: model.grantMonitoring)
+            if model.location != .fine {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    Text(L10n.format("onboard.permissions.location", String(describing: Brand.name), model.location.place)).font(.callout).fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.orange.opacity(0.35), lineWidth: 0.5))
+            }
+            permissionGroup(L10n.tr("onboard.permissions.group")) {
+                permissionRow("mic.fill", .orange, L10n.tr("ui.714cac30e2ff"), L10n.tr("ui.e0d4c05278a5"), granted: model.mic, undetermined: TCC.micStatus() == .notDetermined, action: model.grantMic)
+                rowDivider
+                permissionRow("waveform", Color(nsColor: .systemTeal), L10n.tr("ui.654a661d7492"), L10n.tr("ui.8dafd7521162"), granted: model.speech, required: model.engine == .apple, undetermined: TCC.speechStatus() == .notDetermined, action: model.grantSpeech)
+                rowDivider
+                guidedRow(.accessibility, L10n.tr("onboard.permissions.accessibility"), granted: model.accessibility, action: model.grantAccessibility)
+                rowDivider
+                guidedRow(.inputMonitoring, L10n.tr("onboard.permissions.monitoring"), granted: model.monitoring, action: model.grantMonitoring)
+            }
+            permissionGroup(L10n.tr("onboard.permissions.optional")) {
+                guidedRow(.screenRecording, L10n.tr("onboard.permissions.screen"), granted: model.screen, action: model.grantScreen)
             }
             Text(L10n.tr("onboard.permissions.note")).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if !model.canContinue { Label(L10n.tr("onboard.permissions.needed"), systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange) }
         }
+    }
+    private func guidedRow(_ permission: GuidedPermission, _ detail: String, granted: Bool, action: @escaping () -> Void) -> some View {
+        permissionRow(permission.symbol, permission.tint, permission.title, detail, granted: granted, stale: model.stale.contains(permission), action: action)
     }
 
     // 4. Recognition method
@@ -345,6 +389,6 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
         model.step = model.steps[min(requested, model.steps.count - 1)]; model.refresh()
     }
     func refresh() { model.refresh() }
-    func windowWillClose(_ notification: Notification) { if model.trialActive { model.cancelTrial() } }
+    func windowWillClose(_ notification: Notification) { PermissionGuide.shared.close(); if model.trialActive { model.cancelTrial() } }
     func windowDidBecomeKey(_ notification: Notification) { model.refresh() }
 }

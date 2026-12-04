@@ -3,6 +3,7 @@ import AVFoundation
 import Speech
 import ApplicationServices
 import CoreGraphics
+import IOKit.hid
 
 /// Every question the app asks macOS about privacy permissions goes through here.
 ///
@@ -25,6 +26,11 @@ enum TCC {
 
     /// What the system says right now.
     static func axTrusted() -> Bool { isolated ? false : AXIsProcessTrusted() }
+
+    /// Asks macOS to list the app under Accessibility (switched off) and to show its own notice. Returns whether it is trusted.
+    @discardableResult static func axRequest() -> Bool {
+        isolated ? false : AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
+    }
 
     /// Trusted according to the system *and* answering. After a grant is reset behind a running app's back,
     /// `AXIsProcessTrusted()` can keep saying yes while every accessibility call fails with "API disabled" (-25211).
@@ -55,8 +61,43 @@ enum TCC {
     // MARK: Input Monitoring and Screen Recording
 
     static func listenAllowed() -> Bool { isolated ? false : CGPreflightListenEventAccess() }
+    /// The first request lists the app under Input Monitoring and shows macOS's own notice; later ones only answer.
+    @discardableResult static func listenRequest() -> Bool { isolated ? false : CGRequestListenEventAccess() }
+    /// The same permission as asked by the HID layer, for the voice remote.
+    static func hidListenAllowed() -> Bool { isolated ? false : IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted }
+    @discardableResult static func hidListenRequest() -> Bool { isolated ? false : IOHIDRequestAccess(kIOHIDRequestTypeListenEvent) }
     static func screenGranted() -> Bool { isolated ? false : CGPreflightScreenCaptureAccess() }
     @discardableResult static func screenRequest() -> Bool { isolated ? false : CGRequestScreenCaptureAccess() }
+
+    // MARK: A second answer from a new process
+
+    /// macOS keeps its Input Monitoring and Screen Recording answers for the life of a process. A short-lived copy of this
+    /// executable, started only to ask, sees a grant that was made after the app started.
+    enum Question: String { case listen, screen }
+    static let statusFlag = "--permission-status="
+    private static let allowedExit: Int32 = 10, deniedExit: Int32 = 11
+
+    /// main.swift asks this before anything else: non-nil means this process was started only to answer, with this exit code.
+    static func statusExitCode(arguments: [String], listen: () -> Bool = TCC.listenAllowed, screen: () -> Bool = TCC.screenGranted) -> Int32? {
+        guard let flag = arguments.first(where: { $0.hasPrefix(statusFlag) }), let question = Question(rawValue: String(flag.dropFirst(statusFlag.count))) else { return nil }
+        return (question == .listen ? listen() : screen()) ? allowedExit : deniedExit
+    }
+
+    static func askInNewProcess(_ question: Question, _ done: @escaping (Bool) -> Void) {
+        guard !isolated, let executable = Bundle.main.executableURL else { done(false); return }
+        let task = Process()
+        task.executableURL = executable
+        task.arguments = [statusFlag + question.rawValue]
+        task.standardOutput = FileHandle.nullDevice
+        task.standardError = FileHandle.nullDevice
+        task.terminationHandler = { finished in
+            let allowed = finished.terminationReason == .exit && finished.terminationStatus == allowedExit
+            DispatchQueue.main.async { done(allowed) }
+        }
+        do { try task.run() } catch { done(false); return }
+        // A copy that hangs must not stay around.
+        DispatchQueue.global().asyncAfter(deadline: .now() + 5) { if task.isRunning { task.terminate() } }
+    }
 
     // MARK: Microphone and speech
 

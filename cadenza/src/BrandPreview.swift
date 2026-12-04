@@ -5,6 +5,8 @@ import SwiftUI
 enum BrandPreview {
     static func render(page:String,output:String)->Int32 {
         if page.hasPrefix("onboarding-"),let step=Int(page.dropFirst(11)) {return renderOnboarding(step:step,output:output)}
+        if page.hasPrefix("permission-guide-"),let permission=GuidedPermission(rawValue:String(page.dropFirst(17))) {return renderPermissionGuide(permission,output:output)}
+        if page.hasPrefix("launch-location-"),let location=LaunchLocation(rawValue:String(page.dropFirst(16))),location != .fine {return renderLaunchLocation(location,output:output)}
         if page.hasPrefix("capsule-") {return renderCapsule(stage:String(page.dropFirst(8)),output:output)}
         let provider=page.hasPrefix("provider-") ? ASREngine(rawValue:String(page.dropFirst(9))):nil
         guard let tab=MainTab(rawValue:page) ?? (provider != nil || page == "engines-local" ? .engines:page == "ocr-sheet" ? .ocr:page == "shortcut-editor" ? .shortcuts:nil) else{return 2}
@@ -226,6 +228,57 @@ enum BrandPreview {
         }
         app.run()
         return FileManager.default.fileExists(atPath:output) ? 0:3
+    }
+
+    /// The floating panel that helps add the app to a System Settings list. `--preview-permission-state=stale|restart` picks the state.
+    static func renderPermissionGuide(_ permission:GuidedPermission,output:String)->Int32 {
+        let app=NSApplication.shared;app.setActivationPolicy(.regular)
+        AppearanceController.apply(CommandLine.arguments.contains("--preview-brand-theme=dark") ? "dark":"light")
+        let model=PermissionGuideModel(permission:permission,entry:PermissionGuide.inspectionEntry ?? .missing)
+        if CommandLine.arguments.contains("--preview-permission-state=restart") {model.phase = .restart}
+        if CommandLine.arguments.contains("--preview-permission-state=done") {model.phase = .done}
+        return renderWindow(PermissionGuide.makePanel(model:model),app:app,output:output)
+    }
+
+    static func renderLaunchLocation(_ location:LaunchLocation,output:String)->Int32 {
+        let app=NSApplication.shared;app.setActivationPolicy(.regular)
+        AppearanceController.apply(CommandLine.arguments.contains("--preview-brand-theme=dark") ? "dark":"light")
+        let window=LaunchLocationPrompt.window(for:location)
+        window.alphaValue=0;window.ignoresMouseEvents=true
+        // Runs the real modal loop before the app's run loop, as at launch, and ends it after the picture.
+        let timer=Timer(timeInterval:1.2,repeats:false){_ in writePicture(window,output);NSApp.abortModal()}
+        RunLoop.main.add(timer,forMode:.modalPanel)
+        let started=Date()
+        let answer=NSApp.runModal(for:window)
+        print("launch-location modal ended=\(answer == .abort ? "by-timer":"early") seconds=\(String(format:"%.1f",Date().timeIntervalSince(started)))")
+        window.orderOut(nil)
+        return FileManager.default.fileExists(atPath:output) ? 0:3
+    }
+
+    private static func renderWindow(_ window:NSWindow,app:NSApplication,output:String)->Int32 {
+        window.ignoresMouseEvents=true;window.orderFront(nil)
+        DispatchQueue.main.asyncAfter(deadline:.now()+1.2){
+            writePicture(window,output)
+            window.orderOut(nil);app.stop(nil)
+            if let event=NSEvent.otherEvent(with:.applicationDefined,location:.zero,modifierFlags:[],timestamp:0,windowNumber:0,context:nil,subtype:0,data1:0,data2:0){app.postEvent(event,atStart:true)}
+        }
+        app.run()
+        return FileManager.default.fileExists(atPath:output) ? 0:3
+    }
+
+    /// The content of a window as a picture, on the window background.
+    private static func writePicture(_ window:NSWindow,_ output:String) {
+        guard let view=window.contentView else{return}
+        view.layoutSubtreeIfNeeded()
+        guard let bitmap=view.bitmapImageRepForCachingDisplay(in:view.bounds) else{return}
+        let appearance=window.effectiveAppearance
+        appearance.performAsCurrentDrawingAppearance{view.cacheDisplay(in:view.bounds,to:bitmap)}
+        let image=NSImage(size:view.bounds.size)
+        image.lockFocus()
+        appearance.performAsCurrentDrawingAppearance{NSColor.windowBackgroundColor.setFill();NSRect(origin:.zero,size:view.bounds.size).fill()}
+        bitmap.draw(in:NSRect(origin:.zero,size:view.bounds.size))
+        image.unlockFocus()
+        if let tiff=image.tiffRepresentation,let rep=NSBitmapImageRep(data:tiff),let bytes=rep.representation(using:.png,properties:[:]){try? bytes.write(to:URL(fileURLWithPath:output))}
     }
 
     private static func renderAfterSwitch(controller:SettingsWindowController,app:NSApplication,output:String,store:ConfigStore)->Int32 {
