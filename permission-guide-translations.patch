@@ -1,0 +1,328 @@
+diff --git a/cadenza/resources/de.lproj/Localizable.strings b/cadenza/resources/de.lproj/Localizable.strings
+index 5dd4bc8..4a4de7d 100644
+--- a/cadenza/resources/de.lproj/Localizable.strings
++++ b/cadenza/resources/de.lproj/Localizable.strings
+@@ -1748,3 +1748,36 @@
+ "panel.on" = "Ein";
+ "panel.off" = "Aus";
+ "panel.state.paused" = "Pausiert";
++"onboard.permissions.screen" = "Für Bildschirmfotos und Texterkennung. Das Diktieren funktioniert auch ohne";
++"onboard.permissions.optional" = "Optional";
++"onboard.permissions.stale" = "Neu hinzufügen";
++"onboard.permissions.location" = "%1$@ wird von %2$@ ausgeführt. Jetzt erteilte Berechtigungen gehören zu dieser Kopie. Bewege die App zuerst in den Ordner „Programme“.";
++"permission.guide.title" = "%1$@ zu „%2$@“ hinzufügen";
++"permission.guide.icon" = "%@-App-Symbol. Ziehe es in die Liste.";
++"permission.guide.oldHint" = "Schon in der Liste und eingeschaltet, aber ohne Wirkung? Wähle den Eintrag aus, klicke auf − und ziehe dann das Symbol hinein.";
++"permission.guide.stale.title" = "Alten %@-Eintrag ersetzen";
++"permission.guide.stale.why" = "Der alte Eintrag gehört zu einer früheren Version von %@. macOS zeigt ihn eventuell als eingeschaltet an, er gilt aber nicht mehr.";
++"permission.guide.reopenHint" = "Wenn macOS dich bittet, %@ zu beenden und neu zu öffnen, bestätige das.";
++"permission.guide.fallback" = "Falls das Ziehen nicht klappt, klicke in der Liste auf + und wähle %@.";
++"permission.guide.reveal" = "Im Finder zeigen";
++"permission.guide.restart.title" = "Eingeschaltet";
++"permission.guide.restart.body" = "Diese Berechtigung wirkt, nachdem %@ neu geöffnet wurde.";
++"permission.guide.restart.button" = "Beenden und neu öffnen";
++"location.title" = "Bewege %@ zuerst in den Ordner „Programme“";
++"location.diskImage" = "%1$@ wird von einem Image ausgeführt. macOS speichert Berechtigungen für die Kopie, die sie anfragt. Auf die Kopie, die du behältst, würden sie nicht übergehen.\n\nBeende die App, ziehe %1$@ in den Ordner „Programme“ und öffne sie dort.";
++"location.downloads" = "%1$@ wird aus dem Ordner „Downloads“ ausgeführt. macOS speichert Berechtigungen für die Kopie, die sie anfragt, und diese wird leicht verschoben oder gelöscht.\n\nBeende die App, bewege %1$@ in den Ordner „Programme“ und öffne sie dort.";
++"location.translocated" = "macOS führt %1$@ aus einer temporären, schreibgeschützten Kopie aus, wie bei geladenen Apps, die nicht verschoben wurden. Berechtigungen dafür blieben nicht erhalten.\n\nBeende die App, bewege %1$@ in den Ordner „Programme“ und öffne sie dort.";
++"location.place.diskImage" = "einem Image";
++"location.place.downloads" = "dem Ordner „Downloads“";
++"location.place.translocated" = "einer temporären Kopie";
++"location.quit" = "Beenden und im Finder zeigen";
++"location.continue" = "Trotzdem fortfahren";
++"permission.guide.where" = "Systemeinstellungen → Datenschutz & Sicherheit → %@";
++"permission.guide.dragMe" = "Zieh mich in die Liste";
++"permission.guide.step.drag" = "Ziehe das Symbol oben in die Liste in den Systemeinstellungen";
++"permission.guide.step.switch" = "Schalte den Schalter neben %@ ein";
++"permission.guide.step.remove" = "Wähle den alten %@-Eintrag aus und klicke unter der Liste auf −";
++"permission.guide.done.title" = "Alles bereit";
++"permission.guide.done.body" = "%1$@ hat jetzt die Berechtigung „%2$@“.";
++"onboard.permissions.group" = "Für das Diktieren";
++"location.applications" = "Programme";
+diff --git a/cadenza/resources/es.lproj/Localizable.strings b/cadenza/resources/es.lproj/Localizable.strings
+index 9f5bb51..b856791 100644
+--- a/cadenza/resources/es.lproj/Localizable.strings
++++ b/cadenza/resources/es.lproj/Localizable.strings
+@@ -1748,3 +1748,36 @@
+ "panel.on" = "Sí";
+ "panel.off" = "No";
+ "panel.state.paused" = "En pausa";
++"onboard.permissions.screen" = "Para capturas de pantalla y reconocimiento de texto. El dictado funciona sin este permiso";
++"onboard.permissions.optional" = "Opcional";
++"onboard.permissions.stale" = "Hay que volver a añadirla";
++"onboard.permissions.location" = "%1$@ se está ejecutando desde %2$@. Los permisos que concedas ahora serían de esta copia. Muévela primero a Aplicaciones.";
++"permission.guide.title" = "Añadir %1$@ a %2$@";
++"permission.guide.icon" = "Icono de la app %@. Arrástralo a la lista.";
++"permission.guide.oldHint" = "¿Ya está en la lista y activada, pero no funciona? Selecciona esa entrada, haz clic en − y arrastra el icono.";
++"permission.guide.stale.title" = "Sustituir la entrada antigua de %@";
++"permission.guide.stale.why" = "La entrada antigua pertenece a una versión anterior de %@. Puede que macOS la muestre activada, pero ya no se aplica.";
++"permission.guide.reopenHint" = "Si macOS te pide salir y volver a abrir %@, acepta.";
++"permission.guide.fallback" = "Si no puedes arrastrarlo, haz clic en + en la lista y elige %@.";
++"permission.guide.reveal" = "Mostrar en el Finder";
++"permission.guide.restart.title" = "Activado";
++"permission.guide.restart.body" = "Este permiso se aplica después de volver a abrir %@.";
++"permission.guide.restart.button" = "Salir y volver a abrir";
++"location.title" = "Mueve primero %@ a Aplicaciones";
++"location.diskImage" = "%1$@ se está ejecutando desde una imagen de disco. macOS guarda los permisos para la copia que los pide, así que no pasarían a la copia que conserves.\n\nSal, arrastra %1$@ a la carpeta Aplicaciones y ábrela desde allí.";
++"location.downloads" = "%1$@ se está ejecutando desde la carpeta Descargas. macOS guarda los permisos para la copia que los pide, y esta es fácil de mover o borrar.\n\nSal, mueve %1$@ a la carpeta Aplicaciones y ábrela desde allí.";
++"location.translocated" = "macOS está ejecutando %1$@ desde una copia temporal de solo lectura, como hace con las apps descargadas que no se han movido. Los permisos concedidos no se conservarían.\n\nSal, mueve %1$@ a la carpeta Aplicaciones y ábrela desde allí.";
++"location.place.diskImage" = "una imagen de disco";
++"location.place.downloads" = "la carpeta Descargas";
++"location.place.translocated" = "una copia temporal";
++"location.quit" = "Salir y mostrar en el Finder";
++"location.continue" = "Continuar de todos modos";
++"permission.guide.where" = "Ajustes del Sistema → Privacidad y seguridad → %@";
++"permission.guide.dragMe" = "Arrástrame a la lista";
++"permission.guide.step.drag" = "Arrastra el icono de arriba a la lista de Ajustes del Sistema";
++"permission.guide.step.switch" = "Activa el interruptor junto a %@";
++"permission.guide.step.remove" = "Selecciona la entrada antigua de %@ y haz clic en − bajo la lista";
++"permission.guide.done.title" = "Todo listo";
++"permission.guide.done.body" = "%1$@ ya tiene el permiso de %2$@.";
++"onboard.permissions.group" = "Para el dictado";
++"location.applications" = "Aplicaciones";
+diff --git a/cadenza/resources/fr.lproj/Localizable.strings b/cadenza/resources/fr.lproj/Localizable.strings
+index c2dc7eb..7dd8d46 100644
+--- a/cadenza/resources/fr.lproj/Localizable.strings
++++ b/cadenza/resources/fr.lproj/Localizable.strings
+@@ -1748,3 +1748,36 @@
+ "panel.on" = "Activé";
+ "panel.off" = "Désactivé";
+ "panel.state.paused" = "En pause";
++"onboard.permissions.screen" = "Pour les captures d’écran et la reconnaissance de texte. La dictée fonctionne sans";
++"onboard.permissions.optional" = "Facultatif";
++"onboard.permissions.stale" = "À ajouter de nouveau";
++"onboard.permissions.location" = "%1$@ s’exécute depuis %2$@. Les autorisations accordées maintenant seraient liées à cette copie. Placez-la d’abord dans Applications.";
++"permission.guide.title" = "Ajouter %1$@ à %2$@";
++"permission.guide.icon" = "Icône de l’app %@. Faites-la glisser dans la liste.";
++"permission.guide.oldHint" = "Déjà dans la liste et activée, mais sans effet ? Sélectionnez cette entrée, cliquez sur −, puis faites glisser l’icône.";
++"permission.guide.stale.title" = "Remplacer l’ancienne entrée %@";
++"permission.guide.stale.why" = "L’ancienne entrée appartient à une version précédente de %@. macOS peut l’afficher comme activée, mais elle ne s’applique plus.";
++"permission.guide.reopenHint" = "Si macOS demande de quitter et rouvrir %@, acceptez.";
++"permission.guide.fallback" = "Si le glisser ne fonctionne pas, cliquez sur + dans la liste et choisissez %@.";
++"permission.guide.reveal" = "Afficher dans le Finder";
++"permission.guide.restart.title" = "Activé";
++"permission.guide.restart.body" = "Cette autorisation prend effet après la réouverture de %@.";
++"permission.guide.restart.button" = "Quitter et rouvrir";
++"location.title" = "Placez d’abord %@ dans Applications";
++"location.diskImage" = "%1$@ s’exécute depuis une image disque. macOS enregistre les autorisations pour la copie qui les demande ; elles ne suivraient pas la copie que vous gardez.\n\nQuittez, faites glisser %1$@ dans le dossier Applications, puis ouvrez-la depuis ce dossier.";
++"location.downloads" = "%1$@ s’exécute depuis le dossier Téléchargements. macOS enregistre les autorisations pour la copie qui les demande, et celle-ci est facilement déplacée ou supprimée.\n\nQuittez, placez %1$@ dans le dossier Applications, puis ouvrez-la depuis ce dossier.";
++"location.translocated" = "macOS exécute %1$@ depuis une copie temporaire en lecture seule, comme pour toute app téléchargée qui n’a pas été déplacée. Les autorisations accordées ne seraient pas conservées.\n\nQuittez, placez %1$@ dans le dossier Applications, puis ouvrez-la depuis ce dossier.";
++"location.place.diskImage" = "une image disque";
++"location.place.downloads" = "le dossier Téléchargements";
++"location.place.translocated" = "une copie temporaire";
++"location.quit" = "Quitter et afficher dans le Finder";
++"location.continue" = "Continuer quand même";
++"permission.guide.where" = "Réglages Système → Confidentialité et sécurité → %@";
++"permission.guide.dragMe" = "Glissez-moi dans la liste";
++"permission.guide.step.drag" = "Faites glisser l’icône ci-dessus dans la liste des Réglages Système";
++"permission.guide.step.switch" = "Activez l’interrupteur à côté de %@";
++"permission.guide.step.remove" = "Sélectionnez l’ancienne entrée %@ et cliquez sur − sous la liste";
++"permission.guide.done.title" = "Tout est prêt";
++"permission.guide.done.body" = "%1$@ dispose maintenant de l’autorisation « %2$@ ».";
++"onboard.permissions.group" = "Pour la dictée";
++"location.applications" = "Applications";
+diff --git a/cadenza/resources/ja.lproj/Localizable.strings b/cadenza/resources/ja.lproj/Localizable.strings
+index 7d7d790..256bca7 100644
+--- a/cadenza/resources/ja.lproj/Localizable.strings
++++ b/cadenza/resources/ja.lproj/Localizable.strings
+@@ -1748,3 +1748,36 @@
+ "panel.on" = "オン";
+ "panel.off" = "オフ";
+ "panel.state.paused" = "一時停止中";
++"onboard.permissions.screen" = "スクリーンショットと文字認識に使います。音声入力は許可しなくても使えます";
++"onboard.permissions.optional" = "任意";
++"onboard.permissions.stale" = "追加し直しが必要";
++"onboard.permissions.location" = "%1$@ は%2$@から実行されています。今許可した権限はこのコピーのものになります。先に「アプリケーション」に移動してください。";
++"permission.guide.title" = "%1$@ を「%2$@」に追加";
++"permission.guide.icon" = "%@ のアプリアイコン。リストにドラッグしてください。";
++"permission.guide.oldHint" = "リストにあってスイッチがオンなのに動作しませんか？その項目を選んで − をクリックし、アイコンをドラッグしてください。";
++"permission.guide.stale.title" = "古い %@ の項目を置き換える";
++"permission.guide.stale.why" = "古い項目は以前のビルドの %@ のものです。オンと表示されていても、もう適用されません。";
++"permission.guide.reopenHint" = "%@ を終了して再度開くよう macOS に求められたら、承認してください。";
++"permission.guide.fallback" = "ドラッグできない場合は、リストの + をクリックして %@ を選んでください。";
++"permission.guide.reveal" = "Finder に表示";
++"permission.guide.restart.title" = "オンになりました";
++"permission.guide.restart.body" = "この権限は %@ を開き直すと有効になります。";
++"permission.guide.restart.button" = "終了して再度開く";
++"location.title" = "先に %@ を「アプリケーション」に移動してください";
++"location.diskImage" = "%1$@ はディスクイメージから実行されています。macOS は権限を要求したコピーに記録するため、このまま許可しても保管するコピーには引き継がれません。\n\n終了して %1$@ を「アプリケーション」フォルダにドラッグし、そこから開いてください。";
++"location.downloads" = "%1$@ は「ダウンロード」フォルダから実行されています。macOS は権限を要求したコピーに記録しますが、このコピーは移動や削除がされやすい場所にあります。\n\n終了して %1$@ を「アプリケーション」フォルダに移動し、そこから開いてください。";
++"location.translocated" = "macOS は %1$@ を一時的な読み取り専用コピーから実行しています。ダウンロード後に移動していないアプリはこうなります。このコピーに許可した権限は残りません。\n\n終了して %1$@ を「アプリケーション」フォルダに移動し、そこから開いてください。";
++"location.place.diskImage" = "ディスクイメージ";
++"location.place.downloads" = "「ダウンロード」フォルダ";
++"location.place.translocated" = "一時コピー";
++"location.quit" = "終了して Finder に表示";
++"location.continue" = "このまま続ける";
++"permission.guide.where" = "システム設定 → プライバシーとセキュリティ → %@";
++"permission.guide.dragMe" = "リストにドラッグ";
++"permission.guide.step.drag" = "上のアイコンをシステム設定のリストにドラッグします";
++"permission.guide.step.switch" = "%@ の横のスイッチをオンにします";
++"permission.guide.step.remove" = "古い %@ の項目を選び、リストの下の − をクリックします";
++"permission.guide.done.title" = "設定が完了しました";
++"permission.guide.done.body" = "%1$@ に「%2$@」の権限が付きました。";
++"onboard.permissions.group" = "音声入力に必要";
++"location.applications" = "アプリケーション";
+diff --git a/cadenza/resources/ko.lproj/Localizable.strings b/cadenza/resources/ko.lproj/Localizable.strings
+index e2bbfe1..b5b3fbb 100644
+--- a/cadenza/resources/ko.lproj/Localizable.strings
++++ b/cadenza/resources/ko.lproj/Localizable.strings
+@@ -1748,3 +1748,36 @@
+ "panel.on" = "켬";
+ "panel.off" = "끔";
+ "panel.state.paused" = "일시 정지됨";
++"onboard.permissions.screen" = "스크린샷과 문자 인식에 사용합니다. 허용하지 않아도 음성 입력은 됩니다";
++"onboard.permissions.optional" = "선택 사항";
++"onboard.permissions.stale" = "다시 추가 필요";
++"onboard.permissions.location" = "%1$@이(가) %2$@에서 실행 중입니다. 지금 허용한 권한은 이 사본에만 적용됩니다. 먼저 응용 프로그램 폴더로 옮겨 주세요.";
++"permission.guide.title" = "%1$@을(를) %2$@에 추가";
++"permission.guide.icon" = "%@ 앱 아이콘입니다. 목록으로 드래그하세요.";
++"permission.guide.oldHint" = "목록에 있고 스위치도 켜져 있는데 작동하지 않나요? 해당 항목을 선택해 −를 클릭한 다음 아이콘을 드래그하세요.";
++"permission.guide.stale.title" = "이전 %@ 항목 교체";
++"permission.guide.stale.why" = "이전 항목은 예전 빌드의 %@에 속합니다. 켜진 것으로 보여도 더 이상 적용되지 않습니다.";
++"permission.guide.reopenHint" = "macOS가 %@을(를) 종료하고 다시 열라고 하면 수락하세요.";
++"permission.guide.fallback" = "드래그가 안 되면 목록의 +를 클릭하고 %@을(를) 선택하세요.";
++"permission.guide.reveal" = "Finder에서 보기";
++"permission.guide.restart.title" = "켜졌습니다";
++"permission.guide.restart.body" = "이 권한은 %@을(를) 다시 연 뒤에 적용됩니다.";
++"permission.guide.restart.button" = "종료하고 다시 열기";
++"location.title" = "먼저 %@을(를) 응용 프로그램 폴더로 옮기세요";
++"location.diskImage" = "%1$@이(가) 디스크 이미지에서 실행 중입니다. macOS는 권한을 요청한 사본에 기록하므로, 계속 보관할 사본에는 이어지지 않습니다.\n\n종료한 뒤 %1$@을(를) 응용 프로그램 폴더로 드래그하고 그곳에서 여세요.";
++"location.downloads" = "%1$@이(가) 다운로드 폴더에서 실행 중입니다. macOS는 권한을 요청한 사본에 기록하는데, 이 사본은 옮기거나 지우기 쉽습니다.\n\n종료한 뒤 %1$@을(를) 응용 프로그램 폴더로 옮기고 그곳에서 여세요.";
++"location.translocated" = "macOS가 %1$@을(를) 임시 읽기 전용 사본에서 실행하고 있습니다. 내려받은 뒤 옮기지 않은 앱은 이렇게 됩니다. 이 사본에 허용한 권한은 유지되지 않습니다.\n\n종료한 뒤 %1$@을(를) 응용 프로그램 폴더로 옮기고 그곳에서 여세요.";
++"location.place.diskImage" = "디스크 이미지";
++"location.place.downloads" = "다운로드 폴더";
++"location.place.translocated" = "임시 사본";
++"location.quit" = "종료하고 Finder에서 보기";
++"location.continue" = "그래도 계속";
++"permission.guide.where" = "시스템 설정 → 개인정보 보호 및 보안 → %@";
++"permission.guide.dragMe" = "목록으로 드래그";
++"permission.guide.step.drag" = "위의 아이콘을 시스템 설정의 목록으로 드래그하세요";
++"permission.guide.step.switch" = "%@ 옆의 스위치를 켜세요";
++"permission.guide.step.remove" = "이전 %@ 항목을 선택하고 목록 아래의 −를 클릭하세요";
++"permission.guide.done.title" = "설정 완료";
++"permission.guide.done.body" = "%1$@에 %2$@ 권한이 허용되었습니다.";
++"onboard.permissions.group" = "음성 입력에 필요";
++"location.applications" = "응용 프로그램";
+diff --git a/cadenza/resources/pt-BR.lproj/Localizable.strings b/cadenza/resources/pt-BR.lproj/Localizable.strings
+index dddd706..9d919c7 100644
+--- a/cadenza/resources/pt-BR.lproj/Localizable.strings
++++ b/cadenza/resources/pt-BR.lproj/Localizable.strings
+@@ -1748,3 +1748,36 @@
+ "panel.on" = "Ativado";
+ "panel.off" = "Desativado";
+ "panel.state.paused" = "Pausado";
++"onboard.permissions.screen" = "Para capturas de tela e reconhecimento de texto. O ditado funciona sem ela";
++"onboard.permissions.optional" = "Opcional";
++"onboard.permissions.stale" = "Adicionar de novo";
++"onboard.permissions.location" = "%1$@ está sendo executado a partir de %2$@. As permissões concedidas agora seriam desta cópia. Mova-o antes para Aplicativos.";
++"permission.guide.title" = "Adicionar %1$@ a %2$@";
++"permission.guide.icon" = "Ícone do app %@. Arraste-o para a lista.";
++"permission.guide.oldHint" = "Já está na lista e ativado, mas não funciona? Selecione essa entrada, clique em − e arraste o ícone.";
++"permission.guide.stale.title" = "Substituir a entrada antiga do %@";
++"permission.guide.stale.why" = "A entrada antiga pertence a uma versão anterior do %@. O macOS pode mostrá-la como ativada, mas ela não vale mais.";
++"permission.guide.reopenHint" = "Se o macOS pedir para encerrar e reabrir o %@, aceite.";
++"permission.guide.fallback" = "Se arrastar não funcionar, clique em + na lista e escolha o %@.";
++"permission.guide.reveal" = "Mostrar no Finder";
++"permission.guide.restart.title" = "Ativado";
++"permission.guide.restart.body" = "Esta permissão passa a valer depois que o %@ for reaberto.";
++"permission.guide.restart.button" = "Encerrar e reabrir";
++"location.title" = "Primeiro mova o %@ para Aplicativos";
++"location.diskImage" = "%1$@ está sendo executado a partir de uma imagem de disco. O macOS registra as permissões para a cópia que as pede, então elas não passariam para a cópia que você guardar.\n\nEncerre, arraste o %1$@ para a pasta Aplicativos e abra-o por lá.";
++"location.downloads" = "%1$@ está sendo executado a partir da pasta Transferências. O macOS registra as permissões para a cópia que as pede, e esta é fácil de mover ou apagar.\n\nEncerre, mova o %1$@ para a pasta Aplicativos e abra-o por lá.";
++"location.translocated" = "O macOS está executando o %1$@ a partir de uma cópia temporária somente de leitura, como faz com apps baixados que não foram movidos. As permissões concedidas não seriam mantidas.\n\nEncerre, mova o %1$@ para a pasta Aplicativos e abra-o por lá.";
++"location.place.diskImage" = "uma imagem de disco";
++"location.place.downloads" = "a pasta Transferências";
++"location.place.translocated" = "uma cópia temporária";
++"location.quit" = "Encerrar e mostrar no Finder";
++"location.continue" = "Continuar mesmo assim";
++"permission.guide.where" = "Ajustes do Sistema → Privacidade e Segurança → %@";
++"permission.guide.dragMe" = "Arraste-me para a lista";
++"permission.guide.step.drag" = "Arraste o ícone acima para a lista nos Ajustes do Sistema";
++"permission.guide.step.switch" = "Ative o botão ao lado do %@";
++"permission.guide.step.remove" = "Selecione a entrada antiga do %@ e clique em − abaixo da lista";
++"permission.guide.done.title" = "Tudo pronto";
++"permission.guide.done.body" = "%1$@ agora tem a permissão %2$@.";
++"onboard.permissions.group" = "Para o ditado";
++"location.applications" = "Aplicativos";
+diff --git a/cadenza/resources/ru.lproj/Localizable.strings b/cadenza/resources/ru.lproj/Localizable.strings
+index 02b0adc..590e83a 100644
+--- a/cadenza/resources/ru.lproj/Localizable.strings
++++ b/cadenza/resources/ru.lproj/Localizable.strings
+@@ -1748,3 +1748,36 @@
+ "panel.on" = "Вкл.";
+ "panel.off" = "Выкл.";
+ "panel.state.paused" = "Пауза";
++"onboard.permissions.screen" = "Для снимков экрана и распознавания текста. Диктовка работает и без этого";
++"onboard.permissions.optional" = "Необязательно";
++"onboard.permissions.stale" = "Добавьте заново";
++"onboard.permissions.location" = "%1$@ запущено из этого места: %2$@. Разрешения, выданные сейчас, будут относиться к этой копии. Сначала переместите приложение в «Программы».";
++"permission.guide.title" = "Добавьте %1$@ в раздел «%2$@»";
++"permission.guide.icon" = "Значок приложения %@. Перетащите его в список.";
++"permission.guide.oldHint" = "Уже в списке и включено, но не работает? Выберите эту запись, нажмите −, затем перетащите значок.";
++"permission.guide.stale.title" = "Замените старую запись %@";
++"permission.guide.stale.why" = "Старая запись относится к предыдущей сборке %@. macOS может показывать её включённой, но она больше не действует.";
++"permission.guide.reopenHint" = "Если macOS предложит закрыть и снова открыть %@, согласитесь.";
++"permission.guide.fallback" = "Если перетащить не удаётся, нажмите + в списке и выберите %@.";
++"permission.guide.reveal" = "Показать в Finder";
++"permission.guide.restart.title" = "Включено";
++"permission.guide.restart.body" = "Это разрешение вступит в силу после перезапуска %@.";
++"permission.guide.restart.button" = "Завершить и открыть снова";
++"location.title" = "Сначала переместите %@ в «Программы»";
++"location.diskImage" = "%1$@ запущено из образа диска. macOS записывает разрешения для той копии, которая их запрашивает, и они не перейдут к копии, которую вы сохраните.\n\nЗавершите работу, перетащите %1$@ в папку «Программы» и откройте оттуда.";
++"location.downloads" = "%1$@ запущено из папки «Загрузки». macOS записывает разрешения для той копии, которая их запрашивает, а эту легко переместить или удалить.\n\nЗавершите работу, переместите %1$@ в папку «Программы» и откройте оттуда.";
++"location.translocated" = "macOS запускает %1$@ из временной копии только для чтения, как это бывает с загруженными приложениями, которые никуда не переносили. Выданные ей разрешения не сохранятся.\n\nЗавершите работу, переместите %1$@ в папку «Программы» и откройте оттуда.";
++"location.place.diskImage" = "образ диска";
++"location.place.downloads" = "папка «Загрузки»";
++"location.place.translocated" = "временная копия";
++"location.quit" = "Завершить и показать в Finder";
++"location.continue" = "Всё равно продолжить";
++"permission.guide.where" = "Системные настройки → Конфиденциальность и безопасность → %@";
++"permission.guide.dragMe" = "Перетащите меня в список";
++"permission.guide.step.drag" = "Перетащите значок сверху в список в Системных настройках";
++"permission.guide.step.switch" = "Включите переключатель рядом с %@";
++"permission.guide.step.remove" = "Выберите старую запись %@ и нажмите − под списком";
++"permission.guide.done.title" = "Всё готово";
++"permission.guide.done.body" = "%1$@ получило разрешение «%2$@».";
++"onboard.permissions.group" = "Для диктовки";
++"location.applications" = "Программы";
+diff --git a/cadenza/resources/zh-Hant.lproj/Localizable.strings b/cadenza/resources/zh-Hant.lproj/Localizable.strings
+index 85e53a2..4e42422 100644
+--- a/cadenza/resources/zh-Hant.lproj/Localizable.strings
++++ b/cadenza/resources/zh-Hant.lproj/Localizable.strings
+@@ -1748,3 +1748,36 @@
+ "panel.on" = "開";
+ "panel.off" = "關";
+ "panel.state.paused" = "已暫停";
++"onboard.permissions.screen" = "用於截圖和文字辨識。不授權也能語音輸入";
++"onboard.permissions.optional" = "可選";
++"onboard.permissions.stale" = "需重新加入";
++"onboard.permissions.location" = "%1$@ 正在從%2$@執行。現在授予的權限只屬於這一份。請先把它移到「應用程式」。";
++"permission.guide.title" = "把 %1$@ 加入「%2$@」";
++"permission.guide.icon" = "%@ 應用程式圖像。把它拖進列表。";
++"permission.guide.oldHint" = "列表裡已經有它、開關也開著，但還是沒有作用？選取那一項，按 − 移除，再把圖像拖進去。";
++"permission.guide.stale.title" = "替換舊的 %@ 項目";
++"permission.guide.stale.why" = "舊項目屬於 %@ 之前的版本。系統可能仍顯示為已開啟，但已經沒有作用。";
++"permission.guide.reopenHint" = "如果系統提示結束並重新打開 %@，請同意。";
++"permission.guide.fallback" = "拖不進去的話，按列表裡的 + 並選擇 %@。";
++"permission.guide.reveal" = "在 Finder 中顯示";
++"permission.guide.restart.title" = "已開啟";
++"permission.guide.restart.body" = "重新打開 %@ 後這項權限才會生效。";
++"permission.guide.restart.button" = "結束並重新打開";
++"location.title" = "請先把 %@ 移到「應用程式」";
++"location.diskImage" = "%1$@ 正在從磁碟映像檔執行。系統把權限記在提出要求的那一份上，不會帶到你之後保留的那一份。\n\n請結束，把 %1$@ 拖進「應用程式」檔案夾，再從那裡打開。";
++"location.downloads" = "%1$@ 正在從「下載項目」檔案夾執行。系統把權限記在提出要求的那一份上，而這一份很容易被移走或刪除。\n\n請結束，把 %1$@ 移進「應用程式」檔案夾，再從那裡打開。";
++"location.translocated" = "系統正在從一個暫時的唯讀副本執行 %1$@（下載後沒有移動過的應用程式會這樣）。授予它的權限保留不下來。\n\n請結束，把 %1$@ 移進「應用程式」檔案夾，再從那裡打開。";
++"location.place.diskImage" = "磁碟映像檔";
++"location.place.downloads" = "「下載項目」檔案夾";
++"location.place.translocated" = "暫時副本";
++"location.quit" = "結束並在 Finder 中顯示";
++"location.continue" = "仍然繼續";
++"permission.guide.where" = "系統設定 → 隱私權與安全性 → %@";
++"permission.guide.dragMe" = "把我拖進列表";
++"permission.guide.step.drag" = "把上面的圖像拖進系統設定裡的列表";
++"permission.guide.step.switch" = "打開 %@ 旁邊的開關";
++"permission.guide.step.remove" = "選取舊的 %@ 項目，按列表下方的 −";
++"permission.guide.done.title" = "設定完成";
++"permission.guide.done.body" = "%1$@ 已取得「%2$@」權限。";
++"onboard.permissions.group" = "語音輸入需要";
++"location.applications" = "應用程式";
