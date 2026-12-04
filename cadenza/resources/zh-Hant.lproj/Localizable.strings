@@ -1105,6 +1105,8 @@
 "engine.section.local" = "在這台 Mac 上辨識 · 不上傳任何內容";
 "engine.section.cloud" = "雲端服務 · 會傳送錄音，需要帳號";
 "engine.section.system" = "Mac 內建";
+"engine.recognitionLanguage" = "辨識語言";
+"engine.recognitionLanguage.hint" = "辨識語言是你說話用的語言，供 Mac 內建辨識使用，和軟體的介面語言是兩回事。本機模型和能自動判斷語言的雲端服務可能把它當作參考。";
 "engine.use" = "使用";
 "engine.configured" = "已設定";
 "engine.notConfigured" = "未設定，需要你自己的帳號";

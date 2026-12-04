@@ -12,7 +12,8 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "resources"
-ENTRY = re.compile(r'^"((?:[^"\\]|\\.)*)"\s*=\s*"(?:[^"\\]|\\.)*";\s*$', re.M)
+# An entry may be followed on its line by a comment.
+ENTRY = re.compile(r'^"((?:[^"\\]|\\.)*)"\s*=\s*"(?:[^"\\]|\\.)*";[ \t]*(?:/\*.*?\*/[ \t]*)*(?://[^\n]*)?$', re.M)
 NOTE = "/* Not translated yet */"
 
 

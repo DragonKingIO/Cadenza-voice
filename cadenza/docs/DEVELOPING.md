@@ -136,8 +136,11 @@ network.
 
 The interface ships in English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, Spanish, French,
 Brazilian Portuguese and Russian. "Follow system" (the default) takes the first language of the macOS list that the app has,
-and English when it has none; see `AppLanguage.bestMatch` in `src/Brand.swift`. The interface language does not change which
-language is recognized.
+and English when it has none; see `AppLanguage.bestMatch` in `src/Brand.swift`.
+
+The recognition language (`recognitionLocale`) is a separate setting. A new configuration takes the first language of the macOS
+list that `SFSpeechRecognizer` supports, else `en-US` (`src/RecognitionLanguage.swift`). It does not follow the interface
+language chosen in the app, and saved configurations are never changed.
 
 Only English and Simplified Chinese were written by the maintainer. **The other translations were produced by machine and have
 not been reviewed by native speakers**; corrections are very welcome. The privacy notice and terms exist in English and

@@ -9,12 +9,15 @@ Each release is also published, with its package and checksum, on
 
 ### Added
 - Eight more interface languages: Traditional Chinese, Japanese, Korean, German, Spanish, French, Brazilian Portuguese and Russian. These translations were produced by machine and have not been reviewed by native speakers. The privacy notice and terms are available in English and Simplified Chinese only.
+- A "Recognition language" choice on the speech recognition page, under the Mac's built-in recognition.
 
 ### Changed
+- A new installation starts with the first language of your macOS language list that the Mac's built-in recognition supports, and with English when it supports none. Before, every new installation started with Mandarin. Existing settings are not changed.
+- Saving the iFLYTEK settings changes the recognition language only when you changed the language there.
 - "Follow system" now picks the first language in your macOS language list that the app has, and English when it has none. Traditional Chinese systems get the Traditional Chinese interface.
 - The language choice in the setup guide is a menu.
 
-The interface language does not change which language is recognized.
+The recognition language is a setting of its own: choosing an interface language does not change it.
 
 ## 1.2.2 — 2026-10-12
 

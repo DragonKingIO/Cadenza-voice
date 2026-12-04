@@ -62,6 +62,7 @@ final class SettingsModel {
     var engine: ASREngine = .apple
     var languageIndex = 0
     var allowCloud = false
+    var recognitionLocale = ""
     var consent = false
     var credentialsConfigured = false
     var localSettings = LocalModelSettings()
@@ -194,6 +195,7 @@ final class SettingsModel {
         put(\.localOnlyOn, LocalOnlyMode.enabled)
         if engine != .apple && engine != .local, DataDirectory.defaults.string(forKey: Self.lastCloudKey) != engine.rawValue { DataDirectory.defaults.set(engine.rawValue, forKey: Self.lastCloudKey) }
         put(\.allowCloud, cfg.allowCloudRecognition)
+        put(\.recognitionLocale, RecognitionLanguage.normalized(cfg.recognitionLocale))
         put(\.localSettings, cfg.localModel)
         put(\.consent, cfg.options(engine).consent)
         let probe = probes(cfg, engine: engine, reuse: reusingProbes)
@@ -394,6 +396,16 @@ final class SettingsModel {
             c.iflytekLanguage = ["zh_cn", "en_us", "auto"][max(0, min(2, i))]
             if i < 2 { c.recognitionLocale = i == 0 ? "zh-CN" : "en-US" }
         }; store?.save(); sync()
+    }
+    /// The iFLYTEK service has a language setting of its own; Chinese and English keep it in step, other languages leave it.
+    func setRecognitionLocale(_ identifier: String) {
+        guard !identifier.isEmpty, identifier != recognitionLocale else { return }
+        persist { c in
+            c.recognitionLocale = identifier
+            if c.iflytekLanguage != "auto" {
+                if identifier.hasPrefix("en-") { c.iflytekLanguage = "en_us" } else if identifier.hasPrefix("zh-") { c.iflytekLanguage = "zh_cn" }
+            }
+        }
     }
     func setAllowCloud(_ on: Bool) { _ = store?.mutate { $0.allowCloudRecognition = on }; store?.save(); sync() }
     /// "Hold ⌥ · Tap ⌃⌥D": what is on, in words for the summary.
@@ -900,10 +912,14 @@ struct EngineSettingsView: View {
                 Section {
                     EngineRow(symbol: "laptopcomputer", tint: Color(nsColor: .systemGray), title: L10n.tr("engine.system.title"), subtitle: L10n.tr("engine.system.sub"), active: model.engine == .apple,
                               actionTitle: L10n.tr("engine.use"), canAct: true, action: { model.chooseScope(.system); model.onSettingsChanged?() })
+                    Picker(selection: Binding(get: { model.recognitionLocale }, set: { model.setRecognitionLocale($0) })) {
+                        ForEach(RecognitionLanguage.options(current: model.recognitionLocale, supported: RecognitionLanguage.systemSupported, interfaceLanguage: L10n.language), id: \.id) { Text($0.name).tag($0.id) }
+                    } label: { SettingLabel(L10n.tr("engine.recognitionLanguage"), symbol: "character.bubble.fill", tint: .blue) }
+                    .neutralMenu().disabled(model.listening || model.recognizing)
                     if model.engine == .apple {
                         Toggle(isOn: Binding(get: { model.allowCloud }, set: { value in model.persist { $0.allowCloudRecognition = value } })) { SettingLabel(L10n.tr("engine.appleCloud"), symbol: "icloud.fill", tint: .cyan) }
                     }
-                } header: { Text(L10n.tr("engine.section.system")) }
+                } header: { Text(L10n.tr("engine.section.system")) } footer: { FooterNote(L10n.tr("engine.recognitionLanguage.hint")) }
             }
         }
         .onAppear { tab = model.requestedEngineTab ?? EngineTab(scope: model.scope); model.requestedEngineTab = nil; if !visibleTabs.contains(tab) { tab = .local } }

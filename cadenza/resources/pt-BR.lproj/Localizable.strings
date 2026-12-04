@@ -1100,11 +1100,13 @@
 "engine.recommended" = "Recomendado";
 "local.recommended" = "Recomendado";
 "local.models.others" = "Outros modelos (outros idiomas, experimentais)";
-"local.models.advice" = "Não sabe qual escolher? Pegue o primeiro: ele cobre chinês, inglês, japonês, coreano e cantonês. Baixe uma vez, apague quando quiser.";
+"local.models.advice" = "Não sabe qual escolher? O primeiro cobre chinês, inglês, japonês, coreano e cantonês. Para português e outros idiomas europeus, escolha “Idiomas europeus (Parakeet TDT v3)” (experimental). Baixe uma vez, apague quando quiser.";
 "local.advanced" = "Opções avançadas";
 "engine.section.local" = "Neste Mac · nada é enviado";
 "engine.section.cloud" = "Serviços na nuvem · sua gravação é enviada, requer conta";
 "engine.section.system" = "Integrado ao seu Mac";
+"engine.recognitionLanguage" = "Idioma de reconhecimento";
+"engine.recognitionLanguage.hint" = "O idioma de reconhecimento é o que você fala, usado pelo reconhecimento integrado do Mac. É independente do idioma da interface. Modelos locais e serviços em nuvem que detectam o idioma podem usá-lo como pista.";
 "engine.use" = "Usar";
 "engine.configured" = "Configurado";
 "engine.notConfigured" = "Ainda não configurado. Requer sua própria conta.";
@@ -1411,8 +1413,8 @@
 "polish.level.standard" = "Padrão";
 "polish.level.thorough" = "Completo";
 "polish.hint.off" = "O texto é inserido exatamente como o reconhecedor o escreveu.";
-"polish.hint.standard" = "Remove sons de hesitação (“um”, “uh” e equivalentes em chinês) e repetições gaguejadas como “eu eu acho”, e corrige espaços soltos e sinais duplicados. Roda neste Mac; nada é enviado.";
-"polish.hint.thorough" = "Tudo do nível Padrão e também expressões que só preenchem uma pausa, como “sabe,” ou “quer dizer,” e equivalentes em chinês. Isso pode mudar o tom, então confira o resultado no começo.";
+"polish.hint.standard" = "Remove sons de hesitação (“um”, “uh” e equivalentes em chinês) e repetições gaguejadas em inglês e chinês, como “I I think”, e corrige espaços soltos e sinais duplicados. Roda neste Mac; nada é enviado.";
+"polish.hint.thorough" = "Tudo do nível Padrão e também expressões em inglês que só preenchem uma pausa, como “you know,” ou “I mean,”, e equivalentes em chinês. Isso pode mudar o tom, então confira o resultado no começo.";
 "polish.paragraphs" = "Dividir textos longos em parágrafos";
 "polish.paragraphs.hint" = "Vale para textos de cerca de 80 caracteres ou mais. Uma quebra de linha digitada em uma caixa de bate-papo pode enviar a mensagem, então deixe desativado se você dita em apps de conversa.";
 "compare.who" = "O que comparar";

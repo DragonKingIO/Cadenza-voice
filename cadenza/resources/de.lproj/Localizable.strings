@@ -1100,11 +1100,13 @@
 "engine.recommended" = "Empfohlen";
 "local.recommended" = "Empfohlen";
 "local.models.others" = "Weitere Modelle (andere Sprachen, experimentell)";
-"local.models.advice" = "Unsicher? Nimm das erste: Es beherrscht Chinesisch, Englisch, Japanisch, Koreanisch und Kantonesisch. Einmal laden, jederzeit löschbar.";
+"local.models.advice" = "Unsicher? Das erste Modell beherrscht Chinesisch, Englisch, Japanisch, Koreanisch und Kantonesisch. Für Deutsch und andere europäische Sprachen nimm „Europäische Sprachen (Parakeet TDT v3)“ (experimentell). Einmal laden, jederzeit löschbar.";
 "local.advanced" = "Erweiterte Optionen";
 "engine.section.local" = "Auf diesem Mac · nichts wird hochgeladen";
 "engine.section.cloud" = "Cloud-Dienste · Aufnahme wird gesendet, Konto nötig";
 "engine.section.system" = "In deinen Mac integriert";
+"engine.recognitionLanguage" = "Erkennungssprache";
+"engine.recognitionLanguage.hint" = "Die Erkennungssprache ist die Sprache, die du sprichst; die integrierte Erkennung des Mac verwendet sie. Sie ist unabhängig von der Sprache der Oberfläche. Lokale Modelle und Cloud-Dienste mit Spracherkennung können sie als Hinweis nutzen.";
 "engine.use" = "Verwenden";
 "engine.configured" = "Eingerichtet";
 "engine.notConfigured" = "Noch nicht eingerichtet. Eigenes Konto nötig.";

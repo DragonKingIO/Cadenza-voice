@@ -1105,6 +1105,8 @@
 "engine.section.local" = "이 Mac에서 · 아무것도 업로드하지 않음";
 "engine.section.cloud" = "클라우드 서비스 · 녹음 전송, 계정 필요";
 "engine.section.system" = "Mac 내장";
+"engine.recognitionLanguage" = "인식 언어";
+"engine.recognitionLanguage.hint" = "인식 언어는 말하는 언어이며 Mac 내장 인식에 사용합니다. 앱의 표시 언어와는 별개의 설정입니다. 로컬 모델과 언어를 자동으로 감지하는 클라우드 서비스가 참고할 수 있습니다.";
 "engine.use" = "사용";
 "engine.configured" = "설정됨";
 "engine.notConfigured" = "아직 설정되지 않았습니다. 본인 계정이 필요합니다.";

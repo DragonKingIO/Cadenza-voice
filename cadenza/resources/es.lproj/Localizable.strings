@@ -953,7 +953,7 @@
 "local.recognition.performance" = "Uso de CPU";
 "local.recognition.lowPower" = "Bajo consumo";
 "local.recognition.balanced" = "Equilibrado";
-"local.recognition.faster" = "Reconocimiento rápido";
+"local.recognition.faster" = "Rápido";
 "local.recognition.header" = "Reconocimiento local";
 "local.recognition.detail" = "El idioma y el formato de números se aplican a SenseVoice. Parakeet detecta automáticamente sus idiomas compatibles. Aumenta la sensibilidad si hablas bajo; redúcela si el ruido de fondo activa el reconocimiento. Todo se procesa en este Mac.";
 "local.test" = "Probar modelo";
@@ -1100,11 +1100,13 @@
 "engine.recommended" = "Recomendado";
 "local.recommended" = "Recomendado";
 "local.models.others" = "Otros modelos (otros idiomas, experimentales)";
-"local.models.advice" = "¿No sabes cuál? Elige el primero: reconoce chino, inglés, japonés, coreano y cantonés. Descárgalo una vez y elimínalo cuando quieras.";
+"local.models.advice" = "¿No sabes cuál? El primero reconoce chino, inglés, japonés, coreano y cantonés. Para español y otros idiomas europeos, elige «Idiomas europeos (Parakeet TDT v3)» (experimental). Descárgalo una vez y elimínalo cuando quieras.";
 "local.advanced" = "Opciones avanzadas";
 "engine.section.local" = "En este Mac · no se sube nada";
 "engine.section.cloud" = "Servicios en la nube · se envía tu grabación, requiere cuenta";
 "engine.section.system" = "Integrado en tu Mac";
+"engine.recognitionLanguage" = "Idioma de reconocimiento";
+"engine.recognitionLanguage.hint" = "El idioma de reconocimiento es el que hablas; lo usa el reconocimiento integrado del Mac. Es independiente del idioma de la interfaz. Los modelos locales y los servicios en la nube que detectan el idioma pueden usarlo como pista.";
 "engine.use" = "Usar";
 "engine.configured" = "Configurado";
 "engine.notConfigured" = "Sin configurar. Necesita tu propia cuenta.";
@@ -1167,9 +1169,9 @@
 "developer.devices.error.permissions" = "Elige al menos un permiso.";
 "developer.devices.error.many" = "Puedes añadir hasta 16 dispositivos.";
 "developer.devices.error.save" = "No se pudo guardar el dispositivo. Inténtalo de nuevo.";
-"engine.tab.local" = "Modelos locales";
-"engine.tab.cloud" = "Servicios en la nube";
-"engine.tab.system" = "Integrado en Mac";
+"engine.tab.local" = "Locales";
+"engine.tab.cloud" = "En la nube";
+"engine.tab.system" = "Del Mac";
 "engine.current" = "En uso";
 "local.language.auto" = "Automático (mandarín si la app está en chino)";
 "local.recognition.itn.detail" = "Escribe en cifras los números dictados, por ejemplo las tres y diez como 3:10. Solo SenseVoice.";
@@ -1411,8 +1413,8 @@
 "polish.level.standard" = "Estándar";
 "polish.level.thorough" = "A fondo";
 "polish.hint.off" = "El texto se inserta exactamente como lo escribió el reconocedor.";
-"polish.hint.standard" = "Quita los sonidos de duda (“um”, “uh” y sus equivalentes en chino) y las repeticiones por titubeo, como “yo yo creo”, y corrige espacios sobrantes y signos duplicados. Se ejecuta en este Mac; no se sube nada.";
-"polish.hint.thorough" = "Todo lo de Estándar y también las muletillas que solo rellenan pausas, como “o sea,” o “¿sabes?,” y sus equivalentes en chino. Puede cambiar el tono, así que al principio revisa el resultado.";
+"polish.hint.standard" = "Quita los sonidos de duda (“um”, “uh” y sus equivalentes en chino) y las repeticiones por titubeo en inglés y chino, como “I I think”, y corrige espacios sobrantes y signos duplicados. Se ejecuta en este Mac; no se sube nada.";
+"polish.hint.thorough" = "Todo lo de Estándar y también las muletillas en inglés que solo rellenan pausas, como “you know,” o “I mean,”, y sus equivalentes en chino. Puede cambiar el tono, así que al principio revisa el resultado.";
 "polish.paragraphs" = "Dividir textos largos en párrafos";
 "polish.paragraphs.hint" = "Se aplica a textos de unos 80 caracteres o más. Un salto de línea escrito en un chat puede enviar el mensaje, así que déjalo desactivado si dictas en apps de chat.";
 "compare.who" = "Qué comparar";
