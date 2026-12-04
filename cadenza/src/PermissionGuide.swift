@@ -123,7 +123,7 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
         var read: (GuidedPermission) -> PermissionReading
         var request: (GuidedPermission) -> Void
         var openSettings: (GuidedPermission) -> Void
-        var askAgain: (GuidedPermission, @escaping (Bool) -> Void) -> Void
+        var askAgain: (GuidedPermission, @escaping (Bool?) -> Void) -> Void
         var showsPanel: Bool
         /// How long the "all set" state stays before the panel closes.
         var linger: TimeInterval = 0
@@ -170,9 +170,9 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
     static func openSettings(_ permission: GuidedPermission) {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?" + permission.settingsPane) { NSWorkspace.shared.open(url) }
     }
-    static func askAgain(_ permission: GuidedPermission, _ done: @escaping (Bool) -> Void) {
+    static func askAgain(_ permission: GuidedPermission, _ done: @escaping (Bool?) -> Void) {
         switch permission {
-        case .accessibility: done(false)
+        case .accessibility: done(nil)
         case .inputMonitoring: TCC.askInNewProcess(.listen, done)
         case .screenRecording: TCC.askInNewProcess(.screen, done)
         }
@@ -206,14 +206,18 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
         }
         // An entry that was removed or added again changes what the panel should say.
         if model.entry != reading.entry { model.entry = reading.entry; resizePanel() }
-        guard model.phase == .drag, model.permission.mayNeedRestart, !reading.processSaysYes, !asking, ticks % 2 == 0 else { return }
+        // Asked in the restart state too: the switch can be turned off again before the app is reopened.
+        guard model.permission.mayNeedRestart, !reading.processSaysYes, !asking, ticks % 2 == 0 else { return }
         asking = true
         system.askAgain(model.permission) { [weak self, weak model] allowed in
-            guard let self else { return }
+            guard let self, let model, self.model === model else { return } // an answer for a panel that is gone
             self.asking = false
-            guard allowed, let model, self.model === model else { return }
-            Log.write("permission-guide needs-restart permission=\(model.permission.rawValue)")
-            model.phase = .restart
+            // The grant may have reached this process meanwhile, and a query that failed says nothing.
+            guard model.phase != .done, let allowed else { return }
+            let next: PermissionGuideModel.Phase = allowed ? .restart : .drag
+            guard model.phase != next else { return }
+            Log.write("permission-guide \(allowed ? "needs-restart" : "withdrawn") permission=\(model.permission.rawValue)")
+            model.phase = next
             self.resizePanel()
         }
     }

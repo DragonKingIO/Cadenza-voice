@@ -31,13 +31,15 @@ enum PermissionGuideFixtures {
         c("a status query answers with its own exit codes", TCC.statusExitCode(arguments: ["Cadenza", "--permission-status=listen"], listen: { true }, screen: { false }) == 10
           && TCC.statusExitCode(arguments: ["Cadenza", "--permission-status=screen"], listen: { true }, screen: { false }) == 11)
         c("a status query really asks (it is not an isolated mode)", !TCC.isolates(arguments: ["Cadenza", "--permission-status=screen"]))
-        var answers: [Bool] = []
+        var answers: [Bool?] = []
         TCC.askInNewProcess(.screen) { answers.append($0) }
-        c("a test run starts no second process and requests nothing", answers == [false] && !TCC.axRequest() && !TCC.listenRequest() && !TCC.hidListenRequest() && !TCC.hidListenAllowed())
+        c("a test run starts no second process and requests nothing", answers == [nil] && !TCC.axRequest() && !TCC.listenRequest() && !TCC.hidListenRequest() && !TCC.hidListenAllowed())
+        c("only the two status exit codes are an answer", TCC.statusAnswer(exited: true, status: 10) == true && TCC.statusAnswer(exited: true, status: 11) == false
+          && TCC.statusAnswer(exited: true, status: 0) == nil && TCC.statusAnswer(exited: false, status: 10) == nil)
 
         // The flow, against a fake system
         var reading = PermissionReading(entry: .missing)
-        var events: [String] = [], second: ((Bool) -> Void)?
+        var events: [String] = [], second: ((Bool?) -> Void)?
         let guide = PermissionGuide()
         guide.system = PermissionGuide.System(read: { _ in reading }, request: { events.append("request " + $0.rawValue) },
                                               openSettings: { events.append("open " + $0.settingsPane) },
@@ -60,8 +62,12 @@ enum PermissionGuideFixtures {
         c("and asked again after a no", events == ["again inputMonitoring"] && guide.model?.phase == .drag)
         second?(true)
         c("a grant this process cannot see asks for a restart", guide.model?.phase == .restart)
-        events = []; for _ in 0..<4 { guide.check() }
-        c("after that nothing more is asked", events.isEmpty)
+        events = []; for _ in 0..<2 { guide.check() }
+        c("the restart state keeps asking", events == ["again inputMonitoring"])
+        second?(nil)
+        c("a query without an answer changes nothing", guide.model?.phase == .restart)
+        for _ in 0..<2 { guide.check() }; second?(false)
+        c("a switch turned off again brings the instructions back", guide.model?.phase == .drag)
         reading = PermissionReading(entry: .stale, processSaysYes: true); events = []
         guide.grant(.inputMonitoring); events = []; for _ in 0..<4 { guide.check() }
         c("when this process already hears yes, a new process is not asked", events.isEmpty)
@@ -78,6 +84,12 @@ enum PermissionGuideFixtures {
         c("a grant shows as done before the panel closes", guide.model?.phase == .done)
         events = []; reading = PermissionReading(entry: .missing); guide.check()
         c("a finished panel asks nothing more", events.isEmpty && guide.model?.phase == .done)
+        guide.close()
+        guide.system.linger = 60; reading = PermissionReading(entry: .missing); guide.grant(.screenRecording)
+        for _ in 0..<2 { guide.check() }
+        let pending = second
+        reading = PermissionReading(entry: .granted); guide.check(); pending?(true)
+        c("a late answer does not turn done into restart", guide.model?.phase == .done)
         guide.close()
         c("the arrows point at System Settings", PermissionGuide.side(of: CGRect(x: 0, y: 0, width: 700, height: 500), from: CGRect(x: 720, y: 0, width: 400, height: 300)) == .left
           && PermissionGuide.side(of: CGRect(x: 700, y: 0, width: 700, height: 500), from: CGRect(x: 280, y: 0, width: 400, height: 300)) == .right

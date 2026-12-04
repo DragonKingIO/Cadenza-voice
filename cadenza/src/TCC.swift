@@ -83,18 +83,24 @@ enum TCC {
         return (question == .listen ? listen() : screen()) ? allowedExit : deniedExit
     }
 
-    static func askInNewProcess(_ question: Question, _ done: @escaping (Bool) -> Void) {
-        guard !isolated, let executable = Bundle.main.executableURL else { done(false); return }
+    /// What an ended status process says; nil when it ended any other way, which says nothing about the permission.
+    static func statusAnswer(exited: Bool, status: Int32) -> Bool? {
+        guard exited, status == allowedExit || status == deniedExit else { return nil }
+        return status == allowedExit
+    }
+
+    static func askInNewProcess(_ question: Question, _ done: @escaping (Bool?) -> Void) {
+        guard !isolated, let executable = Bundle.main.executableURL else { done(nil); return }
         let task = Process()
         task.executableURL = executable
         task.arguments = [statusFlag + question.rawValue]
         task.standardOutput = FileHandle.nullDevice
         task.standardError = FileHandle.nullDevice
         task.terminationHandler = { finished in
-            let allowed = finished.terminationReason == .exit && finished.terminationStatus == allowedExit
-            DispatchQueue.main.async { done(allowed) }
+            let answer = statusAnswer(exited: finished.terminationReason == .exit, status: finished.terminationStatus)
+            DispatchQueue.main.async { done(answer) }
         }
-        do { try task.run() } catch { done(false); return }
+        do { try task.run() } catch { done(nil); return }
         // A copy that hangs must not stay around.
         DispatchQueue.global().asyncAfter(deadline: .now() + 5) { if task.isRunning { task.terminate() } }
     }
