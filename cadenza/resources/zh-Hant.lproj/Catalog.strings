@@ -1,0 +1,15 @@
+// Names and descriptions of the built-in models (English and Simplified Chinese are in LocalModelCatalog.swift).
+"model.sensevoice-multilingual-int8.name" = "東亞語言（SenseVoice）";
+"model.sensevoice-multilingual-int8.summary" = "中文、英文、日文、韓文、粵語，自動判斷語言種類，內建標點符號與數字格式化，完全在本機執行。";
+"model.parakeet-tdt-v3-int8.name" = "歐洲語言（Parakeet TDT v3）· 實驗性";
+"model.parakeet-tdt-v3-int8.summary" = "25 種歐洲語言（英、法、德、西、義、葡、俄、波蘭語等），自動判斷語言種類，內建標點符號與大小寫，完全在本機執行。";
+"model.fire-red-asr2-ctc-int8.name" = "高精確度中文（FireRedASR2）· 實驗性";
+"model.fire-red-asr2-ctc-int8.summary" = "國語和英文。合成語音測試中準確度與推薦模型相當；真人隨口說話時則落後（約 25%，推薦模型約 17%）。不輸出標點符號、不做數字格式化，速度約慢 4 倍。完全在本機執行。";
+"model.paraformer-zh-int8.name" = "中文夾英文，速度最快（Paraformer）· 實驗性";
+"model.paraformer-zh-int8.summary" = "國語夾英文單字，來自 DAMO 的 Paraformer-large。它是最快的（105 句約 9 秒，FireRedASR2 需 52 秒），合成中文的字錯誤率比 SenseVoice 更低；但真人隨口說話時落後（約 21%，SenseVoice 約 17%）。不輸出標點符號。完全在本機執行。";
+"model.qwen3-asr-06b-int8.name" = "英文最準確，多語言（Qwen3-ASR）· 實驗性";
+"model.qwen3-asr-06b-int8.summary" = "Qwen3-ASR 0.6B：27 種以上語言和多種中文方言，自動判斷語言種類。在合成語音測試中字錯誤率最低（0.8%，SenseVoice 為 2.2%），中文夾英文每次都正確。但在真人隨口說的中文上排名第二（約 21%，SenseVoice 約 17%），而且慢約 4 倍。會輸出標點符號。下載量最大（約 880 MB，第一次安裝需要一兩分鐘）。完全在本機執行。";
+"model.ppocr-v5-mobile-zh-en.name" = "中英文（PP-OCRv5 行動版）· 推薦";
+"model.ppocr-v5-mobile-zh-en.summary" = "比下方的 PP-OCRv4 更新、更準確。辨識中英文文字行，對小字和複雜背景更穩定，英文單字之間的空格也保留得更好。完全在本機執行，可離線使用。";
+"model.ppocr-v4-mobile-zh-en.name" = "中英文（PP-OCRv4 行動版）";
+"model.ppocr-v4-mobile-zh-en.summary" = "辨識中英文文字行，對小字和複雜背景更穩定。完全在本機執行，可離線使用。英文單字之間的空格有時會遺漏，純英文內容使用 Apple Vision 較合適。";

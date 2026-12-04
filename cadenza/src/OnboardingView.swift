@@ -194,7 +194,7 @@ struct OnboardingView: View {
                 Text(L10n.tr("general.language")).font(.headline)
                 Picker("", selection: Binding(get: { language }, set: { language = $0; AppLanguage.current = $0 })) {
                     ForEach(AppLanguage.allCases, id: \.self) { Text($0.title).tag($0) }
-                }.pickerStyle(.segmented).labelsHidden()
+                }.pickerStyle(.menu).labelsHidden().fixedSize()
                 Text(L10n.tr("onboard.language.hint")).font(.callout).foregroundStyle(.secondary)
             }.padding(.top, 10)
         }.frame(maxWidth: .infinity)

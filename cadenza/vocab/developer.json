@@ -3,11 +3,27 @@
  "id": "developer",
  "name": {
   "en": "Developer terms",
-  "zh-Hans": "开发者词汇"
+  "zh-Hans": "开发者词汇",
+  "zh-Hant": "開發者詞彙",
+  "ja": "開発者用語",
+  "ko": "개발자 용어",
+  "de": "Entwicklerbegriffe",
+  "es": "Términos de desarrollo",
+  "fr": "Termes de développement",
+  "pt-BR": "Termos de desenvolvimento",
+  "ru": "Термины разработчиков"
  },
  "description": {
   "en": "Languages, frameworks, databases, protocols and tools, with the spellings and mishearings that speech recognition gets wrong.",
-  "zh-Hans": "编程语言、框架、数据库、协议和工具，以及语音识别常写错或听错的写法。"
+  "zh-Hans": "编程语言、框架、数据库、协议和工具，以及语音识别常写错或听错的写法。",
+  "zh-Hant": "程式語言、框架、資料庫、通訊協定和工具，以及語音辨識常寫錯或聽錯的寫法。",
+  "ja": "言語、フレームワーク、データベース、プロトコル、ツールの用語と、音声認識が誤りやすい表記や聞き間違い。",
+  "ko": "프로그래밍 언어, 프레임워크, 데이터베이스, 프로토콜, 도구와 음성 인식이 잘못 쓰거나 잘못 듣는 표기.",
+  "de": "Sprachen, Frameworks, Datenbanken, Protokolle und Werkzeuge mit den Schreibweisen und Verhörern, bei denen sich die Spracherkennung irrt.",
+  "es": "Lenguajes, frameworks, bases de datos, protocolos y herramientas, con las grafías y confusiones en las que falla el reconocimiento de voz.",
+  "fr": "Langages, frameworks, bases de données, protocoles et outils, avec les graphies et les erreurs d’écoute de la reconnaissance vocale.",
+  "pt-BR": "Linguagens, frameworks, bancos de dados, protocolos e ferramentas, com as grafias e os erros de escuta comuns no reconhecimento de fala.",
+  "ru": "Языки, фреймворки, базы данных, протоколы и инструменты с написаниями и ослышками, в которых ошибается распознавание речи."
  },
  "license": "CC0-1.0",
  "default": true,

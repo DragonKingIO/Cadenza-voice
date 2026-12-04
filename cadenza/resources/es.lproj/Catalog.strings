@@ -1,0 +1,15 @@
+// Names and descriptions of the built-in models (English and Simplified Chinese are in LocalModelCatalog.swift).
+"model.sensevoice-multilingual-int8.name" = "Idiomas de Asia oriental (SenseVoice)";
+"model.sensevoice-multilingual-int8.summary" = "Chino, inglés, japonés, coreano y cantonés con detección automática del idioma, puntuación y formato de números. Funciona por completo en este Mac.";
+"model.parakeet-tdt-v3-int8.name" = "Idiomas europeos (Parakeet TDT v3) · experimental";
+"model.parakeet-tdt-v3-int8.summary" = "25 idiomas europeos (inglés, francés, alemán, español, italiano, portugués, ruso, polaco y más) con detección automática del idioma, puntuación y mayúsculas. Funciona por completo en este Mac.";
+"model.fire-red-asr2-ctc-int8.name" = "Chino de alta precisión (FireRedASR2) · experimental";
+"model.fire-red-asr2-ctc-int8.summary" = "Mandarín e inglés. Con voz sintetizada su precisión igualó a la del modelo recomendado; con una persona real hablando de forma informal quedó por detrás (aprox. 25 % frente a 17 %). No escribe puntuación, no formatea números y es unas cuatro veces más lento. Funciona por completo en este Mac.";
+"model.paraformer-zh-int8.name" = "Chino con inglés, el más rápido (Paraformer) · experimental";
+"model.paraformer-zh-int8.summary" = "Mandarín con palabras en inglés, de Paraformer-large de DAMO. Es el modelo más rápido (unos 9 s para 105 clips, frente a 52 s de FireRedASR2) y cometió menos errores de caracteres que SenseVoice en chino sintetizado, pero con una persona real hablando de forma informal quedó por detrás (aprox. 21 % frente a 17 %). No escribe puntuación. Funciona por completo en este Mac.";
+"model.qwen3-asr-06b-int8.name" = "El más preciso en inglés, multilingüe (Qwen3-ASR) · experimental";
+"model.qwen3-asr-06b-int8.summary" = "Qwen3-ASR 0.6B: más de 27 idiomas y muchos dialectos chinos; detecta el idioma. Con voz sintetizada tuvo menos errores de caracteres (0,8 % frente a 2,2 % de SenseVoice) y acertó siempre el chino con inglés. Con una persona real hablando chino informal quedó segundo (aprox. 21 % frente a 17 % de SenseVoice) y fue unas cuatro veces más lento. Escribe puntuación. Es la descarga más grande (unos 880 MB; la primera instalación tarda uno o dos minutos). Funciona por completo en este Mac.";
+"model.ppocr-v5-mobile-zh-en.name" = "Chino e inglés (PP-OCRv5 mobile) · recomendado";
+"model.ppocr-v5-mobile-zh-en.summary" = "Más nuevo y preciso que el conjunto PP-OCRv4 de abajo. Lee líneas de texto en chino e inglés, incluidas letra pequeña y fondos recargados, y conserva mejor los espacios entre palabras en inglés. Funciona en este Mac y sin conexión.";
+"model.ppocr-v4-mobile-zh-en.name" = "Chino e inglés (PP-OCRv4 mobile)";
+"model.ppocr-v4-mobile-zh-en.summary" = "Lee líneas de texto en chino e inglés, incluidas letra pequeña y fondos recargados. Funciona en este Mac y sin conexión. Puede omitir los espacios entre palabras en inglés, así que Apple Vision es mejor para texto solo en inglés.";

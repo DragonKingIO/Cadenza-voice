@@ -1,0 +1,15 @@
+// Names and descriptions of the built-in models (English and Simplified Chinese are in LocalModelCatalog.swift).
+"model.sensevoice-multilingual-int8.name" = "東アジアの言語（SenseVoice）";
+"model.sensevoice-multilingual-int8.summary" = "中国語、英語、日本語、韓国語、広東語に対応し、言語の自動判別、句読点、数字の整形を備えます。すべてこのMac上で実行されます。";
+"model.parakeet-tdt-v3-int8.name" = "ヨーロッパの言語（Parakeet TDT v3）· 実験的";
+"model.parakeet-tdt-v3-int8.summary" = "25のヨーロッパ言語（英語、フランス語、ドイツ語、スペイン語、イタリア語、ポルトガル語、ロシア語、ポーランド語など）に対応し、言語の自動判別、句読点、大文字化を備えます。すべてこのMac上で実行されます。";
+"model.fire-red-asr2-ctc-int8.name" = "高精度な中国語（FireRedASR2）· 実験的";
+"model.fire-red-asr2-ctc-int8.summary" = "標準中国語と英語。合成音声では推奨モデルと同等の精度でしたが、実際の人の自然な話し声では劣りました（約25%対17%）。句読点は出力せず、数字の整形もせず、速度は約4分の1です。すべてこのMac上で実行されます。";
+"model.paraformer-zh-int8.name" = "英単語を含む中国語、最速（Paraformer）· 実験的";
+"model.paraformer-zh-int8.summary" = "英単語を含む標準中国語向けで、DAMOのParaformer-largeが基になっています。最速のモデル（105クリップで約9秒、FireRedASR2は52秒）で、合成の中国語ではSenseVoiceより文字誤りが少ない一方、実際の人の自然な話し声では劣りました（約21%対17%）。句読点は出力しません。すべてこのMac上で実行されます。";
+"model.qwen3-asr-06b-int8.name" = "英語で最も正確、多言語（Qwen3-ASR）· 実験的";
+"model.qwen3-asr-06b-int8.summary" = "Qwen3-ASR 0.6B：27以上の言語と多くの中国語方言に対応し、言語を自動判別します。合成テスト音声では文字誤りが最少（0.8%、SenseVoiceは2.2%）で、英単語を含む中国語は毎回正解でした。実際の人の自然な中国語では2位（約21%、SenseVoiceは17%）で、速度は約4分の1です。句読点を出力します。ダウンロードは最大（約880 MB、初回インストールは1～2分）。すべてこのMac上で実行されます。";
+"model.ppocr-v5-mobile-zh-en.name" = "中国語と英語（PP-OCRv5 mobile）· 推奨";
+"model.ppocr-v5-mobile-zh-en.summary" = "下のPP-OCRv4より新しく高精度です。小さな文字や複雑な背景を含む中国語と英語の行を読み取り、英単語間のスペースもより正確に保ちます。このMac上でオフラインでも動作します。";
+"model.ppocr-v4-mobile-zh-en.name" = "中国語と英語（PP-OCRv4 mobile）";
+"model.ppocr-v4-mobile-zh-en.summary" = "小さな文字や複雑な背景を含む中国語と英語の行を読み取ります。このMac上でオフラインでも動作します。英単語間のスペースが抜けることがあるため、英語のみのテキストにはApple Visionが適しています。";

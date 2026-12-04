@@ -992,11 +992,13 @@
 "local.pending" = "Local recognition turns on by itself as soon as a model is installed.";
 "local.fallback.download" = "Get a local model";
 "language.system" = "Follow system";
-"language.zh" = "Chinese (Simplified)";
-"language.en" = "English";
+"language.self" = "English";
+"language.name.zh-Hans" = "Chinese (Simplified)";
+"language.name.zh-Hant" = "Chinese (Traditional)";
+"language.name.ja" = "Japanese";
 "general.title" = "General";
 "general.language" = "Language";
-"general.language.hint" = "Changes the app language right away. Names of apps and permission prompts from macOS follow your system language.";
+"general.language.hint" = "Follow system uses your macOS language, or English if the app doesn't have it. Changes apply right away. Names of apps and permission prompts from macOS follow your system language.";
 "general.appearance" = "Appearance";
 "appearance.system" = "Follow system";
 "appearance.light" = "Light";

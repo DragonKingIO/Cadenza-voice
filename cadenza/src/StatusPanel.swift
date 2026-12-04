@@ -354,7 +354,7 @@ struct StatusPanelView: View {
         case "screenshot.more", "pins":
             pill("", id: row.id, symbol: "chevron.down")
         case "copy":
-            Text(L10n.tr(model.copied ? "panel.copied" : "panel.copy")).font(.system(size: 11.5, weight: .medium)).padding(.horizontal, 10).padding(.vertical, 3.5).background(PanelColors.pill, in: Capsule())
+            Text(L10n.tr(model.copied ? "panel.copied" : "panel.copy")).font(.system(size: 11.5, weight: .medium)).lineLimit(1).fixedSize().padding(.horizontal, 10).padding(.vertical, 3.5).background(PanelColors.pill, in: Capsule())
         case "screenshot":
             if !row.value.isEmpty { PanelKeycap(text: row.value) }
             chevron

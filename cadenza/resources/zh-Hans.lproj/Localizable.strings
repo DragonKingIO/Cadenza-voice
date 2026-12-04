@@ -992,11 +992,13 @@
 "local.pending" = "装好模型后会自动改用本地识别。";
 "local.fallback.download" = "去下载本地模型";
 "language.system" = "跟随系统";
-"language.zh" = "简体中文";
-"language.en" = "English";
+"language.self" = "简体中文";
+"language.name.zh-Hans" = "简体中文";
+"language.name.zh-Hant" = "繁体中文";
+"language.name.ja" = "日语";
 "general.title" = "通用";
 "general.language" = "语言";
-"general.language.hint" = "切换后立即生效。macOS 自己弹出的权限提示和应用名称仍跟随系统语言。";
+"general.language.hint" = "“跟随系统”使用 macOS 的语言，没有对应翻译时用英文。切换后立即生效。macOS 自己弹出的权限提示和应用名称仍跟随系统语言。";
 "general.appearance" = "外观";
 "appearance.system" = "跟随系统";
 "appearance.light" = "浅色";

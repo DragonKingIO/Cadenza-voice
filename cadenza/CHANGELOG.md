@@ -5,6 +5,17 @@ What changed in each version, for people who use Cadenza. The format follows
 Each release is also published, with its package and checksum, on
 [GitHub Releases](https://github.com/DragonKingIO/Cadenza-voice/releases).
 
+## Unreleased
+
+### Added
+- Eight more interface languages: Traditional Chinese, Japanese, Korean, German, Spanish, French, Brazilian Portuguese and Russian. These translations were produced by machine and have not been reviewed by native speakers. The privacy notice and terms are available in English and Simplified Chinese only.
+
+### Changed
+- "Follow system" now picks the first language in your macOS language list that the app has, and English when it has none. Traditional Chinese systems get the Traditional Chinese interface.
+- The language choice in the setup guide is a menu.
+
+The interface language does not change which language is recognized.
+
 ## 1.2.2 — 2026-10-12
 
 ### Fixed

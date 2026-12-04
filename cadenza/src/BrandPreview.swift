@@ -112,8 +112,8 @@ enum BrandPreview {
             let recorder = TriggerStage2Fixtures.Recorder()
             pipeline.recorderFactory = { recorder }; pipeline.snapshotFocus = { nil }
             let identical = CommandLine.arguments.contains("--preview-original-identical")
-            let original = identical ? "00123 /tmp/invoice-0032.txt 1.50" : (L10n.language == "en" ? "um invoice 00123 costs 1.50 save it at /tmp/invoice-0032.txt" : "嗯单号00123金额1.50保存到/tmp/invoice-0032.txt")
-            let processed = identical ? original : (L10n.language == "en" ? "Invoice 00123 costs 1.50. Save it at /tmp/invoice-0032.txt." : "单号00123，金额1.50。保存到/tmp/invoice-0032.txt。")
+            let original = identical ? "00123 /tmp/invoice-0032.txt 1.50" : (L10n.language.hasPrefix("zh") ? "嗯单号00123金额1.50保存到/tmp/invoice-0032.txt" : "um invoice 00123 costs 1.50 save it at /tmp/invoice-0032.txt")
+            let processed = identical ? original : (L10n.language.hasPrefix("zh") ? "单号00123，金额1.50。保存到/tmp/invoice-0032.txt。" : "Invoice 00123 costs 1.50. Save it at /tmp/invoice-0032.txt.")
             pipeline.textRefiner = LLMRefineFixtures.FakeRefiner(result: processed, note: nil)
             pipeline.holdStarted(source: .button, localOnly: true); pipeline.holdEnded(); recorder.onFinal?(original)
             let deadline = Date().addingTimeInterval(3)
