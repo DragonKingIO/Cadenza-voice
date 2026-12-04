@@ -19,12 +19,17 @@ if CommandLine.arguments.contains("--selftest-settings-polish") {
 if CommandLine.arguments.contains("--selftest-status-menu") {
     var count=0,failed=0
     StatusMenuFixtures.run{name,ok in count+=1;if !ok{failed+=1};print("[status-menu] \(ok ? "PASS":"FAIL") \(name)")}
+    StatusPanelFixtures.run{name,ok in count+=1;if !ok{failed+=1};print("[status-menu] \(ok ? "PASS":"FAIL") panel: \(name)")}
     print("[status-menu] checks=\(count) failures=\(failed)");exit(failed == 0 ? 0:1)
 }
 if let state=CommandLine.arguments.first(where:{$0.hasPrefix("--preview-status-menu=")}) {exit(StatusMenuFixtures.preview(String(state.dropFirst("--preview-status-menu=".count))))}
 if let state=CommandLine.arguments.first(where:{$0.hasPrefix("--preview-status-menu-image=")}),
    let output=CommandLine.arguments.first(where:{$0.hasPrefix("--preview-brand-output=")}) {
     exit(StatusMenuFixtures.renderImage(String(state.dropFirst("--preview-status-menu-image=".count)),output:String(output.dropFirst("--preview-brand-output=".count))))
+}
+if let state=CommandLine.arguments.first(where:{$0.hasPrefix("--preview-status-panel-image=")}),
+   let output=CommandLine.arguments.first(where:{$0.hasPrefix("--preview-brand-output=")}) {
+    exit(StatusPanelFixtures.renderImage(String(state.dropFirst("--preview-status-panel-image=".count)),output:String(output.dropFirst("--preview-brand-output=".count))))
 }
 
 if CommandLine.arguments.contains("--check-brand-resources") {exit(L10n.verifyResources())}
@@ -187,6 +192,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     var settingsWindow: SettingsWindowController?
     private var menuTarget: FocusIdentity?
     private var menuTracking = false
+    /// The panel under the menu bar icon; its rows run the items of `menu`, which stays the classic menu.
+    private lazy var statusPanel: StatusPanelController = makeStatusPanel()
     private var sleepObserver:NSObjectProtocol?
     private var permissionObserver:NSObjectProtocol?
     private var languageObserver:NSObjectProtocol?
@@ -272,7 +279,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         item.button?.imagePosition = .imageOnly
         statusItem = item
         rebuildMenu()
-        item.menu = menu
+        item.button?.target = self
+        item.button?.action = #selector(statusItemClicked)
+        item.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
+        pipeline.yieldedFocus = { [weak self] in self?.statusPanel.yieldToDictation() }
         if !configStore.config.hasSeenOnboarding && !LaunchMode.targetAXDiagnostic {
             showOnboarding()
         } else if !TermsAcceptance.accepted && !LaunchMode.targetAXDiagnostic {
@@ -561,7 +571,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 Log.write("native-menu-evidence choice=\(choice) submenu=true items=\(submenu.items.count)")
                 _=submenu.popUp(positioning:submenu.items.first,at:NSPoint(x:rect.minX,y:rect.minY-120),in:nil)
             }
-        } else { statusItem?.button?.performClick(nil) }
+        } else { showClassicMenu() }
     }
 
     func inspectCapsule(_ state: String) {
@@ -633,11 +643,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private func rebuildMenu() {
         let snapshot=menuSnapshot()
         StatusMenuController.rebuild(menu,s:snapshot,target:self)
+        statusPanel.update(snapshot,battery:remoteBattery())
         statusItem?.button?.image=snapshot.phase.keepsAppIcon ? menuBarTemplateImage():StatusMenuController.image(snapshot)
         statusItem?.button?.toolTip=snapshot.header
         statusItem?.button?.setAccessibilityLabel(Brand.name+" · "+snapshot.header)
     }
     func menuNeedsUpdate(_ menu:NSMenu) {if menu === self.menu {rebuildMenu()}}
+    private func makeStatusPanel() -> StatusPanelController {
+        let panel = StatusPanelController(menu: menu)
+        panel.model.version = StatusPanelController.versionLabel(Bundle.main.infoDictionary ?? [:])
+        panel.refresh = { [weak self] in DispatchQueue.main.async { self?.rebuildMenu() } }
+        panel.recordingSeconds = { [weak self] in
+            guard let session = self?.pipeline.session, session.state == .voiceStarted else { return nil }
+            return Int(max(0, ProcessInfo.processInfo.systemUptime - session.startedUptime))
+        }
+        panel.onClose = { [weak self] in self?.statusItem?.button?.highlight(false) }
+        return panel
+    }
+    private func remoteBattery() -> Int? {
+        let remote = HardwareRemoteCenter.shared
+        return remote.isBLEConnected || remote.isHIDConnected ? remote.batteryLevel : nil
+    }
+    @objc private func statusItemClicked() {
+        let event = NSApp.currentEvent
+        if let event, StatusPanelController.wantsClassicMenu(type: event.type, flags: event.modifierFlags) { showClassicMenu(); return }
+        if statusPanel.isShown { statusPanel.close(); return }
+        openStatusPanel(byMouse: event?.type == .leftMouseDown || event?.type == .leftMouseUp)
+    }
+    private func showClassicMenu() {
+        statusPanel.close()
+        guard let item = statusItem else { return }
+        item.menu = menu
+        item.button?.performClick(nil)
+        item.menu = nil
+    }
+    /// Shows what is already known at once (the menu was built at the last change), then brings it up to date.
+    private func openStatusPanel(byMouse: Bool) {
+        guard let button = statusItem?.button, let host = button.window else { return }
+        let started = ProcessInfo.processInfo.systemUptime
+        let frame = host.convertToScreen(button.convert(button.bounds, to: nil))
+        let screen = (host.screen ?? NSScreen.main)?.visibleFrame ?? .zero
+        let keyboard = StatusPanelController.wantsKeyboard(sessionActive: pipeline.hasActiveSession, byKeyboard: !byMouse,
+                                                           voiceOver: NSWorkspace.shared.isVoiceOverEnabled, accessibility: TCC.axTrusted())
+        statusPanel.show(under: button, screenFrame: screen, buttonFrame: frame, keyboard: keyboard)
+        menuTarget = statusPanel.target
+        DispatchQueue.main.async { [weak self] in self?.statusItem?.button?.highlight(self?.statusPanel.isShown == true) }
+        Log.write("status-panel opened keyboard=\(keyboard) ms=\(Int((ProcessInfo.processInfo.systemUptime - started) * 1000))")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+            guard let self, self.statusPanel.isShown else { return }
+            self.rebuildMenu()
+        }
+    }
     @objc private func copyLastRecognition() {
         guard !pipeline.hasActiveSession,let text=pipeline.lastTranscript,!text.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else{return}
         NSPasteboard.general.clearContents();NSPasteboard.general.setString(text,forType:.string)
