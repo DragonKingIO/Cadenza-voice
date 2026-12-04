@@ -254,7 +254,7 @@ family is a small sample: the table shows what the checks do, not how good a mod
 
 ## What Apple Vision reads
 
-`Cadenza --selftest-ai-ocr-real` was a one-off measurement and is gone; its result is kept here. Apple Vision (the built-in way to
+A one-off measurement, whose command no longer exists; its result is kept here. Apple Vision (the built-in way to
 read a screenshot, on this Mac) read two drawn lines in each of eleven languages with clean fonts: exact for Japanese, Korean,
 Hindi, Vietnamese, French, German, Traditional Chinese, Arabic and Thai; for Russian exact except one dash read as a hyphen; and
 nothing for Greek. On small, tilted or noisy text it made mistakes a larger model did not (a Chinese line lost at 11 pt, spaces and a
