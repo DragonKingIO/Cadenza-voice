@@ -61,6 +61,15 @@ enum LocalModelRobustnessFixtures {
         let temp=LocalModelFixtures.tempDir("robustness");defer{try? FileManager.default.removeItem(at:temp)}
         let center=LocalModelCenter(root:temp);var entry=east;entry.id="robustness-model";entry.requiredFiles=["model.int8.onnx"]
         center.testInject(entry);let dir=temp.appendingPathComponent(entry.id+"-"+entry.version);try? FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true);try? Data([1]).write(to:dir.appendingPathComponent("model.int8.onnx"));center.testSetInstalled(entry.id,.init(version:entry.version,previous:nil,installedAt:Date()))
+        do {
+            let saved=dir.appendingPathComponent(".cadenza-model-entry.json");var own=entry;own.changelog="saved beside the model"
+            try? JSONEncoder().encode(own).write(to:saved)
+            func access(_ mode:Int){try? FileManager.default.setAttributes([.posixPermissions:mode],ofItemAtPath:saved.path)}
+            access(0o000);let unreadable=(try? Data(contentsOf:saved)) == nil;let meanwhile=center.installedEntry(entry.id)?.changelog
+            access(0o644);let later=center.installedEntry(entry.id)?.changelog
+            c("a saved model entry that could not be read is read again",unreadable && meanwhile == entry.changelog && later == own.changelog)
+            try? FileManager.default.removeItem(at:saved)
+        }
         let cache=LocalTranscriberCache();var loads=0;cache.loader={_,_,_ in loads+=1;return LocalModelFixtures.FakeTranscriber("hello")}
         _=try? cache.transcriber(for:entry.id,center:center)
         var options=LocalRecognitionOptions();options.useITN=false;_=try? cache.transcriber(for:entry.id,center:center,options:options)

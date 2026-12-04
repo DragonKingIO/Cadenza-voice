@@ -70,6 +70,8 @@ final class VoicePipeline {
     var insertIntoWindow: (String,FocusIdentity) -> Bool = {TextInserter.sendUnicode($0,target:$1,windowBound:true)}
     var now: () -> Date = Date.init
     var snapshotFocus: () -> FocusIdentity? = FocusProbe.snapshot
+    /// The status panel, while it holds the keyboard, steps aside for a new dictation and hands over the focus it saw.
+    var yieldedFocus: (() -> FocusIdentity?)?
     /// True when the system says Accessibility is off or the grant no longer answers. Test and preview runs ask no questions
     /// (see `TCC`), so they are never "lost".
     /// Polishes text with a language model when the person turned that on. Replaced in tests.
@@ -217,7 +219,8 @@ final class VoicePipeline {
             Log.write("HOLD-refused local-only-mode engine-blocked=true")
             notifyUI();return
         }
-        var startFocus = target ?? snapshotFocus()
+        let yielded = yieldedFocus?()
+        var startFocus = target ?? yielded ?? snapshotFocus()
         var pendingAccessibility:RecordingAccessibilityLease?
         defer {_ = pendingAccessibility?.restore()}
         if source != .button, !localOnly,startFocus?.identityAvailable != true,

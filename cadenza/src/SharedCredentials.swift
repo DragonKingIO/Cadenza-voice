@@ -44,7 +44,9 @@ enum SharedCredentials {
         if let own = read(keyName), !own.isEmpty { return own }
         return forAIModel(preset: preset, read: read)
     }
-    static func has(_ key: String, read: (String) -> String? = { KeychainStore.get($0) }) -> Bool { get(key, read: read) != nil }
+    static func has(_ key: String, read: (String) -> String?) -> Bool { get(key, read: read) != nil }
+    /// The same question for pages that list many services: answered from a short memory of which keys exist.
+    static func has(_ key: String) -> Bool { has(key, read: { KeychainStore.present($0) ? "saved" : nil }) }
 
     /// True when `key` has no secret of its own and is served by another feature's.
     static func isShared(_ key: String, read: (String) -> String? = { KeychainStore.get($0) }) -> Bool {

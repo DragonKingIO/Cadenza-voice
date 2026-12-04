@@ -131,56 +131,101 @@ final class SettingsModel {
         self.store = store; self.pipeline = pipeline
         sync(); scope = engine == .apple ? .system : (engine == .local ? .local : .cloud)
         languageObserver = NotificationCenter.default.addObserver(forName: .appLanguageChanged, object: nil, queue: .main) { [weak self] _ in self?.languageRevision += 1 }
+        // A permission switched in System Settings shows at once instead of after the probes expire.
+        permissionObservers = [Notification.Name.permissionsChanged, NSApplication.didBecomeActiveNotification].map { name in
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.sync() }
+        }
+    }
+    @ObservationIgnored private var permissionObservers: [NSObjectProtocol] = []
+    deinit { (permissionObservers + [languageObserver].compactMap { $0 }).forEach { NotificationCenter.default.removeObserver($0) } }
+
+    /// Answers that cost a system call, a disk read or a Keychain read each. The page's half-second refresh reuses them for a
+    /// few seconds; `sync()` (an explicit action, a saved setting, a permission notification, the app becoming active) asks again.
+    struct Probes: Equatable {
+        var microphone = false, accessibility = false, speech = false, screen = false, credentials = false, available = false
+        var monitor = MonitorPermission.denied
+    }
+    static let probeLifetime: TimeInterval = 5
+    @ObservationIgnored private var probed: (key: String, at: TimeInterval, value: Probes)?
+    /// How often the probes were really asked (tests and timing).
+    @ObservationIgnored private(set) var probeCount = 0
+
+    private func probes(_ cfg: BridgeConfig, engine: ASREngine, reuse: Bool) -> Probes {
+        let key = [engine.rawValue, cfg.recognitionLocale, cfg.allowCloudRecognition ? "1" : "0"].joined(separator: "|")
+        let now = ProcessInfo.processInfo.systemUptime
+        if reuse, let probed, probed.key == key, now - probed.at < Self.probeLifetime { return probed.value }
+        var p = Probes()
+        p.microphone = HoldNativeEngine.micAuthorized()
+        p.accessibility = FocusProbe.accessibilityTrusted
+        p.speech = HoldNativeEngine.speechAuthorized()
+        p.monitor = PermissionProbe.monitor()
+        p.screen = ScreenCapturePermission.granted
+        p.credentials = engine.configured
+        if engine == .apple {
+            let recognizer = SFSpeechRecognizer(locale: Locale(identifier: cfg.recognitionLocale))
+            p.available = recognizer?.isAvailable == true && (cfg.allowCloudRecognition || recognizer?.supportsOnDeviceRecognition == true)
+        } else { p.available = engine != .local || LocalTranscriberLoader.supported }
+        probed = (key, now, p); probeCount += 1
+        return p
+    }
+
+    /// Assigns only what changed, so a refresh that finds nothing new redraws nothing.
+    private func put<T: Equatable>(_ path: ReferenceWritableKeyPath<SettingsModel, T>, _ value: T) {
+        if self[keyPath: path] != value { self[keyPath: path] = value }
     }
 
     /// 从真实配置/管线同步
-    func sync() {
+    func sync() { refresh(reusingProbes: false) }
+
+    /// The visible page's half-second refresh: configuration and dictation state every time, probes every few seconds.
+    func poll() { refresh(reusingProbes: true) }
+
+    private func refresh(reusingProbes: Bool) {
         guard let store else { return }
         let cfg = store.config
-        appearanceMode=cfg.appearanceMode
-        showDockIcon=cfg.showDockIcon
-        polish=cfg.polish
-        refine=cfg.refine
-        vocabulary=cfg.vocabulary
-        translate=cfg.translate
-        llmProfiles=cfg.llmProfiles
-        engine = ASREngine(rawValue: cfg.engine) ?? .apple
-        localOnlyOn = LocalOnlyMode.enabled
-        if engine != .apple && engine != .local { DataDirectory.defaults.set(engine.rawValue, forKey: Self.lastCloudKey) }
-        allowCloud = cfg.allowCloudRecognition
-        localSettings = cfg.localModel
-        consent = cfg.options(engine).consent
-        credentialsConfigured = engine.configured
-        languageIndex = cfg.iflytekLanguage == "en_us" ? 1 : (cfg.iflytekLanguage == "auto" ? 2 : 0)
-        inputModeIndex = cfg.primaryIsToggle ? 1 : 0
-        holdShortcutOn = cfg.holdShortcutEnabled
-        translateBinding = cfg.translate.trigger.map { HotkeySpecDisplay.string($0) } ?? ""
-        toggleShortcutOn = cfg.toggleActive
-        shortcutsMaster = cfg.enabled
-        holdBinding = HotkeySpecDisplay.string(cfg.trigger)
-        toggleBinding = cfg.toggleTrigger.map { HotkeySpecDisplay.string($0) } ?? L10n.tr("ui.2f5f1d6fbfb0")
+        put(\.appearanceMode, cfg.appearanceMode)
+        put(\.showDockIcon, cfg.showDockIcon)
+        put(\.polish, cfg.polish)
+        put(\.refine, cfg.refine)
+        put(\.vocabulary, cfg.vocabulary)
+        put(\.translate, cfg.translate)
+        put(\.llmProfiles, cfg.llmProfiles)
+        put(\.engine, ASREngine(rawValue: cfg.engine) ?? .apple)
+        put(\.localOnlyOn, LocalOnlyMode.enabled)
+        if engine != .apple && engine != .local, DataDirectory.defaults.string(forKey: Self.lastCloudKey) != engine.rawValue { DataDirectory.defaults.set(engine.rawValue, forKey: Self.lastCloudKey) }
+        put(\.allowCloud, cfg.allowCloudRecognition)
+        put(\.localSettings, cfg.localModel)
+        put(\.consent, cfg.options(engine).consent)
+        let probe = probes(cfg, engine: engine, reuse: reusingProbes)
+        put(\.credentialsConfigured, probe.credentials)
+        put(\.languageIndex, cfg.iflytekLanguage == "en_us" ? 1 : (cfg.iflytekLanguage == "auto" ? 2 : 0))
+        put(\.inputModeIndex, cfg.primaryIsToggle ? 1 : 0)
+        put(\.holdShortcutOn, cfg.holdShortcutEnabled)
+        put(\.translateBinding, cfg.translate.trigger.map { HotkeySpecDisplay.string($0) } ?? "")
+        put(\.toggleShortcutOn, cfg.toggleActive)
+        put(\.shortcutsMaster, cfg.enabled)
+        put(\.holdBinding, HotkeySpecDisplay.string(cfg.trigger))
+        put(\.toggleBinding, cfg.toggleTrigger.map { HotkeySpecDisplay.string($0) } ?? L10n.tr("ui.2f5f1d6fbfb0"))
         let t = pipeline?.lastTranscript ?? ""
-        resultText = t
-        originalResultSelected = pipeline?.showingOriginalTranscript == true
-        hasResult = !t.isEmpty
-        lastMessage = pipeline?.lastResult ?? ""
-        lastIsError = pipeline?.lastIsError ?? false
-        listening = pipeline?.session?.state == .voiceStarted
-        recognizing = pipeline?.session?.state == .awaitingConfirm
-        micAuthorized = HoldNativeEngine.micAuthorized()
-        axAuthorized = FocusProbe.accessibilityTrusted
-        speechAuthorized = HoldNativeEngine.speechAuthorized()
-        let monitor = PermissionProbe.monitor()
-        monitorAuthorized = monitor == .granted
-        monitorStale = monitor == .stale
-        screenAuthorized = ScreenCapturePermission.granted
-        screenshotBinding = cfg.screenshot.trigger.map { HotkeySpecDisplay.string($0) } ?? ""
-        screenshotSettings = cfg.screenshot
-        ocrBinding = cfg.screenshot.ocrTrigger.map { HotkeySpecDisplay.string($0) } ?? ""
-        let recognizer = SFSpeechRecognizer(locale:Locale(identifier:cfg.recognitionLocale))
-        engineAvailable = (engine != .apple || (recognizer?.isAvailable == true && (cfg.allowCloudRecognition || recognizer?.supportsOnDeviceRecognition == true))) && (engine != .local || LocalTranscriberLoader.supported)
-        shortcutEnabled = cfg.enabled && cfg.anyShortcutOn
-        toggleAvailable = cfg.toggleTrigger != nil
+        put(\.resultText, t)
+        put(\.originalResultSelected, pipeline?.showingOriginalTranscript == true)
+        put(\.hasResult, !t.isEmpty)
+        put(\.lastMessage, pipeline?.lastResult ?? "")
+        put(\.lastIsError, pipeline?.lastIsError ?? false)
+        put(\.listening, pipeline?.session?.state == .voiceStarted)
+        put(\.recognizing, pipeline?.session?.state == .awaitingConfirm)
+        put(\.micAuthorized, probe.microphone)
+        put(\.axAuthorized, probe.accessibility)
+        put(\.speechAuthorized, probe.speech)
+        put(\.monitorAuthorized, probe.monitor == .granted)
+        put(\.monitorStale, probe.monitor == .stale)
+        put(\.screenAuthorized, probe.screen)
+        put(\.screenshotBinding, cfg.screenshot.trigger.map { HotkeySpecDisplay.string($0) } ?? "")
+        put(\.screenshotSettings, cfg.screenshot)
+        put(\.ocrBinding, cfg.screenshot.ocrTrigger.map { HotkeySpecDisplay.string($0) } ?? "")
+        put(\.engineAvailable, probe.available)
+        put(\.shortcutEnabled, cfg.enabled && cfg.anyShortcutOn)
+        put(\.toggleAvailable, cfg.toggleTrigger != nil)
     }
 
     func tick() {
@@ -542,7 +587,7 @@ struct VoiceInputPage: View {
             TextRefineSection(model:model)
         }
         .onExitCommand {if model.listening{model.cancelTry()}}
-        .onReceive(timer){_ in model.tick();model.sync()}
+        .onReceive(timer){_ in model.tick();model.poll()}
     }
 }
 

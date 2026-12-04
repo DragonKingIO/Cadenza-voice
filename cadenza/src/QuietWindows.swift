@@ -8,7 +8,7 @@ enum QuietWindows {
     private static var installed = false
 
     static var wanted: Bool {
-        CommandLine.arguments.contains { $0.hasPrefix("--selftest") || $0.hasPrefix("--preview-brand-page") || $0 == "--check-brand-resources" || $0 == "--local-accuracy-probe" || $0 == "--accuracy-benchmark" }
+        CommandLine.arguments.contains { $0.hasPrefix("--selftest") || $0.hasPrefix("--preview-brand-page") || $0.hasPrefix("--preview-status-panel") || $0 == "--check-brand-resources" || $0 == "--local-accuracy-probe" || $0 == "--accuracy-benchmark" }
     }
 
     static func installIfNeeded() {
