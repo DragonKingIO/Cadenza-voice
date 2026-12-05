@@ -15,86 +15,33 @@ there is no Xcode project. Local speech models run through [sherpa-onnx](https:/
 ./cadenza/build.sh --stage-only             # builds cadenza/build/stage.noindex/Cadenza.app.zip
 ```
 
-`--stage-only` does not install anything and works without the maintainer's signing certificate: the package is signed ad
-hoc. Plain `./cadenza/build.sh` installs over `/Applications/随言.app` and is for maintainers; it refuses to run without the
-real signing identity so that a stray build can never replace the signature the installed app's privacy permissions are
-tied to. `CADENZA_SIGN_IDENTITY=<id>` selects another certificate; `-` means ad hoc.
+`--stage-only` installs nothing and works without the maintainer's certificate (the package is signed ad hoc).
+`--install` is for maintainers: it replaces the installed app. `CADENZA_SIGN_IDENTITY=<id>` selects another certificate;
+`-` means ad hoc.
 
-The staged app is a zip on purpose, so that no launchable copy sits in your checkout. To run it, unzip into a temporary
-directory, use it, then delete it:
+### Run a staged build
 
 ```sh
-T=$(mktemp -d) && unzip -q cadenza/build/stage.noindex/Cadenza.app.zip -d "$T"
-"$T"/*.app/Contents/MacOS/Cadenza --selftest
+./cadenza/tools/with-staged-app.sh --inspect-page=1     # a settings page, with a temporary data folder
 ```
 
-### Run a staged build next to the installed app
-
-A staged build and the installed app use the same data folder, `~/Library/Application Support/Cadenza`. To run a staged
-build while the installed app runs, give the staged build its own folder with `--data-dir`. Also start it with
-`--inspect-page=N`: this mode opens page `N` of the settings window, never asks macOS for permissions and keeps
-credentials in memory (see [Test](#test)).
-
-```sh
-"$T"/*.app/Contents/MacOS/Cadenza --data-dir="$HOME/Library/Application Support/Cadenza-dev" --inspect-page=1
-```
-
-- `--data-dir=<path>` moves the files of this process into `<path>`: the settings (`config.json`), the models, the logs
-  and the other data files. A new folder has no models, so download them again in that copy.
-  It also moves the few settings that the app keeps as macOS preferences, such as the language and the recording
-  indicator. They go into `preferences.plist` in that folder, not into `~/Library/Preferences`.
-- The path must be absolute. Write `$HOME` instead of `~`: the app refuses a relative path and a path that starts with
-  `~`.
-- When the folder does not exist, the app creates it with mode 0700. When the app refuses the path, it writes the reason
-  to stderr and stops with exit code 64. When it cannot create the folder or write to it, it does the same with exit
-  code 73. It never uses the standard folder instead.
-- The settings window shows the last part of the path under the page title, for example `Cadenza-dev`, so that you can
-  tell the two copies apart. Without `--data-dir`, nothing shows there. The window does not show the full path, so that
-  a screenshot does not show your user name.
-- The app does not move the data of the old product name (`Yansui`) into this folder. Only the standard folder gets it
-  (see `LegacyMigration.swift`).
-- A process with `--data-dir` keeps credentials (cloud keys) in memory, also without `--inspect-page`. It never reads or
-  changes the credentials of the installed app in the Keychain. Credentials that you enter in it are lost when it quits.
-- Each copy uses the settings of its own folder, and the folder keeps them from one run to the next. When the folder has
-  no `config.json` yet, the app writes one with all global shortcuts off. The local API is off until you turn it on in
-  that copy. If you turn on the same shortcut in both copies, both copies react to it. Only one copy can listen on a
-  given local API port.
-- To start again with an empty folder, quit that copy and delete the folder. This also removes its preferences.
-- `--data-dir` does not keep the permissions apart. macOS keeps one permission record for each Bundle ID. When a copy
-  with another signature, such as a staged build, asks for a permission, the installed app can lose its grants. Thus
-  always start a staged build with `--inspect-page=N`.
-
-### Names you will see in the code
-
-The product is **Cadenza**; the Simplified and Traditional Chinese interfaces call it **随言** and **隨言**. User-visible names always come from `Brand.name`.
-The executable, Bundle ID (`local.cadenza.app`), Keychain service and support folder (`~/Library/Application Support/Cadenza`)
-all use the current name. Installs from before the rename keep working: `LegacyMigration.swift` moves the old folder,
-preferences and saved credentials once (macOS may ask once to allow access to the old Keychain items; choose Always Allow).
-The permissions the app needs (microphone, accessibility, input monitoring, screen recording) are granted again once, because
-macOS ties them to the Bundle ID. The code that recognises Keychain labels written under retired product names (`Capsule.swift`)
-also stays.
+Launch a staged copy only through this helper: it refuses a package built from other sources, accepts only modes that never ask macOS for permissions, and a copy
+signed differently from the installed app that asks makes macOS drop the installed app's grants. To keep the data of such a copy from one run to the
+next, add `--data-dir="$HOME/Library/Application Support/Cadenza-dev"` (an absolute path). That moves the settings, models,
+logs and preferences there and keeps credentials in memory. It does not separate permissions: macOS keeps one record for
+each Bundle ID. Turn the same global shortcut or the same local API port on in only one of the two copies.
 
 ## Test
 
-Run every suite before a pull request. Each prints `failures=0` when it passes:
+Before a pull request:
 
 ```sh
-BIN="$T"/*.app/Contents/MacOS/Cadenza
-"$BIN" --selftest                      # main suite
-"$BIN" --selftest-settings-ui
-"$BIN" --selftest-settings-polish
-"$BIN" --selftest-status-menu
-"$BIN" --selftest-asr-settings
-"$BIN" --selftest-asr-entry
-"$BIN" --selftest-local-model
-"$BIN" --selftest-trigger-stage2
-"$BIN" --check-brand-resources         # every language is complete and consistent
+python3 cadenza/tools/check-rules.py           # project rules; --list says what each protects
+./cadenza/tools/with-staged-app.sh --suites    # every self-test suite, against the staged package
 ./cadenza/trigger-state-machine/run-tests.sh
 ```
 
-- Self-tests, previews, benchmarks and `--check-*` runs never ask macOS about permissions (`src/TCC.swift`): a build signed differently from the installed app (ad hoc) that does so makes macOS reset the installed app's Accessibility, Input Monitoring and Screen Recording grants. Ask for permissions only through `TCC`; `tools/check-tcc-calls.sh` enforces it. Do not launch a staged build without one of those flags.
 - `--selftest-models-ui` opens the real settings window on a scratch configuration and an in-memory Keychain, and drives the "My AI models" controls (add, type a name, switch consent, save and delete a key, delete with confirmation) through the accessibility tree, as VoiceOver would. It needs a logged-in graphical session, so it is not in CI; run it by hand after changing that page. `--selftest-sidebar-click` does the same for the sidebar.
-- Self-tests never open windows and use isolated configuration. They do write lines into the local log file.
 - `--selftest-local-model-real` runs a real installed model on speech synthesized by macOS `say`. It skips itself when no
   model is installed. Download models inside the app (Settings → Speech → Local models).
 - Tests with a fake recorder or fake socket prove the protocol, not a real microphone or provider. Say which you ran.
@@ -107,10 +54,10 @@ listed), opens the System Settings page and shows a floating panel whose app ico
 Test and preview runs ask the system nothing and cannot be dragged; to draw the states:
 
 ```sh
-"$BIN" --preview-brand-page=permission-guide-accessibility --preview-brand-output=/tmp/guide.png
-"$BIN" --preview-brand-page=permission-guide-inputMonitoring --preview-permission-state=stale --preview-brand-output=/tmp/stale.png
-"$BIN" --preview-brand-page=onboarding-2 --preview-launch-location=downloads --preview-brand-output=/tmp/wizard.png
-"$BIN" --preview-brand-page=launch-location-diskImage --preview-brand-output=/tmp/move.png
+./cadenza/tools/with-staged-app.sh --preview-brand-page=permission-guide-accessibility --preview-brand-output=/tmp/guide.png
+./cadenza/tools/with-staged-app.sh --preview-brand-page=permission-guide-inputMonitoring --preview-permission-state=stale --preview-brand-output=/tmp/stale.png
+./cadenza/tools/with-staged-app.sh --preview-brand-page=onboarding-2 --preview-launch-location=downloads --preview-brand-output=/tmp/wizard.png
+./cadenza/tools/with-staged-app.sh --preview-brand-page=launch-location-diskImage --preview-brand-output=/tmp/move.png
 ```
 
 Whether System Settings accepts the drag can only be checked by hand, with a copy that has its own Bundle ID. Never do it
@@ -126,28 +73,12 @@ new model: keep a change only if it measurably helps.
 ## Preview the interface
 
 ```sh
-"$BIN" --preview-brand-page=engines --preview-engine-tab=tuning \
+./cadenza/tools/with-staged-app.sh --preview-brand-page=engines --preview-engine-tab=tuning \
        --preview-brand-output=/tmp/engines.png --preview-brand-height=1100 --ui-language=zh-Hans
 ```
 
-Pages: `onboarding-1…`, `engines`, `engines-local`, `general`, `developer`, `capsule-record`, `capsule-error` and more
-(`BrandPreview.swift`). Previews render off-screen with temporary configuration: no shortcut listeners, no recording, no
-network.
-
-## Layout
-
-| Path | Contents |
-|---|---|
-| `src/` | All app source, plus `*Fixtures.swift` self-test suites |
-| `src/ASRCore.swift`, `ASRWire.swift`, `CloudASRRecorder.swift`, `*Provider.swift` | Cloud providers and their wire formats |
-| `src/LocalASR.swift`, `LocalModelCatalog.swift`, `LocalModelCenter.swift` | Local models: loading, catalog, download |
-| `src/VoicePipeline*.swift`, `HotkeyCenter.swift`, `Shortcut.swift` | Hold-to-talk pipeline and shortcut handling |
-| `src/MainSettingsView.swift`, `*View.swift` | SwiftUI settings and onboarding |
-| `src/LocalAPI*.swift` | Loopback developer API ([LOCAL-API.md](LOCAL-API.md)) |
-| `resources/` | Localized strings, brand assets (`resources/brand`), illustrations |
-| `trigger-state-machine/` | The trigger state machine, a separate Swift package with its own tests |
-| `docs/` | Technical documentation |
-| `tools/` | Helper scripts, including `check-no-secrets.sh` |
+Pages are listed in `src/BrandPreview.swift`. Previews render off-screen with temporary configuration: no shortcut
+listeners, no recording, no network.
 
 ## Interface languages
 
@@ -184,7 +115,7 @@ coordinate.
 
 ## Adding a local model
 
-Edit `LocalModelCatalog.builtin` and keep `docs/models-manifest.example.json` identical (a test compares them). A model
+Edit `LocalModelCatalog.builtin` (and `docs/models-manifest.example.json`, which a test compares with it). A model
 needs a compatible license, download size, SHA-256 of every file, the files the loader requires and the languages it
 covers. Run `--accuracy-benchmark` against the recommended model and put the numbers in your pull request; also report
 speed, memory and whether it writes punctuation. The app never downloads a model without the user's action.

@@ -84,33 +84,12 @@ The layout, icons and wording are original to this project and deliberately diff
 
 When adding features keep it that way: design from our own concept, never from another app's artwork.
 
-## Code map
-
-| File | Role |
-|---|---|
-| `ScreenshotModel.swift` | Settings, selection geometry (pure) |
-| `ScreenshotAnnotations.swift` | Tools, mark objects, colours, undo history |
-| `ScreenshotRenderer.swift` | One drawing path for on-screen preview and export; mosaic / blur effects; PNG |
-| `ScreenshotCapture.swift` | Permission, ScreenCaptureKit capture, window list, global hotkeys |
-| `ScreenshotCanvas.swift` | Per-screen overlay: selection, drawing, text editing, recognition overlay |
-| `ScreenshotLoupe.swift` | Pixel loupe and colour copy |
-| `ScreenshotToolbar.swift` | Tool strip, options capsule, action capsule, icon loader |
-| `ScreenshotController.swift` | Session: capture → overlay → actions |
-| `ScreenshotOutputs.swift` | Copy, save, recognized-text window |
-| `ScreenshotPins.swift` | Pin windows |
-| `ScreenshotOCR.swift` | OCR engines, router, QR detection, reading order |
-| `OCRSettingsView.swift` | Settings → Text Recognition page and provider sheet |
-| `ScreenshotSettingsView.swift` | Shortcut rows and recorder |
-| `ScreenshotFixtures.swift` | Self-tests and offscreen preview |
-
 ## Tests
 
-```bash
-Cadenza --selftest-screenshot                         # 250 checks: geometry, pixels, annotations, history, OCR parsing and signing, routing, pins, icons, hotkeys, menu
-Cadenza --preview-screenshot-output=out.png [--preview-screenshot-tool=rectangle] [--preview-screenshot-dark] [--preview-screenshot-recognition]
-Cadenza --preview-screenshot-icons=icons.png [--preview-screenshot-dark]
-```
-The previews draw a synthetic desktop offscreen; they open no window and capture nothing. Cloud engines are tested against recorded request / response shapes, not live accounts (the Tencent signature is checked against an independent implementation).
+`--selftest-screenshot` is one of the suites CI runs. The preview flags (`--preview-screenshot-output=out.png`,
+`--preview-screenshot-icons=icons.png`) draw a synthetic desktop offscreen; they open no window and capture nothing. Cloud
+engines are tested against recorded request and response shapes, not live accounts (the Tencent signature is checked against
+an independent implementation).
 
 ## Not yet verified
 

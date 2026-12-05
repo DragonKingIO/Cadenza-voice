@@ -37,9 +37,7 @@ folder, and anyone can add to them with a pull request. Each pack is one JSON fi
 - `license` must be `CC0-1.0`, `CC-BY-4.0` or `MIT`. By contributing you confirm you may license the list that way.
 - `default` says whether the pack is on until the person switches it off. Use `true` only for packs nearly everyone wants.
 
-The app checks every pack when it starts and ignores one that is not valid; `--selftest` fails on an invalid pack. Rules:
-`id` is lowercase letters, digits and hyphens; each term is 1–60 characters with no line break or backtick; no duplicate terms
-in a pack; no alias equal to its term; at most 5000 entries.
+The app ignores a pack that is not valid, and the self-tests in CI reject it (the limits are in `src/Vocabulary.swift`).
 
 People can also add their own terms in Settings → Vocabulary; those stay on their Mac.
 

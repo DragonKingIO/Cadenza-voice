@@ -4,22 +4,16 @@ Maintainers publish releases on GitHub. A release is a signed-ad-hoc, not notari
 
 ## Before you start
 
-1. CI is green on `main` and all self-test suites pass ([DEVELOPING.md](DEVELOPING.md)).
-2. `CHANGELOG.md` describes the changes in the new version.
-3. The version in `build.sh` (`CFBundleShortVersionString`) is the one you are releasing. The in-app update check compares
-   it with the release tag, and local models declare the lowest app version they need (`minAppVersion`), so change versions
-   deliberately.
+CI is green on `main`. The version in `build.sh` is the one you are releasing: the in-app update check compares it with the
+release tag, and local models declare the lowest app version they need (`minAppVersion`), so change versions deliberately.
 
 ## Steps
 
 1. Tag the commit: `git tag -a vX.Y.Z -m "Cadenza X.Y.Z"` and push the tag.
-2. From a clean checkout of that tag run `cadenza/tools/make-release.sh`. It builds the package and writes
-   `cadenza/build/release/Cadenza-X.Y.Z-macos-universal.dmg` (the disk image people open), the same app as
-   `Cadenza-X.Y.Z-macos-universal.zip`, and `SHA256SUMS.txt` covering both. The script warns when the tree is not clean.
+2. From a clean checkout of that tag run `cadenza/tools/make-release.sh`; it prints the files to attach.
 3. Smoke test the .dmg on a Mac that did not build it: open it, drag the app to Applications, open it (see "First launch"
-   below), grant the permissions,
-   record a sentence with a downloaded local model, and check that the text arrives.
-4. Create the GitHub Release for the tag, attach both files, and paste notes from the template below.
+   below), grant the permissions, record a sentence with a downloaded local model, and check that the text arrives.
+4. Create the GitHub Release for the tag, attach the files, and paste notes from the template below.
 5. **Do not mark it as a pre-release or draft** if you want the in-app update check to offer it: the check reads GitHub's
    "latest release" and ignores drafts and pre-releases.
 6. Link the release from the website: its download page reads the latest release when it is built (daily, or push a commit).

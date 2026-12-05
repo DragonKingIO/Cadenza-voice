@@ -13,8 +13,17 @@ fi
 ./tools/check-tcc-calls.sh || exit 7
 
 INSTALL_APP="/Applications/随言.app"
-STAGE_ONLY=false
-if [ "${1:-}" = "--stage-only" ]; then STAGE_ONLY=true; fi
+# Replacing the installed app has to be asked for by name: a forgotten or mistyped flag must never install.
+case "$#:${1:-}" in
+    1:--stage-only) STAGE_ONLY=true ;;
+    1:--install) STAGE_ONLY=false ;;
+    *)
+        echo "usage: $0 --stage-only   build a package in build/stage.noindex; installs nothing" >&2
+        echo "       $0 --install      build, self-test and replace $INSTALL_APP (maintainers)" >&2
+        exit 64 ;;
+esac
+# Before spending minutes on a build: refuse to replace an installed app that has features this source tree does not.
+if [ "$STAGE_ONLY" = false ]; then ./tools/check-install-target.sh "$INSTALL_APP" resources || exit 8; fi
 STAGE_DIR=$(mktemp -d /tmp/cadenza-build.XXXXXX)
 # Builds run from a temporary bundle; unregister it so macOS does not keep ghost app entries (Spotlight, Open With).
 cleanup_stage() {
@@ -108,6 +117,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </dict>
 </plist>
 PLIST
+/usr/libexec/PlistBuddy -c "Add :CadenzaSourceStamp string $(./tools/source-stamp.sh)" "$APP/Contents/Info.plist"
 mkdir -p "$APP/Contents/Resources"
 cp LICENSE "$APP/Contents/Resources/LICENSE"
 # Third-party notices and the license texts of the code linked in from third_party (see licenses/README.md);

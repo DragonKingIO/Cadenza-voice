@@ -45,15 +45,16 @@ Cadenza's promise is that nothing leaves the Mac unless the user turns it on. Ev
 
 ## Project rules
 
+`python3 cadenza/tools/check-rules.py` and CI enforce the mechanical ones. These need a person:
+
 - Discuss large changes in an issue before implementation.
 - User-facing text belongs in `Localizable.strings`: write English and Simplified Chinese, then run
-  `cadenza/tools/sync-strings.py` so that every language has the key. Product names come from `Brand.name`. Follow [BRAND.md](BRAND.md). Never show both product names in one UI.
-- Trigger behavior has one state owner, `TriggerStateMachine`, and deterministic tests using an injected monotonic clock.
-  Run `./cadenza/trigger-state-machine/run-tests.sh`.
-- Do not change the Bundle ID, signing identity, Keychain identifiers or compatibility storage paths during a branding change.
+  `cadenza/tools/sync-strings.py` so that every language has the key. Follow [BRAND.md](BRAND.md).
+- Trigger behavior has one state owner, `TriggerStateMachine`.
+- Enabling the mixed trigger path needs a maintainer's acceptance on a real device first.
+- Keychain account names and the names of saved files and settings keys are compatibility identifiers: do not rename them.
 - Separate implementation, unit tests, integration tests, and real microphone or provider acceptance. Report which of
   these were done.
-- Keep `triggerCoordinatorEnabled=false` unless a maintainer has accepted the real-device acceptance for that stage.
 - Preserve the existing license and copyright notice unless the rights holder explicitly authorizes a correction.
 - Third-party code, models and artwork need a compatible license and an entry in `THIRD_PARTY_NOTICES.md`.
 
