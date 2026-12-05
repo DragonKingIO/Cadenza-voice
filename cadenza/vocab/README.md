@@ -3,6 +3,8 @@
 Lists of terms that speech recognition often gets wrong: product names, code names, jargon. Cadenza ships the packs in this
 folder, and anyone can add to them with a pull request. Each pack is one JSON file.
 
+`name` and `description` need `en`; other interface languages are optional and fall back to English.
+
 ```json
 {
   "schema": 1,

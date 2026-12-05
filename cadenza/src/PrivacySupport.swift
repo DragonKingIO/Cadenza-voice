@@ -73,6 +73,11 @@ enum LegalDocument: String, CaseIterable {
     /// Bumped whenever either document changes in a way users should re-read.
     static let version = "2026-10-03"
 
+    /// The interface languages the documents are written in. Every other interface opens the English text and says so.
+    static let writtenLanguages = ["en", "zh-Hans"]
+    /// A second text offered next to the English one where it is likely easier to read: Simplified for Traditional Chinese.
+    static func secondLanguage(for interface: String) -> String? { interface == "zh-Hant" ? "zh-Hans" : nil }
+
     func fileName(language: String) -> String { rawValue + (language == "zh-Hans" ? ".zh-CN" : "") + ".md" }
     func text(language: String = L10n.language, directory: URL? = Bundle.main.resourceURL?.appendingPathComponent("legal", isDirectory: true)) -> String? {
         guard let directory = directory else { return nil }

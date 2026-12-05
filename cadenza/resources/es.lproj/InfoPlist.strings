@@ -1,0 +1,5 @@
+"CFBundleName" = "Cadenza";
+"CFBundleDisplayName" = "Cadenza";
+"NSBluetoothAlwaysUsageDescription" = "Cadenza usa Bluetooth para conectar tu mando de voz y que puedas dictar con su botón de micrófono.";
+"NSMicrophoneUsageDescription" = "Cadenza usa el micrófono para convertir tu voz en texto.";
+"NSSpeechRecognitionUsageDescription" = "Cadenza usa el reconocimiento de voz para convertir lo que dices en texto.";

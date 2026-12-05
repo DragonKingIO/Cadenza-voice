@@ -48,7 +48,7 @@ final class ProviderSettingsDraft {
         let maps=mappings.filter{!$0.source.isEmpty || !$0.replacement.isEmpty}.map{LocalASRMapping(source:$0.source,replacement:$0.replacement)}
         guard LocalASRCorrection.valid(maps) else{fail("ui.da8307fb02c3");return false}
         let original=store.config
-        guard store.mutate({$0.setOptions(engine,options);$0.localASRMappings=maps;if engine == .iflytek{$0.iflytekLanguage=recognitionLanguage;if recognitionLanguage != "auto"{$0.recognitionLocale=recognitionLanguage == "en_us" ? "en-US":"zh-CN"}}}),store.save() else{_=store.mutate{$0=original};fail("ui.bcd8e5694934");return false}
+        guard store.mutate({$0.setOptions(engine,options);$0.localASRMappings=maps;if engine == .iflytek{let changedLanguage=recognitionLanguage != $0.iflytekLanguage;$0.iflytekLanguage=recognitionLanguage;if changedLanguage && recognitionLanguage != "auto"{$0.recognitionLocale=recognitionLanguage == "en_us" ? "en-US":"zh-CN"}}}),store.save() else{_=store.mutate{$0=original};fail("ui.bcd8e5694934");return false}
         var failures=false
         for (key,_) in engine.credentialFields {
             guard let value=credentials[key],!value.isEmpty else{continue}

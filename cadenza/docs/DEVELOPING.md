@@ -46,6 +46,23 @@ python3 cadenza/tools/check-rules.py           # project rules; --list says what
   model is installed. Download models inside the app (Settings → Speech → Local models).
 - Tests with a fake recorder or fake socket prove the protocol, not a real microphone or provider. Say which you ran.
 
+### Permission helper and launch location
+
+`PermissionGuide.swift` handles Accessibility, Input Monitoring and Screen Recording: it asks macOS (so that the app is
+listed), opens the System Settings page and shows a floating panel whose app icon can be dragged into the list.
+`LaunchLocation.swift` asks to move a copy that runs from a disk image, the Downloads folder or a translocated path.
+Test and preview runs ask the system nothing and cannot be dragged; to draw the states:
+
+```sh
+./cadenza/tools/with-staged-app.sh --preview-brand-page=permission-guide-accessibility --preview-brand-output=/tmp/guide.png
+./cadenza/tools/with-staged-app.sh --preview-brand-page=permission-guide-inputMonitoring --preview-permission-state=stale --preview-brand-output=/tmp/stale.png
+./cadenza/tools/with-staged-app.sh --preview-brand-page=onboarding-2 --preview-launch-location=downloads --preview-brand-output=/tmp/wizard.png
+./cadenza/tools/with-staged-app.sh --preview-brand-page=launch-location-diskImage --preview-brand-output=/tmp/move.png
+```
+
+Whether System Settings accepts the drag can only be checked by hand, with a copy that has its own Bundle ID. Never do it
+with a staged build under `local.cadenza.app`: it would replace the installed app's entry.
+
 ## Measure accuracy
 
 `--accuracy-benchmark` speaks a fixed Mandarin corpus with several system voices under several conditions and scores each
@@ -63,23 +80,38 @@ new model: keep a change only if it measurably helps.
 Pages are listed in `src/BrandPreview.swift`. Previews render off-screen with temporary configuration: no shortcut
 listeners, no recording, no network.
 
-## Adding a language
+## Interface languages
 
-The app currently ships English and Simplified Chinese, and the language list is **not yet data-driven**. A translation is
-more than a strings file: the list of languages is written out in code in several places. Today a third language needs:
+The interface ships in English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, Spanish, French,
+Brazilian Portuguese and Russian. "Follow system" (the default) takes the first language of the macOS list that the app has,
+and English when it has none; see `AppLanguage.bestMatch` in `src/Brand.swift`.
 
-1. `resources/<code>.lproj/Localizable.strings` and `InfoPlist.strings`, translated from `resources/en.lproj`. Keep every key,
-   keep `%@`/`%d`/`%.1f` placeholders in the same order, and keep product names out of the strings (they come from
-   `Brand.name`).
-2. A new case in `AppLanguage` and its title key (`src/Brand.swift`), the language list inside `L10n.verifyResources` (it
-   currently compares English with Simplified Chinese only), the bundled copies in `build.sh`, the localized privacy and terms
-   documents (`PRIVACY.<code>.md`, `TERMS.<code>.md`, see `PrivacySupport.swift`), and the per-language names in
-   `LocalModelCatalog.swift`.
-3. `--check-brand-resources` must pass, and the busiest pages should be previewed with `--ui-language=<code>`.
+The recognition language (`recognitionLocale`) is a separate setting. A new configuration takes the first language of the macOS
+list that `SFSpeechRecognizer` supports, else `en-US` (`src/RecognitionLanguage.swift`). It does not follow the interface
+language chosen in the app, and saved configurations are never changed.
 
-Making the language list data-driven, so that a translation is only a strings file plus one table entry, is on the roadmap
-and would be a very welcome contribution. If you want to translate, open an **Add a language** issue first so that we can
-coordinate this work.
+Only English and Simplified Chinese were written by the maintainer. **The other translations were produced by machine and have
+not been reviewed by native speakers**; corrections are very welcome. The privacy notice and terms exist in English and
+Simplified Chinese only, and every other interface shows the English ones.
+
+### Adding or changing a string
+
+Add the key to `resources/en.lproj` and `resources/zh-Hans.lproj`, then run `tools/sync-strings.py`: it copies the English
+text into the other languages under a "Not translated yet" comment. Translate what you can. A translation may reorder
+arguments (`%2$@`), but not add, drop or retype them.
+
+### Adding a language
+
+1. `resources/<code>.lproj/` with `Localizable.strings`, `InfoPlist.strings` (app name and permission prompts) and
+   `Catalog.strings` (the `model.<id>.name` and `.summary` of every built-in model).
+2. A case in `AppLanguage` (`src/Brand.swift`), the code in `CFBundleLocalizations` (`build.sh`), and `language.self` in the
+   new table: the name of the language in that language. Chinese and Japanese names also need `language.name.<code>` in
+   every table, for interfaces that do not use Chinese characters.
+3. Optionally, the language in the `name` and `description` of the packs in `vocab/` (missing ones show in English).
+4. `--check-brand-resources` must pass, and the busiest pages should be previewed with `--ui-language=<code>`.
+
+Right-to-left languages need layout work first. If you want to translate, open an **Add a language** issue so that we can
+coordinate.
 
 ## Adding a local model
 

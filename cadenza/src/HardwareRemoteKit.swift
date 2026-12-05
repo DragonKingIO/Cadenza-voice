@@ -712,7 +712,7 @@ final class HardwareRemoteCenter: NSObject, CBCentralManagerDelegate, CBPeripher
             self.config = HardwareRemoteConfig()
         }
         super.init()
-        self.inputMonitoringGranted = (IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted)
+        self.inputMonitoringGranted = TCC.hidListenAllowed()
     }
 
     func saveConfig() {
@@ -736,11 +736,11 @@ final class HardwareRemoteCenter: NSObject, CBCentralManagerDelegate, CBPeripher
     }
 
     func refreshPermissions() {
-        inputMonitoringGranted = (IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted)
+        inputMonitoringGranted = TCC.hidListenAllowed()
     }
 
     func requestInputMonitoringPermission() {
-        _ = IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
+        TCC.hidListenRequest()
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") {
             NSWorkspace.shared.open(url)
         }
@@ -790,7 +790,7 @@ final class HardwareRemoteCenter: NSObject, CBCentralManagerDelegate, CBPeripher
         saveConfig()
         refreshPermissions()
         if !inputMonitoringGranted {
-            _ = IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
+            TCC.hidListenRequest()
         }
         reopenHIDManager(seize: config.isPaired && config.seizeHID)
         if let p = peripheral, p.state == .connected, !didTriggerHandshake {

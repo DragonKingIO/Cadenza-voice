@@ -30,8 +30,28 @@ enum LegalBlock: Equatable {
 
 struct LegalDocumentSheet: View {
     let document: LegalDocument
+    var language = L10n.language
     var onClose: () -> Void
-    var body: some View { MarkdownSheet(title: document.title, markdown: document.text(), onClose: onClose) }
+    var body: some View { MarkdownSheet(title: document.title, markdown: document.text(language: language), onClose: onClose) }
+}
+
+/// Under the links to the documents, in an interface they are not written in: which language the links open, and for
+/// Traditional Chinese the way to the Simplified Chinese text. Nothing in English and Simplified Chinese.
+struct LegalLanguageNote: View {
+    @State private var shown: LegalDocument?
+    var body: some View {
+        if !LegalDocument.writtenLanguages.contains(L10n.language) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L10n.tr("legal.englishOnly")).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                if let second = LegalDocument.secondLanguage(for: L10n.language) {
+                    HStack(spacing: 16) {
+                        ForEach(LegalDocument.allCases, id: \.self) { doc in Button(L10n.format("legal.inSimplifiedChinese", doc.title)) { shown = doc }.buttonStyle(.link) }
+                    }
+                    .sheet(item: $shown) { doc in LegalDocumentSheet(document: doc, language: second) { shown = nil } }
+                }
+            }
+        }
+    }
 }
 
 /// Bundled Markdown shown in a sheet (privacy notice, terms, interface documentation).
@@ -126,6 +146,7 @@ struct PrivacyControlsSection: View {
             ForEach(LegalDocument.allCases, id: \.self) { doc in
                 Button { shown = doc } label: { HStack { SettingLabel(doc.title, symbol: "doc.text.fill", tint: Color(nsColor: .systemGray)); Spacer(); Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }.contentShape(Rectangle()) }.buttonStyle(.plain)
             }
+            LegalLanguageNote()
             LabeledContent {
                 Text(TermsAcceptance.accepted ? L10n.format("legal.accepted", LegalDocument.version) : L10n.tr("legal.notAccepted")).foregroundStyle(.secondary)
             } label: { SettingLabel(L10n.tr("legal.status"), symbol: "checkmark.seal.fill", tint: .green) }

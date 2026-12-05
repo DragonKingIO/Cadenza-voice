@@ -4,7 +4,7 @@
 # (see the comment on `enum TCC`).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-PATTERN='AXIsProcessTrusted|CGPreflightListenEventAccess|CGPreflightScreenCaptureAccess|CGRequestScreenCaptureAccess|AVCaptureDevice\.authorizationStatus|AVCaptureDevice\.requestAccess|SFSpeechRecognizer\.authorizationStatus|SFSpeechRecognizer\.requestAuthorization'
+PATTERN='AXIsProcessTrusted|CGPreflightListenEventAccess|CGPreflightScreenCaptureAccess|CGRequestScreenCaptureAccess|CGRequestListenEventAccess|IOHIDCheckAccess|IOHIDRequestAccess|AVCaptureDevice\.authorizationStatus|AVCaptureDevice\.requestAccess|SFSpeechRecognizer\.authorizationStatus|SFSpeechRecognizer\.requestAuthorization'
 HITS=$(grep -n -E "$PATTERN" src/*.swift | grep -v '^src/TCC.swift:' | grep -v -E '^[^:]+:[0-9]+:\s*///' | grep -v -E '`[^`]*('"$PATTERN"')[^`]*`' || true)
 if [ -n "$HITS" ]; then
     echo "ERROR: ask for permissions through TCC (src/TCC.swift), not directly:"
