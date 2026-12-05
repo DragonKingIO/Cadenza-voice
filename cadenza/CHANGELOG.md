@@ -7,6 +7,9 @@ Each release is also published, with its package and checksum, on
 
 ## Unreleased
 
+### Fixed
+- With a voice remote paired, the app could crash when Caps Lock changed: a system event was read on the key gate's own thread. It is now read only while the remote could have sent it, and on the main thread.
+
 ### Added
 - Eight more interface languages: Traditional Chinese, Japanese, Korean, German, Spanish, French, Brazilian Portuguese and Russian. These translations were produced by machine and have not been reviewed by native speakers. The privacy notice and terms are available in English and Simplified Chinese only.
 - A "Recognition language" choice on the speech recognition page, under the Mac's built-in recognition.

@@ -2108,6 +2108,40 @@ struct HardwareRemoteSettingsPage: View {
 // 遥控器按键因此仍会以系统键盘事件（F5 → ^[[15~、Return、方向键…）漏到前台窗口。
 // 这里用主动式 CGEventTap 吞掉「正被遥控器 HID 报告按住」的键盘事件，真键盘不受影响。
 
+/// What the key gate needs from a system-defined event. Reading it takes `NSEvent(cgEvent:)`, and for a Caps Lock change
+/// that conversion runs input source code that macOS only allows on the main thread (it crashed the app from the tap's
+/// thread). So the conversion always happens on the main thread.
+enum SystemDefinedEvent {
+    struct Facts: Equatable { let subtype: Int; let data2: Int }
+
+    static func convert(_ event: CGEvent) -> Facts? {
+        NSEvent(cgEvent: event).map { Facts(subtype: Int($0.subtype.rawValue), data2: $0.data2) }
+    }
+
+    /// nil when the event cannot be read, or when the main thread did not answer within `timeout`.
+    static func read(_ event: CGEvent, timeout: TimeInterval = 0.05, convert: @escaping (CGEvent) -> Facts? = SystemDefinedEvent.convert) -> Facts? {
+        if Thread.isMainThread { return convert(event) }
+        guard let copy = event.copy() else { return nil }
+        let answer = Answer(), done = DispatchSemaphore(value: 0)
+        DispatchQueue.main.async {
+            // A reader that has given up gets nothing, and the late conversion is skipped.
+            if answer.wanted { answer.set(convert(copy)) }
+            done.signal()
+        }
+        guard done.wait(timeout: .now() + timeout) == .success else { answer.giveUp(); return nil }
+        return answer.facts
+    }
+
+    private final class Answer {
+        private let lock = NSLock()
+        private var value: Facts?, abandoned = false
+        var wanted: Bool { lock.lock(); defer { lock.unlock() }; return !abandoned }
+        var facts: Facts? { lock.lock(); defer { lock.unlock() }; return value }
+        func set(_ facts: Facts?) { lock.lock(); value = facts; lock.unlock() }
+        func giveUp() { lock.lock(); abandoned = true; lock.unlock() }
+    }
+}
+
 final class RemoteKeyGate {
     static let shared = RemoteKeyGate()
 
@@ -2158,10 +2192,23 @@ final class RemoteKeyGate {
         cond.unlock()
     }
 
-    fileprivate func shouldSwallowSystemDefined(subtype: Int) -> Bool {
+    /// Whether the system-defined event is the remote's. The event is read only while the remote's own state says it could
+    /// be; at any other time, such as an ordinary Caps Lock press, it passes untouched.
+    func swallowsSystemDefined(_ event: CGEvent, read: (CGEvent) -> SystemDefinedEvent.Facts? = { SystemDefinedEvent.read($0) }) -> Bool {
+        cond.lock(); let open = systemDefinedWindowOpen(); cond.unlock()
+        guard open, let facts = read(event) else { return false }
+        return shouldSwallowSystemDefined(subtype: facts.subtype)
+    }
+
+    /// Call with `cond` locked.
+    private func systemDefinedWindowOpen() -> Bool {
+        present && (powerHeld || CFAbsoluteTimeGetCurrent() - powerReleasedAt < 0.6)
+    }
+
+    private func shouldSwallowSystemDefined(subtype: Int) -> Bool {
         cond.lock(); defer { cond.unlock() }
-        guard present, subtype != 8 else { return false }   // 8 = 媒体键（含我们自己合成的），不动
-        let inWindow = powerHeld || CFAbsoluteTimeGetCurrent() - powerReleasedAt < 0.6
+        guard subtype != 8 else { return false }   // 8 = 媒体键（含我们自己合成的），不动
+        let inWindow = systemDefinedWindowOpen()
         if inWindow, systemLogBudget > 0 {
             systemLogBudget -= 1
             Log.write("hardware-remote key-gate system-defined subtype=\(subtype) swallowed=true")
@@ -2203,8 +2250,7 @@ final class RemoteKeyGate {
                     return Unmanaged.passUnretained(event)
                 }
                 if type.rawValue == 14 {
-                    let subtype = NSEvent(cgEvent: event).map { Int($0.subtype.rawValue) } ?? -1
-                    return gate.shouldSwallowSystemDefined(subtype: subtype) ? nil : Unmanaged.passUnretained(event)
+                    return gate.swallowsSystemDefined(event) ? nil : Unmanaged.passUnretained(event)
                 }
                 // 软件合成的事件（包括随言自己发出的 Return/方向键）来源进程号非 0，一律放行。
                 let sourcePID = event.getIntegerValueField(.eventSourceUnixProcessID)
