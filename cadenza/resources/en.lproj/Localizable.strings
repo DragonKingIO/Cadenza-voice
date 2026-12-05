@@ -992,11 +992,13 @@
 "local.pending" = "Local recognition turns on by itself as soon as a model is installed.";
 "local.fallback.download" = "Get a local model";
 "language.system" = "Follow system";
-"language.zh" = "Chinese (Simplified)";
-"language.en" = "English";
+"language.self" = "English";
+"language.name.zh-Hans" = "Chinese (Simplified)";
+"language.name.zh-Hant" = "Chinese (Traditional)";
+"language.name.ja" = "Japanese";
 "general.title" = "General";
 "general.language" = "Language";
-"general.language.hint" = "Changes the app language right away. Names of apps and permission prompts from macOS follow your system language.";
+"general.language.hint" = "Follow system uses your macOS language, or English if the app doesn't have it. Changes apply right away. Names of apps and permission prompts from macOS follow your system language.";
 "general.appearance" = "Appearance";
 "appearance.system" = "Follow system";
 "appearance.light" = "Light";
@@ -1022,6 +1024,8 @@
 "legal.header" = "Documents";
 "legal.privacy" = "Privacy notice";
 "legal.terms" = "Terms of use";
+"legal.englishOnly" = "The privacy notice and the terms are written in English and Simplified Chinese. The links open the English text.";
+"legal.inSimplifiedChinese" = "%@ (Simplified Chinese)";
 "legal.status" = "Your agreement";
 "legal.accepted" = "Accepted version %@";
 "legal.notAccepted" = "Not accepted yet";
@@ -1056,6 +1060,8 @@
 "onboard.method.cloud" = "Cloud service";
 "onboard.method.cloud.detail" = "Can be more accurate in some languages. Needs your own provider account. Audio is uploaded only after you consent for that provider.";
 "onboard.method.needSystem" = "System recognition is not ready yet. Check the permissions in the previous step.";
+"onboard.method.needDeviceLanguage" = "This Mac cannot recognize this language by itself. Choose a language that it can, or another method above.";
+"onboard.method.deviceLanguages" = "Languages recognized on this Mac";
 "onboard.method.needLocal" = "No local model is installed yet. Download one in Settings; this choice turns on by itself afterwards.";
 "onboard.method.needCloud" = "Add your provider keys and consent in Settings first.";
 "onboard.method.open" = "Open Settings";
@@ -1102,6 +1108,9 @@
 "engine.section.local" = "On this Mac · nothing is uploaded";
 "engine.section.cloud" = "Cloud services · your recording is sent, needs an account";
 "engine.section.system" = "Built into your Mac";
+"engine.recognitionLanguage" = "Recognition language";
+"engine.recognitionLanguage.hint" = "Recognition language is the language you speak, used by the Mac's built-in recognition. It is separate from the app's interface language. Local models and cloud services that detect the language may use it as a hint.";
+"engine.localModel.uncovered" = "The recognition in use has no local model for: %@. Don’t count on local recognition or offline fallback here. Install or choose a model that covers it, or change the language.";
 "engine.use" = "Use";
 "engine.configured" = "Set up";
 "engine.notConfigured" = "Not set up yet. Needs your own account.";

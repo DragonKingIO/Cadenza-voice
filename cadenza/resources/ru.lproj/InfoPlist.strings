@@ -1,0 +1,5 @@
+"CFBundleName" = "Cadenza";
+"CFBundleDisplayName" = "Cadenza";
+"NSBluetoothAlwaysUsageDescription" = "Cadenza использует Bluetooth для подключения голосового пульта, чтобы вы могли диктовать кнопкой микрофона на нем.";
+"NSMicrophoneUsageDescription" = "Cadenza использует микрофон, чтобы превращать вашу речь в текст.";
+"NSSpeechRecognitionUsageDescription" = "Cadenza использует распознавание речи, чтобы превращать вашу речь в текст.";

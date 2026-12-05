@@ -1,0 +1,5 @@
+"CFBundleName" = "Cadenza";
+"CFBundleDisplayName" = "Cadenza";
+"NSBluetoothAlwaysUsageDescription" = "Cadenza utilise le Bluetooth pour connecter votre télécommande vocale afin que vous puissiez dicter avec son bouton micro.";
+"NSMicrophoneUsageDescription" = "Cadenza utilise le microphone pour transformer vos paroles en texte.";
+"NSSpeechRecognitionUsageDescription" = "Cadenza utilise la reconnaissance vocale pour transformer vos paroles en texte.";

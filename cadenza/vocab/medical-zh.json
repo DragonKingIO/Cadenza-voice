@@ -3,11 +3,27 @@
  "id": "medical-zh",
  "name": {
   "en": "Medicine (Chinese)",
-  "zh-Hans": "医学（中文）"
+  "zh-Hans": "医学（中文）",
+  "zh-Hant": "醫學（中文）",
+  "ja": "医学（中国語）",
+  "ko": "의학(중국어)",
+  "de": "Medizin (Chinesisch)",
+  "es": "Medicina (chino)",
+  "fr": "Médecine (chinois)",
+  "pt-BR": "Medicina (chinês)",
+  "ru": "Медицина (китайский)"
  },
  "description": {
   "en": "Common Chinese drug names, diseases and examinations. Fixes words written with other characters that sound the same.",
-  "zh-Hans": "常见的药品、疾病和检查名称。纠正同音别字。"
+  "zh-Hans": "常见的药品、疾病和检查名称。纠正同音别字。",
+  "zh-Hant": "常見的藥品、疾病和檢查名稱。校正同音別字。",
+  "ja": "一般的な中国語の薬剤名、疾患名、検査名。同じ発音の別の字で書かれた語を修正します。",
+  "ko": "흔한 중국어 약품명, 질병, 검사 이름. 발음이 같은 다른 글자로 쓴 단어를 바로잡습니다.",
+  "de": "Gängige chinesische Namen von Medikamenten, Krankheiten und Untersuchungen. Korrigiert Wörter, die mit anderen, gleich klingenden Zeichen geschrieben wurden.",
+  "es": "Nombres chinos habituales de medicamentos, enfermedades y exámenes. Corrige palabras escritas con otros caracteres que suenan igual.",
+  "fr": "Noms chinois courants de médicaments, maladies et examens. Corrige les mots écrits avec des caractères homophones.",
+  "pt-BR": "Nomes comuns de medicamentos, doenças e exames em chinês. Corrige palavras escritas com outros caracteres de mesmo som.",
+  "ru": "Распространенные китайские названия лекарств, болезней и обследований. Исправляет слова, записанные другими одинаково звучащими иероглифами."
  },
  "license": "CC0-1.0",
  "default": false,

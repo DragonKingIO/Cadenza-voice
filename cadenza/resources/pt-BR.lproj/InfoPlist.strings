@@ -1,0 +1,5 @@
+"CFBundleName" = "Cadenza";
+"CFBundleDisplayName" = "Cadenza";
+"NSBluetoothAlwaysUsageDescription" = "O Cadenza usa o Bluetooth para conectar seu controle remoto de voz, para que você possa ditar com o botão de microfone dele.";
+"NSMicrophoneUsageDescription" = "O Cadenza usa o microfone para transformar sua fala em texto.";
+"NSSpeechRecognitionUsageDescription" = "O Cadenza usa o reconhecimento de fala para transformar sua fala em texto.";

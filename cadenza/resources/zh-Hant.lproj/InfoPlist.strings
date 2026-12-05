@@ -1,0 +1,5 @@
+"CFBundleName" = "隨言";
+"CFBundleDisplayName" = "隨言";
+"NSBluetoothAlwaysUsageDescription" = "隨言需要使用藍牙，連接你的語音遙控器，用它的麥克風鍵輸入文字。";
+"NSMicrophoneUsageDescription" = "隨言需要使用麥克風，將你的語音轉成文字。";
+"NSSpeechRecognitionUsageDescription" = "隨言需要使用語音辨識，將你的語音轉成文字。";

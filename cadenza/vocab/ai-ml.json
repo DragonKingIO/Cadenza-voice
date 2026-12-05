@@ -3,11 +3,27 @@
  "id": "ai-ml",
  "name": {
   "en": "AI and machine learning",
-  "zh-Hans": "人工智能与机器学习"
+  "zh-Hans": "人工智能与机器学习",
+  "zh-Hant": "人工智慧與機器學習",
+  "ja": "AIと機械学習",
+  "ko": "AI 및 머신 러닝",
+  "de": "KI und maschinelles Lernen",
+  "es": "IA y aprendizaje automático",
+  "fr": "IA et apprentissage automatique",
+  "pt-BR": "IA e aprendizado de máquina",
+  "ru": "ИИ и машинное обучение"
  },
  "description": {
   "en": "Models, products, libraries and techniques in AI and machine learning.",
-  "zh-Hans": "人工智能与机器学习里的模型、产品、库和技术名词。"
+  "zh-Hans": "人工智能与机器学习里的模型、产品、库和技术名词。",
+  "zh-Hant": "人工智慧與機器學習領域的模型、產品、函式庫和技術名詞。",
+  "ja": "AIと機械学習のモデル、製品、ライブラリ、技術の用語。",
+  "ko": "AI와 머신 러닝의 모델, 제품, 라이브러리, 기법.",
+  "de": "Modelle, Produkte, Bibliotheken und Verfahren in KI und maschinellem Lernen.",
+  "es": "Modelos, productos, bibliotecas y técnicas de IA y aprendizaje automático.",
+  "fr": "Modèles, produits, bibliothèques et techniques d’IA et d’apprentissage automatique.",
+  "pt-BR": "Modelos, produtos, bibliotecas e técnicas de IA e aprendizado de máquina.",
+  "ru": "Модели, продукты, библиотеки и методы ИИ и машинного обучения."
  },
  "license": "CC0-1.0",
  "default": true,

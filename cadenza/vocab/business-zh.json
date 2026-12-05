@@ -3,11 +3,27 @@
  "id": "business-zh",
  "name": {
   "en": "Business (Chinese and English)",
-  "zh-Hans": "商务（中英文）"
+  "zh-Hans": "商务（中英文）",
+  "zh-Hant": "商務（中英文）",
+  "ja": "ビジネス（中国語と英語）",
+  "ko": "비즈니스(중국어·영어)",
+  "de": "Wirtschaft (Chinesisch und Englisch)",
+  "es": "Negocios (chino e inglés)",
+  "fr": "Entreprise (chinois et anglais)",
+  "pt-BR": "Negócios (chinês e inglês)",
+  "ru": "Бизнес (китайский и английский)"
  },
  "description": {
   "en": "Everyday business, finance and product terms and acronyms.",
-  "zh-Hans": "日常商务、财务和产品术语及缩写。"
+  "zh-Hans": "日常商务、财务和产品术语及缩写。",
+  "zh-Hant": "日常商務、財務和產品術語及縮寫。",
+  "ja": "日常的なビジネス、財務、製品の用語と略語。",
+  "ko": "일상적인 비즈니스, 금융, 제품 용어와 약어.",
+  "de": "Alltägliche Begriffe und Abkürzungen aus Wirtschaft, Finanzen und Produktarbeit.",
+  "es": "Términos y siglas habituales de negocios, finanzas y producto.",
+  "fr": "Termes et sigles courants du commerce, de la finance et des produits.",
+  "pt-BR": "Termos e siglas do dia a dia de negócios, finanças e produtos.",
+  "ru": "Повседневные деловые, финансовые и продуктовые термины и аббревиатуры."
  },
  "license": "CC0-1.0",
  "default": false,

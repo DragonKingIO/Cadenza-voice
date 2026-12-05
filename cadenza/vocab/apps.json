@@ -3,11 +3,27 @@
  "id": "apps",
  "name": {
   "en": "Apps and services",
-  "zh-Hans": "常用软件与服务"
+  "zh-Hans": "常用软件与服务",
+  "zh-Hant": "常用軟體與服務",
+  "ja": "アプリとサービス",
+  "ko": "앱 및 서비스",
+  "de": "Apps und Dienste",
+  "es": "Apps y servicios",
+  "fr": "Apps et services",
+  "pt-BR": "Apps e serviços",
+  "ru": "Приложения и сервисы"
  },
  "description": {
   "en": "Names of widely used apps and online services.",
-  "zh-Hans": "常用软件和在线服务的名称。"
+  "zh-Hans": "常用软件和在线服务的名称。",
+  "zh-Hant": "常用軟體和線上服務的名稱。",
+  "ja": "広く使われているアプリとオンラインサービスの名称。",
+  "ko": "널리 쓰이는 앱과 온라인 서비스의 이름.",
+  "de": "Namen weit verbreiteter Apps und Online-Dienste.",
+  "es": "Nombres de apps y servicios en línea de uso habitual.",
+  "fr": "Noms d’apps et de services en ligne répandus.",
+  "pt-BR": "Nomes de apps e serviços on-line muito usados.",
+  "ru": "Названия популярных приложений и онлайн-сервисов."
  },
  "license": "CC0-1.0",
  "default": true,

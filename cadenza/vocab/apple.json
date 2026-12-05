@@ -3,11 +3,27 @@
  "id": "apple",
  "name": {
   "en": "Apple platforms",
-  "zh-Hans": "苹果平台"
+  "zh-Hans": "苹果平台",
+  "zh-Hant": "Apple 平台",
+  "ja": "Appleプラットフォーム",
+  "ko": "Apple 플랫폼",
+  "de": "Apple-Plattformen",
+  "es": "Plataformas de Apple",
+  "fr": "Plateformes Apple",
+  "pt-BR": "Plataformas Apple",
+  "ru": "Платформы Apple"
  },
  "description": {
   "en": "Apple products, operating systems and developer frameworks.",
-  "zh-Hans": "苹果的产品、操作系统和开发框架。"
+  "zh-Hans": "苹果的产品、操作系统和开发框架。",
+  "zh-Hant": "Apple 的產品、作業系統和開發框架。",
+  "ja": "Appleの製品、OS、開発フレームワーク。",
+  "ko": "Apple의 제품, 운영 체제, 개발자 프레임워크.",
+  "de": "Apple-Produkte, Betriebssysteme und Entwickler-Frameworks.",
+  "es": "Productos, sistemas operativos y frameworks para desarrolladores de Apple.",
+  "fr": "Produits Apple, systèmes d’exploitation et frameworks pour développeurs.",
+  "pt-BR": "Produtos, sistemas operacionais e frameworks de desenvolvimento da Apple.",
+  "ru": "Продукты, операционные системы и фреймворки для разработчиков Apple."
  },
  "license": "CC0-1.0",
  "default": true,
