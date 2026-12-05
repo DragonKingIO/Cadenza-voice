@@ -28,12 +28,27 @@ enum LogFile {
 
     static var size: Int { (try? FileManager.default.attributesOfItem(atPath: AppPaths.logFile.path)[.size] as? Int) ?? 0 }
 
-    /// Checks the size every 200 writes so ordinary logging stays cheap.
-    static func noteWrite() {
+    private static let lock = NSLock()
+
+    /// Adds `data` at the end of the log. Lines logged from several threads at once are all kept, and trimming cannot
+    /// replace the file under a write. `O_APPEND` also stops a second process from writing over a line.
+    @discardableResult
+    static func append(_ data: Data, to url: URL) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        let descriptor = open(url.path, O_WRONLY | O_APPEND | O_CREAT, 0o644)
+        guard descriptor >= 0 else { return false }
+        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        guard (try? handle.write(contentsOf: data)) != nil else { return false }
+        noteWrite(url)
+        return true
+    }
+
+    /// Checks the size every 200 writes so ordinary logging stays cheap. Called with `lock` held.
+    private static func noteWrite(_ url: URL) {
         writesSinceCheck += 1
         guard writesSinceCheck >= 200 else { return }
         writesSinceCheck = 0
-        _ = trimIfNeeded(AppPaths.logFile)
+        _ = trimIfNeeded(url)
     }
 
     /// Keeps the newest `keepBytes` (cut at a line boundary) once the file passes `maxBytes`.

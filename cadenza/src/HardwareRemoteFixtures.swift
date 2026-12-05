@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// Fixed byte strings and in-memory settings only: no Bluetooth, no input devices, no files.
 enum HardwareRemoteFixtures {
@@ -57,6 +57,7 @@ enum HardwareRemoteFixtures {
         c("key gate: a remote press and its release are both swallowed", swallowedDown && swallowedUp)
         _ = pairing.decide(code: 123, isDown: true, repeated: false, swallow: false)
         c("key gate: swallowed repeats keep the passed press paired", pairing.decide(code: 123, isDown: true, repeated: true, swallow: true) && !pairing.decide(code: 123, isDown: false, repeated: false, swallow: true))
+        systemDefined(c)
         let normalizer = RemoteLevelNormalizer()
         c("level bar: a quiet voice still moves the bar and the peak is 1", normalizer.normalized(0.005) == 0.25 && normalizer.normalized(0.02) == 1 && normalizer.normalized(0) == 0)
         let clickNorm = RemoteLevelNormalizer()
@@ -70,5 +71,43 @@ enum HardwareRemoteFixtures {
         c("level bar: sustained loud speech raises the reference so the bar is not pinned", loud.last! == 1)
         let decoded = (try? JSONDecoder().decode(HardwareRemoteConfig.self, from: JSONEncoder().encode(config)))
         c("config: survives encoding", decoded == config)
+    }
+
+    /// The gate's handling of system-defined events. The events are built in memory and never posted.
+    private static func systemDefined(_ c: (String, Bool) -> Void) {
+        guard let event = NSEvent.otherEvent(with: .systemDefined, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
+                                             context: nil, subtype: 1, data1: 0, data2: 7)?.cgEvent else {
+            c("key gate: a system-defined event can be built", false)
+            return
+        }
+        let gate = RemoteKeyGate() // no tap is started: only the decision is exercised
+        var reads = 0
+        let read: (CGEvent) -> SystemDefinedEvent.Facts? = { _ in reads += 1; return SystemDefinedEvent.Facts(subtype: 1, data2: 7) }
+        gate.setRemotePresent(true)
+        c("key gate: an ordinary system event is not even read", !gate.swallowsSystemDefined(event, read: read) && reads == 0)
+        gate.notePower(isDown: true)
+        c("key gate: while the power key is held the event is read and swallowed", gate.swallowsSystemDefined(event, read: read) && reads == 1)
+        c("key gate: an event that cannot be read passes", !gate.swallowsSystemDefined(event, read: { _ in nil }))
+        c("system event: the main thread reads it directly", SystemDefinedEvent.read(event) == SystemDefinedEvent.Facts(subtype: 1, data2: 7))
+
+        // From another thread, as the tap does: the conversion is handed to the main thread.
+        var convertedOnMain: Bool?, facts: SystemDefinedEvent.Facts?
+        let finished = DispatchSemaphore(value: 0)
+        Thread {
+            facts = SystemDefinedEvent.read(event, timeout: 2) { convertedOnMain = Thread.isMainThread; return SystemDefinedEvent.convert($0) }
+            finished.signal()
+        }.start()
+        let deadline = Date(timeIntervalSinceNow: 3)
+        var arrived = false
+        while !arrived, Date() < deadline { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.01)); arrived = finished.wait(timeout: .now()) == .success }
+        c("system event: another thread has the main thread convert it", arrived && convertedOnMain == true && facts?.subtype == 1)
+
+        // A main thread that does not answer: the reader gives up, and nothing is converted later.
+        var late = 0, stalled: SystemDefinedEvent.Facts? = SystemDefinedEvent.Facts(subtype: 0, data2: 0)
+        let gaveUp = DispatchSemaphore(value: 0)
+        Thread { stalled = SystemDefinedEvent.read(event, timeout: 0.05) { late += 1; return SystemDefinedEvent.convert($0) }; gaveUp.signal() }.start()
+        let returned = gaveUp.wait(timeout: .now() + 2) == .success
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+        c("system event: a busy main thread lets the event through", returned && stalled == nil && late == 0)
     }
 }

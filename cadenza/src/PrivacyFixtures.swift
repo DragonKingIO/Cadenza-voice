@@ -74,6 +74,9 @@ enum PrivacyFixtures {
         c("未超过上限时不改动", !LogFile.trimIfNeeded(log) && ((try? String(contentsOf: log, encoding: .utf8)) ?? "") == trimmed)
         c("清除日志文件", LogFile.clear(log) && !FileManager.default.fileExists(atPath: log.path))
         c("清除不存在的日志视为成功", LogFile.clear(log))
+        DispatchQueue.concurrentPerform(iterations: 2_000) { LogFile.append(Data("12:00:00 thread \($0)\n".utf8), to: log) }
+        let appended = ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n")
+        c("多个线程同时写日志不丢行", Set(appended).count == 2_000 && appended.count == 2_000)
         let savedLogging = defaults.object(forKey: "diagnosticLoggingEnabled")
         defaults.removeObject(forKey: "diagnosticLoggingEnabled")
         c("诊断日志默认开启", DiagnosticLogging.enabled)

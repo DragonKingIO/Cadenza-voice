@@ -496,16 +496,7 @@ enum Log {
         // The on-disk diagnostic log is optional (Settings → Privacy) and size-capped; it never leaves this Mac.
         if DiagnosticLogging.enabled {
             try? FileManager.default.createDirectory(at: AppPaths.supportDir, withIntermediateDirectories: true)
-            if let data = out.data(using: .utf8) {
-                if let h = try? FileHandle(forWritingTo: AppPaths.logFile) {
-                    h.seekToEndOfFile()
-                    h.write(data)
-                    h.closeFile()
-                } else {
-                    try? data.write(to: AppPaths.logFile, options: .atomic)
-                }
-            }
-            LogFile.noteWrite()
+            if let data = out.data(using: .utf8) { LogFile.append(data, to: AppPaths.logFile) }
         }
         FileHandle.standardError.write(line.data(using: .utf8)!)
     }
