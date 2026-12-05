@@ -36,6 +36,15 @@ The recognition language is a setting of its own: choosing an interface language
 
 ## [Unreleased]
 
+### Added
+- Setup guide: for Accessibility, Input Monitoring and Screen Recording, the button now asks macOS first (so that the app appears in the list), opens the page in System Settings and shows a small panel whose app icon can be dragged into the list. The panel closes once the permission works. The same panel opens from Settings → Privacy.
+- When a permission worked for an earlier build and no longer does, the panel says to remove the old entry before adding the app again.
+- Screen Recording is listed in the setup guide as an optional permission.
+- A copy that runs from a disk image, the Downloads folder or a temporary (translocated) path asks to be moved to Applications before it requests anything.
+
+### Changed
+- The permissions step of the setup guide is regrouped, with an icon for each permission.
+
 ## [1.3.7] - 2026-12-04
 
 Still an **early preview**.

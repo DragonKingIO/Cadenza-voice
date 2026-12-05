@@ -4,6 +4,8 @@ import AVFoundation
 import Carbon.HIToolbox
 import Speech
 
+if let code = TCC.statusExitCode(arguments: CommandLine.arguments) { exit(code) } // a copy started only to ask about a permission
+
 DataDirectory.setUp() // first: every later step reads AppPaths, and a --data-dir that cannot be used stops the app here
 QuietWindows.installIfNeeded() // self-tests and previews never show windows on screen
 
@@ -33,6 +35,7 @@ if let state=CommandLine.arguments.first(where:{$0.hasPrefix("--preview-status-p
 }
 
 if CommandLine.arguments.contains("--check-brand-resources") {exit(L10n.verifyResources())}
+if CommandLine.arguments.contains("--check-launch-location") {print("launch-location=\(LaunchLocation.current.rawValue)");exit(0)}
 if let flag=CommandLine.arguments.first(where:{$0.hasPrefix("--preview-brand-page=")}),
    let output=CommandLine.arguments.first(where:{$0.hasPrefix("--preview-brand-output=")}) {
     exit(BrandPreview.render(page:String(flag.dropFirst("--preview-brand-page=".count)),output:String(output.dropFirst("--preview-brand-output=".count))))
@@ -972,6 +975,8 @@ fputs("[cadenza] nsapp-ready\n", stderr)
 app.delegate = delegate
 app.setActivationPolicy(DockPresence.policy(showIcon: configStore.config.showDockIcon))
 fputs("[cadenza] policy-set\n", stderr)
+// Before anything asks macOS for a permission: a copy on a disk image or in Downloads should be moved first.
+if !LaunchMode.probe && !LaunchMode.probeGlobal && !LaunchMode.targetAXDiagnostic && !LaunchLocationPrompt.runIfNeeded() { exit(0) }
 delegate.startup()
 if !LaunchMode.probe && !LaunchMode.probeGlobal && !LaunchMode.targetAXDiagnostic && (configStore.config.hasSeenOnboarding || CommandLine.arguments.contains("--show-main")) { delegate.perform(#selector(AppDelegate.showSettings)) }
 if LaunchMode.enhancedDiagnostic {

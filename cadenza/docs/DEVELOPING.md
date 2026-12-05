@@ -99,6 +99,23 @@ BIN="$T"/*.app/Contents/MacOS/Cadenza
   model is installed. Download models inside the app (Settings → Speech → Local models).
 - Tests with a fake recorder or fake socket prove the protocol, not a real microphone or provider. Say which you ran.
 
+### Permission helper and launch location
+
+`PermissionGuide.swift` handles Accessibility, Input Monitoring and Screen Recording: it asks macOS (so that the app is
+listed), opens the System Settings page and shows a floating panel whose app icon can be dragged into the list.
+`LaunchLocation.swift` asks to move a copy that runs from a disk image, the Downloads folder or a translocated path.
+Test and preview runs ask the system nothing and cannot be dragged; to draw the states:
+
+```sh
+"$BIN" --preview-brand-page=permission-guide-accessibility --preview-brand-output=/tmp/guide.png
+"$BIN" --preview-brand-page=permission-guide-inputMonitoring --preview-permission-state=stale --preview-brand-output=/tmp/stale.png
+"$BIN" --preview-brand-page=onboarding-2 --preview-launch-location=downloads --preview-brand-output=/tmp/wizard.png
+"$BIN" --preview-brand-page=launch-location-diskImage --preview-brand-output=/tmp/move.png
+```
+
+Whether System Settings accepts the drag can only be checked by hand, with a copy that has its own Bundle ID. Never do it
+with a staged build under `local.cadenza.app`: it would replace the installed app's entry.
+
 ## Measure accuracy
 
 `--accuracy-benchmark` speaks a fixed Mandarin corpus with several system voices under several conditions and scores each

@@ -1061,7 +1061,7 @@ struct PrivacyView: View {
                 LabeledContent {
                     HStack {
                         PermissionStatus(granted:model.axAuthorized)
-                        if !model.axAuthorized {Button(L10n.tr("permission.grant")) { openPrivacyPane("Privacy_Accessibility") }.buttonStyle(.bordered).controlSize(.small)}
+                        if !model.axAuthorized {Button(L10n.tr("permission.grant")) { PermissionGuide.shared.grant(.accessibility) }.buttonStyle(.bordered).controlSize(.small)}
                     }
                 } label: { SettingLabel(L10n.tr("ui.b8f88aeead15"), symbol: "accessibility", tint: .blue) }
                 if model.engine == .apple {
@@ -1070,10 +1070,10 @@ struct PrivacyView: View {
                     } label: { SettingLabel(L10n.tr("permission.speech"), symbol: "waveform", tint: Color(nsColor:.systemGray)) }
                 }
                 LabeledContent {
-                    HStack {PermissionStatus(granted:model.screenAuthorized);if !model.screenAuthorized {Button(L10n.tr("permission.grant")){ScreenCapturePermission.request();openPrivacyPane("Privacy_ScreenCapture");DispatchQueue.main.asyncAfter(deadline:.now()+1){model.sync()}}.buttonStyle(.bordered).controlSize(.small)}}
+                    HStack {PermissionStatus(granted:model.screenAuthorized);if !model.screenAuthorized {Button(L10n.tr("permission.grant")){PermissionGuide.shared.grant(.screenRecording)}.buttonStyle(.bordered).controlSize(.small)}}
                 } label: { SettingLabel(L10n.tr("permission.screen"), symbol: "rectangle.dashed.badge.record", tint: .purple) }
                 LabeledContent {
-                    HStack {PermissionStatus(granted:model.monitorAuthorized,stale:model.monitorStale);if !model.monitorAuthorized {Button(L10n.tr(model.monitorStale ? "permission.open":"permission.grant")){openPrivacyPane("Privacy_ListenEvent")}.buttonStyle(.bordered).controlSize(.small)}}
+                    HStack {PermissionStatus(granted:model.monitorAuthorized,stale:model.monitorStale);if !model.monitorAuthorized {Button(L10n.tr(model.monitorStale ? "permission.open":"permission.grant")){PermissionGuide.shared.grant(.inputMonitoring)}.buttonStyle(.bordered).controlSize(.small)}}
                 } label: { SettingLabel(L10n.tr("permission.monitoring"), symbol: "keyboard.fill", tint: Color(nsColor:.systemGray)) }
 
             } header: {

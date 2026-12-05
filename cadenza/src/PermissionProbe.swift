@@ -53,6 +53,8 @@ final class PermissionWatcher {
         guard timer == nil else { return }
         let first = snapshot()
         last = first
+        note(first)
+        if TCC.screenGranted() { PermissionHistory.noteWorking(.screenRecording) }
         Log.write("permissions mic=\(first.mic) accessibility=\(first.accessibility) input-monitoring=\(first.monitor)")
         timer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in self?.poll() }
         RunLoop.main.add(timer!, forMode: .common)
@@ -66,6 +68,12 @@ final class PermissionWatcher {
         }
     }
 
+    /// Remembers which build each permission worked for, so that an entry left by an older build can be named later.
+    private func note(_ state: Snapshot) {
+        if state.accessibility { PermissionHistory.noteWorking(.accessibility) }
+        if state.monitor == .granted { PermissionHistory.noteWorking(.inputMonitoring) }
+    }
+
     func stop() {
         timer?.invalidate(); timer = nil
         observers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }; observers = []
@@ -75,6 +83,7 @@ final class PermissionWatcher {
         PermissionProbe.forget()
         let now = snapshot()
         defer { last = now }
+        note(now)
         guard force || now != last else { return }
         Log.write("permissions mic=\(now.mic) accessibility=\(now.accessibility) input-monitoring=\(now.monitor)\(force ? " forced" : "")")
         NotificationCenter.default.post(name: .permissionsChanged, object: nil)
