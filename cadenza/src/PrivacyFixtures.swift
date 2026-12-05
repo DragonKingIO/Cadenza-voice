@@ -35,6 +35,27 @@ enum PrivacyFixtures {
         c("英文界面下隐私与条款标题不含中文", LegalDocument.allCases.allSatisfy { !hasChinese($0.title) })
         AppLanguage.current = .zhHans
         c("中文界面的语言选项", AppLanguage.zhHans.title == "简体中文" && AppLanguage.en.title == "English")
+        c("语言选项用各语言自己的名称", AppLanguage.ja.title == "日本語" && AppLanguage.ko.title == "한국어" && AppLanguage.de.title == "Deutsch")
+        AppLanguage.current = .en
+        c("不用汉字的界面把汉字名称写成本界面语言", AppLanguage.zhHans.title == "Chinese (Simplified)" && AppLanguage.ja.title == "Japanese")
+        for language in AppLanguage.allCases where language != .system {
+            AppLanguage.current = language
+            let name = language == .zhHans ? "随言" : language == .zhHant ? "隨言" : "Cadenza"
+            c("选择 \(language.rawValue) 后界面语言与品牌名正确", L10n.language == language.rawValue && Brand.name == name && L10n.tr("action.save") != "action.save")
+            c("\(language.rawValue) 界面的语言选项和内置模型说明可读", AppLanguage.allCases.allSatisfy { !$0.title.hasPrefix("language.") && (AppLanguage.hanScript.contains(language.rawValue) || !hasChinese($0.title)) }
+                && LocalModelCatalog.builtin.allSatisfy { !$0.name().isEmpty && !$0.detail().isEmpty && (AppLanguage.hanScript.contains(language.rawValue) || !hasChinese($0.name() + $0.detail())) })
+        }
+        let matches: [([String], String)] = [
+            (["zh-Hans-CN"], "zh-Hans"), (["zh-CN"], "zh-Hans"), (["zh"], "zh-Hans"), (["zh-SG"], "zh-Hans"), (["zh-Hans-HK"], "zh-Hans"),
+            (["zh-Hant-TW"], "zh-Hant"), (["zh-TW"], "zh-Hant"), (["zh-HK"], "zh-Hant"), (["zh_MO"], "zh-Hant"), (["yue-Hant-HK"], "zh-Hant"), (["yue-Hans-CN"], "zh-Hans"),
+            (["ja-JP"], "ja"), (["ko-KR"], "ko"), (["de-AT"], "de"), (["es-419"], "es"), (["es-MX"], "es"), (["fr-CA"], "fr"), (["pt-BR"], "pt-BR"), (["pt-PT"], "pt-BR"), (["ru-RU"], "ru"), (["en-GB"], "en"),
+            (["it-IT", "fr-FR", "en-US"], "fr"), (["ar-SA"], "en"), (["it-IT"], "en"), ([], "en")]
+        for (preferred, expected) in matches {
+            c("系统语言 \(preferred.joined(separator: ",")) 选择 \(expected)", AppLanguage.bestMatch(preferred) == expected)
+        }
+        c("占位符允许换序", L10n.formatSignature("%@ of %d").arguments == L10n.formatSignature("%2$d: %1$@").arguments)
+        c("占位符类型改变会被发现", L10n.formatSignature("%@ of %d").arguments != L10n.formatSignature("%@ of %@").arguments)
+        c("格式字符串里落单的百分号会被发现", L10n.formatSignature("%d%%").strayPercent == false && L10n.formatSignature("%d % ").strayPercent)
         AppLanguage.current = .system
 
         // MARK: Diagnostic log
@@ -71,7 +92,9 @@ enum PrivacyFixtures {
         c("没有凭据时不做任何删除", PrivacyControls.deleteAllCredentials(has: { _ in false }, delete: { _ in false }) == (0, 0))
 
         // MARK: Notices and terms
-        c("文档文件名按语言区分", LegalDocument.privacy.fileName(language: "en") == "PRIVACY.md" && LegalDocument.terms.fileName(language: "zh-Hans") == "TERMS.zh-CN.md")
+        c("文档文件名按语言区分", LegalDocument.privacy.fileName(language: "en") == "PRIVACY.md" && LegalDocument.privacy.fileName(language: "ja") == "PRIVACY.md" && LegalDocument.terms.fileName(language: "zh-Hant") == "TERMS.md" && LegalDocument.terms.fileName(language: "zh-Hans") == "TERMS.zh-CN.md")
+        c("没有自己文档的界面语言会提示打开的是英文版", AppLanguage.bundled.allSatisfy { LegalDocument.writtenLanguages.contains($0) || LegalDocument.privacy.fileName(language: $0) == "PRIVACY.md" })
+        c("只有繁体中文界面另给简体中文版入口", AppLanguage.bundled.filter { LegalDocument.secondLanguage(for: $0) != nil } == ["zh-Hant"] && LegalDocument.secondLanguage(for: "zh-Hant") == "zh-Hans")
         if let legal = Bundle.main.resourceURL?.appendingPathComponent("legal"), FileManager.default.fileExists(atPath: legal.path) {
             for doc in LegalDocument.allCases {
                 let en = doc.text(language: "en"), zh = doc.text(language: "zh-Hans")

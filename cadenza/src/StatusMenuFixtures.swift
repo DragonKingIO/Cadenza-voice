@@ -3,7 +3,7 @@ import AppKit
 enum StatusMenuFixtures {
     static func snapshot(_ state:String)->StatusMenuSnapshot {
         var s=StatusMenuSnapshot();s.shortcut="左 Option";s.engine="iflytek";s.mode="hold"
-        if L10n.language == "en" {s.shortcut="Left Option"}
+        if !L10n.language.hasPrefix("zh") {s.shortcut="Left Option"}
         s.engines=[.init(title:L10n.tr("engine.apple"),value:"apple",available:true),.init(title:L10n.tr("engine.iflytek"),value:"iflytek",available:true),.init(title:L10n.tr("engine.volcengine"),value:"volcengine",available:false)]
         s.microphones=[.init(title:L10n.tr("ui.04b77083689b"),value:"",available:true),.init(title:"USB Microphone",value:"fixture-mic",available:true)]
         s.hasResult=true;s.toggleAvailable=true

@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Adding a third language still needs some code work (see cadenza/docs/DEVELOPING.md). Opening this issue lets us coordinate.
+        See "Interface languages" in cadenza/docs/DEVELOPING.md for the languages the app already has. Opening this issue lets us coordinate.
   - type: input
     id: language
     attributes: { label: Language and region (语言和地区), placeholder: "French (France)" }

@@ -992,11 +992,13 @@
 "local.pending" = "装好模型后会自动改用本地识别。";
 "local.fallback.download" = "去下载本地模型";
 "language.system" = "跟随系统";
-"language.zh" = "简体中文";
-"language.en" = "English";
+"language.self" = "简体中文";
+"language.name.zh-Hans" = "简体中文";
+"language.name.zh-Hant" = "繁体中文";
+"language.name.ja" = "日语";
 "general.title" = "通用";
 "general.language" = "语言";
-"general.language.hint" = "切换后立即生效。macOS 自己弹出的权限提示和应用名称仍跟随系统语言。";
+"general.language.hint" = "“跟随系统”使用 macOS 的语言，没有对应翻译时用英文。切换后立即生效。macOS 自己弹出的权限提示和应用名称仍跟随系统语言。";
 "general.appearance" = "外观";
 "appearance.system" = "跟随系统";
 "appearance.light" = "浅色";
@@ -1022,6 +1024,8 @@
 "legal.header" = "文档";
 "legal.privacy" = "隐私说明";
 "legal.terms" = "使用条款";
+"legal.englishOnly" = "隐私说明与使用条款只有英文和简体中文版本，链接打开的是英文版。";
+"legal.inSimplifiedChinese" = "%@（简体中文版）";
 "legal.status" = "你的同意";
 "legal.accepted" = "已同意版本 %@";
 "legal.notAccepted" = "尚未同意";
@@ -1056,6 +1060,8 @@
 "onboard.method.cloud" = "云端服务";
 "onboard.method.cloud.detail" = "某些语言可能更准确。需要你自己的服务商账号。只有你对该服务商同意后才会上传音频。";
 "onboard.method.needSystem" = "系统识别还没准备好，请检查上一步的权限。";
+"onboard.method.needDeviceLanguage" = "这台 Mac 无法在本机识别这种语言。请换一种本机支持的语言，或在上面选择其他方式。";
+"onboard.method.deviceLanguages" = "本机可识别的语言";
 "onboard.method.needLocal" = "还没有安装本地模型。请先在设置里下载，之后这个选择会自动生效。";
 "onboard.method.needCloud" = "请先在设置里填入服务商密钥并确认同意。";
 "onboard.method.open" = "打开设置";
@@ -1102,6 +1108,9 @@
 "engine.section.local" = "在这台 Mac 上识别 · 不上传任何内容";
 "engine.section.cloud" = "云端服务 · 会发送录音，需要账号";
 "engine.section.system" = "Mac 自带";
+"engine.recognitionLanguage" = "识别语言";
+"engine.recognitionLanguage.hint" = "识别语言是你说话用的语言，供 Mac 自带识别使用，和软件的界面语言是两回事。本机模型和能自动判断语言的云端服务可能把它当作参考。";
+"engine.localModel.uncovered" = "当前的识别方式没有支持以下语言的本机模型：%@。这时不能指望本机识别或离线兜底。请安装或选择支持的模型，或更换语言。";
 "engine.use" = "使用";
 "engine.configured" = "已配置";
 "engine.notConfigured" = "未配置，需要你自己的账号";

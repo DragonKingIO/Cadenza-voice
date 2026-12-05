@@ -62,6 +62,9 @@ final class SettingsModel {
     var engine: ASREngine = .apple
     var languageIndex = 0
     var allowCloud = false
+    var recognitionLocale = ""
+    /// The languages a local model has to cover for the recognition in use; empty when none takes part.
+    var localModelLanguages: [String] = []
     var consent = false
     var credentialsConfigured = false
     var localSettings = LocalModelSettings()
@@ -194,7 +197,9 @@ final class SettingsModel {
         put(\.localOnlyOn, LocalOnlyMode.enabled)
         if engine != .apple && engine != .local, DataDirectory.defaults.string(forKey: Self.lastCloudKey) != engine.rawValue { DataDirectory.defaults.set(engine.rawValue, forKey: Self.lastCloudKey) }
         put(\.allowCloud, cfg.allowCloudRecognition)
+        put(\.recognitionLocale, RecognitionLanguage.normalized(cfg.recognitionLocale))
         put(\.localSettings, cfg.localModel)
+        put(\.localModelLanguages, RecognitionLanguage.localModelLanguages(cfg))
         put(\.consent, cfg.options(engine).consent)
         let probe = probes(cfg, engine: engine, reuse: reusingProbes)
         put(\.credentialsConfigured, probe.credentials)
@@ -308,8 +313,11 @@ final class SettingsModel {
             let selected = FallbackPolicy.resolvePrimary(settings: localSettings, ready: ready, recognitionLocale: store?.config.recognitionLocale ?? "en-US")
             return L10n.format("mode.local", selected?.name() ?? L10n.tr("local.primary.unavailable"))
         default:
-            let hasModel = LocalModelCenter.shared.installedEntries.contains { LocalModelCatalog.usable($0) }
-            return L10n.format(localSettings.enabled && hasModel ? "mode.cloud.fallback" : "mode.cloud", engine.title)
+            let ready = LocalModelCenter.shared.installedEntries.filter { LocalModelCatalog.usable($0) }
+            // The fallback is announced only when a model would really take over for this service and its language.
+            _ = (localModelLanguages, localSettings)
+            let covered = store.map { RecognitionLanguage.hasLocalModel($0.config, ready: ready) } ?? false
+            return L10n.format(covered ? "mode.cloud.fallback" : "mode.cloud", engine.title)
         }
     }
     var primaryModelName: String {
@@ -394,6 +402,25 @@ final class SettingsModel {
             c.iflytekLanguage = ["zh_cn", "en_us", "auto"][max(0, min(2, i))]
             if i < 2 { c.recognitionLocale = i == 0 ? "zh-CN" : "en-US" }
         }; store?.save(); sync()
+    }
+    /// The iFLYTEK service has a language setting of its own; Chinese and English keep it in step, other languages leave it.
+    func setRecognitionLocale(_ identifier: String) {
+        guard !identifier.isEmpty, identifier != recognitionLocale else { return }
+        persist { c in
+            c.recognitionLocale = identifier
+            if c.iflytekLanguage != "auto" {
+                if identifier.hasPrefix("en-") { c.iflytekLanguage = "en_us" } else if identifier.hasPrefix("zh-") { c.iflytekLanguage = "zh_cn" }
+            }
+        }
+    }
+    /// The languages left without a local model although some are installed. Read from the settings as they are, so it
+    /// holds however they came about: this page, a service's own form, another recognizer taken up, or an earlier run.
+    func uncoveredLanguages(ready: [LocalModelEntry], supported: Bool = LocalTranscriberLoader.supported) -> [String] {
+        // Reading these makes the page follow them; the answer itself comes from the saved configuration.
+        let languages = localModelLanguages
+        _ = (engine, localSettings)
+        guard let config = store?.config, RecognitionLanguage.lacksLocalModel(config, ready: ready, supported: supported) else { return [] }
+        return languages
     }
     func setAllowCloud(_ on: Bool) { _ = store?.mutate { $0.allowCloudRecognition = on }; store?.save(); sync() }
     /// "Hold ⌥ · Tap ⌃⌥D": what is on, in words for the summary.
@@ -851,6 +878,8 @@ struct EngineSettingsView: View {
                 LabeledContent { InfoPill(text: model.primaryModelName, symbol: "waveform") } label: { SettingLabel(L10n.tr("engine.current"), symbol: "waveform", tint: .indigo) }
                 Toggle(isOn: Binding(get: { model.localOnlyOn }, set: { model.setLocalOnly($0); model.onSettingsChanged?() })) { SettingLabel(L10n.tr("localonly.toggle"), symbol: "lock.shield.fill", tint: .green) }
                 if !model.localOnlyMessage.isEmpty { Callout(.warning, model.localOnlyMessage) }
+                let uncovered = model.uncoveredLanguages(ready: readyEntries)
+                if !uncovered.isEmpty { Callout(.warning, L10n.format("engine.localModel.uncovered", RecognitionLanguage.names(uncovered, interfaceLanguage: L10n.language))) }
             } footer: { FooterNote(L10n.tr("localonly.footer")) }
 
             if visibleTabs.count > 1 {
@@ -900,10 +929,14 @@ struct EngineSettingsView: View {
                 Section {
                     EngineRow(symbol: "laptopcomputer", tint: Color(nsColor: .systemGray), title: L10n.tr("engine.system.title"), subtitle: L10n.tr("engine.system.sub"), active: model.engine == .apple,
                               actionTitle: L10n.tr("engine.use"), canAct: true, action: { model.chooseScope(.system); model.onSettingsChanged?() })
+                    Picker(selection: Binding(get: { model.recognitionLocale }, set: { model.setRecognitionLocale($0) })) {
+                        ForEach(RecognitionLanguage.options(current: model.recognitionLocale, supported: RecognitionLanguage.systemSupported, interfaceLanguage: L10n.language), id: \.id) { Text($0.name).tag($0.id) }
+                    } label: { SettingLabel(L10n.tr("engine.recognitionLanguage"), symbol: "character.bubble.fill", tint: .blue) }
+                    .neutralMenu().disabled(model.listening || model.recognizing)
                     if model.engine == .apple {
                         Toggle(isOn: Binding(get: { model.allowCloud }, set: { value in model.persist { $0.allowCloudRecognition = value } })) { SettingLabel(L10n.tr("engine.appleCloud"), symbol: "icloud.fill", tint: .cyan) }
                     }
-                } header: { Text(L10n.tr("engine.section.system")) }
+                } header: { Text(L10n.tr("engine.section.system")) } footer: { FooterNote(L10n.tr("engine.recognitionLanguage.hint")) }
             }
         }
         .onAppear { tab = model.requestedEngineTab ?? EngineTab(scope: model.scope); model.requestedEngineTab = nil; if !visibleTabs.contains(tab) { tab = .local } }

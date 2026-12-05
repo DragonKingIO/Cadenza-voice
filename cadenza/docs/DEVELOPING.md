@@ -66,7 +66,7 @@ credentials in memory (see [Test](#test)).
 
 ### Names you will see in the code
 
-The product is **Cadenza** (English) and **随言** (Simplified Chinese); user-visible names always come from `Brand.name`.
+The product is **Cadenza**; the Simplified and Traditional Chinese interfaces call it **随言** and **隨言**. User-visible names always come from `Brand.name`.
 The executable, Bundle ID (`local.cadenza.app`), Keychain service and support folder (`~/Library/Application Support/Cadenza`)
 all use the current name. Installs from before the rename keep working: `LegacyMigration.swift` moves the old folder,
 preferences and saved credentials once (macOS may ask once to allow access to the old Keychain items; choose Always Allow).
@@ -88,7 +88,7 @@ BIN="$T"/*.app/Contents/MacOS/Cadenza
 "$BIN" --selftest-asr-entry
 "$BIN" --selftest-local-model
 "$BIN" --selftest-trigger-stage2
-"$BIN" --check-brand-resources         # both languages have the same keys
+"$BIN" --check-brand-resources         # every language is complete and consistent
 ./cadenza/trigger-state-machine/run-tests.sh
 ```
 
@@ -149,23 +149,38 @@ network.
 | `docs/` | Technical documentation |
 | `tools/` | Helper scripts, including `check-no-secrets.sh` |
 
-## Adding a language
+## Interface languages
 
-The app currently ships English and Simplified Chinese, and the language list is **not yet data-driven**. A translation is
-more than a strings file: the list of languages is written out in code in several places. Today a third language needs:
+The interface ships in English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, Spanish, French,
+Brazilian Portuguese and Russian. "Follow system" (the default) takes the first language of the macOS list that the app has,
+and English when it has none; see `AppLanguage.bestMatch` in `src/Brand.swift`.
 
-1. `resources/<code>.lproj/Localizable.strings` and `InfoPlist.strings`, translated from `resources/en.lproj`. Keep every key,
-   keep `%@`/`%d`/`%.1f` placeholders in the same order, and keep product names out of the strings (they come from
-   `Brand.name`).
-2. A new case in `AppLanguage` and its title key (`src/Brand.swift`), the language list inside `L10n.verifyResources` (it
-   currently compares English with Simplified Chinese only), the bundled copies in `build.sh`, the localized privacy and terms
-   documents (`PRIVACY.<code>.md`, `TERMS.<code>.md`, see `PrivacySupport.swift`), and the per-language names in
-   `LocalModelCatalog.swift`.
-3. `--check-brand-resources` must pass, and the busiest pages should be previewed with `--ui-language=<code>`.
+The recognition language (`recognitionLocale`) is a separate setting. A new configuration takes the first language of the macOS
+list that `SFSpeechRecognizer` supports, else `en-US` (`src/RecognitionLanguage.swift`). It does not follow the interface
+language chosen in the app, and saved configurations are never changed.
 
-Making the language list data-driven, so that a translation is only a strings file plus one table entry, is on the roadmap
-and would be a very welcome contribution. If you want to translate, open an **Add a language** issue first so that we can
-coordinate this work.
+Only English and Simplified Chinese were written by the maintainer. **The other translations were produced by machine and have
+not been reviewed by native speakers**; corrections are very welcome. The privacy notice and terms exist in English and
+Simplified Chinese only, and every other interface shows the English ones.
+
+### Adding or changing a string
+
+Add the key to `resources/en.lproj` and `resources/zh-Hans.lproj`, then run `tools/sync-strings.py`: it copies the English
+text into the other languages under a "Not translated yet" comment. Translate what you can. A translation may reorder
+arguments (`%2$@`), but not add, drop or retype them.
+
+### Adding a language
+
+1. `resources/<code>.lproj/` with `Localizable.strings`, `InfoPlist.strings` (app name and permission prompts) and
+   `Catalog.strings` (the `model.<id>.name` and `.summary` of every built-in model).
+2. A case in `AppLanguage` (`src/Brand.swift`), the code in `CFBundleLocalizations` (`build.sh`), and `language.self` in the
+   new table: the name of the language in that language. Chinese and Japanese names also need `language.name.<code>` in
+   every table, for interfaces that do not use Chinese characters.
+3. Optionally, the language in the `name` and `description` of the packs in `vocab/` (missing ones show in English).
+4. `--check-brand-resources` must pass, and the busiest pages should be previewed with `--ui-language=<code>`.
+
+Right-to-left languages need layout work first. If you want to translate, open an **Add a language** issue so that we can
+coordinate.
 
 ## Adding a local model
 

@@ -1,0 +1,5 @@
+"CFBundleName" = "Cadenza";
+"CFBundleDisplayName" = "Cadenza";
+"NSBluetoothAlwaysUsageDescription" = "Cadenza verwendet Bluetooth, um deine Sprachfernbedienung zu verbinden, damit du mit ihrer Mikrofontaste diktieren kannst.";
+"NSMicrophoneUsageDescription" = "Cadenza verwendet das Mikrofon, um deine Sprache in Text umzuwandeln.";
+"NSSpeechRecognitionUsageDescription" = "Cadenza verwendet die Spracherkennung, um deine Sprache in Text umzuwandeln.";

@@ -10,7 +10,7 @@ real contributions. 中文说明见本文末尾。
 |---|---|
 | Report a bug | Open an issue with the **Bug report** form. Do not attach recordings, transcripts or unredacted logs. |
 | Suggest a feature | **Feature request** form; for large changes please discuss before writing code. |
-| Translate the app into your language | **Add a language** form first: adding a third language still needs some code work, see [Adding a language](cadenza/docs/DEVELOPING.md#adding-a-language). |
+| Translate the app into your language | **Add a language** form for a new language, or a pull request that corrects an existing translation; see [Interface languages](cadenza/docs/DEVELOPING.md#interface-languages). |
 | Propose a speech model | **Model request** form. We need the license, size, checksum and benchmark numbers. |
 | Add a cloud speech service | **Cloud provider** form, then [Adding a cloud provider](cadenza/docs/DEVELOPING.md#adding-a-cloud-provider). |
 | Add terms to the shared vocabulary | Use the **Vocabulary term** form, or edit or add a JSON file in [`cadenza/vocab`](cadenza/vocab/README.md) and open a pull request. No code needed; `--selftest` checks the file. We collect words and the spellings you have really seen, never sentences, transcripts or recordings. |
@@ -46,8 +46,8 @@ Cadenza's promise is that nothing leaves the Mac unless the user turns it on. Ev
 ## Project rules
 
 - Discuss large changes in an issue before implementation.
-- User-facing text belongs in `Localizable.strings` for English and Simplified Chinese. Product names come from
-  `Brand.name`. Follow [BRAND.md](BRAND.md). Never show both product names in one UI.
+- User-facing text belongs in `Localizable.strings`: write English and Simplified Chinese, then run
+  `cadenza/tools/sync-strings.py` so that every language has the key. Product names come from `Brand.name`. Follow [BRAND.md](BRAND.md). Never show both product names in one UI.
 - Trigger behavior has one state owner, `TriggerStateMachine`, and deterministic tests using an injected monotonic clock.
   Run `./cadenza/trigger-state-machine/run-tests.sh`.
 - Do not change the Bundle ID, signing identity, Keychain identifiers or compatibility storage paths during a branding change.

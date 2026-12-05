@@ -89,7 +89,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <dict>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
-    <key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hans</string></array>
+    <key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hans</string><string>zh-Hant</string><string>ja</string><string>ko</string><string>de</string><string>es</string><string>fr</string><string>pt-BR</string><string>ru</string></array>
     <key>CFBundleName</key><string>Cadenza</string>
     <key>CFBundleDisplayName</key><string>Cadenza</string>
     <key>CFBundleIdentifier</key><string>local.cadenza.app</string>
@@ -130,12 +130,12 @@ if [ -d resources/character ]; then ditto resources/character "$APP/Contents/Res
 # Shared vocabulary packs (cadenza/vocab); the app ignores a pack that is not valid, and --selftest fails on one.
 rm -rf "$APP/Contents/Resources/vocab"
 if [ -d vocab ]; then mkdir -p "$APP/Contents/Resources/vocab"; cp vocab/*.json "$APP/Contents/Resources/vocab/"; fi
-for LANGUAGE_DIR in resources/en.lproj resources/zh-Hans.lproj; do
+# Every resources/<code>.lproj is bundled; --check-brand-resources verifies that each language in the app is complete.
+for LANGUAGE_DIR in resources/*.lproj; do
     ditto "$LANGUAGE_DIR" "$APP/Contents/Resources/$(basename "$LANGUAGE_DIR")"
-done
-for LANGUAGE in en zh-Hans; do
-    plutil -lint "$APP/Contents/Resources/$LANGUAGE.lproj/Localizable.strings"
-    plutil -lint "$APP/Contents/Resources/$LANGUAGE.lproj/InfoPlist.strings"
+    for TABLE in "$APP/Contents/Resources/$(basename "$LANGUAGE_DIR")"/*.strings; do
+        plutil -lint "$TABLE"
+    done
 done
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 

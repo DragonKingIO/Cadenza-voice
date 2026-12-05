@@ -204,9 +204,14 @@ struct BridgeConfig: Codable {
 
     /// The configuration that a new data folder starts with. A folder given with `--data-dir` starts with the hold shortcut
     /// off, so that a copy that runs next to the installed app does not also record when the person holds the same key.
-    static func initial(customFolder: URL?) -> BridgeConfig {
+    /// With the Mac's preferred languages, recognition starts in the first one it supports (see `RecognitionLanguage`).
+    static func initial(customFolder: URL?, preferredLanguages: [String] = [], supportedLocales: [String] = []) -> BridgeConfig {
         var c = BridgeConfig.default()
         if customFolder != nil { c.holdShortcutEnabled = false }
+        if !preferredLanguages.isEmpty {
+            c.recognitionLocale = RecognitionLanguage.preferred(preferredLanguages, supported: supportedLocales)
+            if c.recognitionLocale.hasPrefix("en-") { c.iflytekLanguage = "en_us" }
+        }
         return c
     }
 
@@ -375,7 +380,7 @@ final class ConfigStore {
 
     private static let isolatedSelfTestFile=FileManager.default.temporaryDirectory.appendingPathComponent("trigger-regression-"+UUID().uuidString).appendingPathComponent("config.json")
     /// `initial` is the configuration that the store writes when the file does not exist yet.
-    init(fileURL requestedFileURL:URL=AppPaths.configFile,initial:BridgeConfig = .default(),writeFile:@escaping(Data,URL)throws->Void={data,url in try data.write(to:url,options:.atomic)}) {
+    init(fileURL requestedFileURL:URL=AppPaths.configFile,initial:@autoclosure()->BridgeConfig = .default(),writeFile:@escaping(Data,URL)throws->Void={data,url in try data.write(to:url,options:.atomic)}) {
         // Every self-test suite works on a scratch config; only "--selftest" used to, so the others read and could pick up the person's own settings.
         let fileURL=CommandLine.arguments.contains(where:{$0.hasPrefix("--selftest")}) && requestedFileURL == AppPaths.configFile ? Self.isolatedSelfTestFile:requestedFileURL
         self.fileURL=fileURL;self.writeFile=writeFile
@@ -396,7 +401,7 @@ final class ConfigStore {
                 validationErrors = ["配置文件解析失败，已用内置默认"]
                 holdDefaults(reason: "decode-failed")
             } else {
-                config = initial
+                config = initial()
                 Log.write("config-defaults-applied reason=file-missing")
                 save() // 首次运行写出有效默认配置，保证菜单编辑/重载路径可用
                 Log.write("first-run default-config-written")

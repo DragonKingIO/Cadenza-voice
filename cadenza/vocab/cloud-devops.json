@@ -3,11 +3,27 @@
  "id": "cloud-devops",
  "name": {
   "en": "Cloud and DevOps",
-  "zh-Hans": "云与运维"
+  "zh-Hans": "云与运维",
+  "zh-Hant": "雲端與維運",
+  "ja": "クラウドとDevOps",
+  "ko": "클라우드 및 DevOps",
+  "de": "Cloud und DevOps",
+  "es": "Nube y DevOps",
+  "fr": "Cloud et DevOps",
+  "pt-BR": "Nuvem e DevOps",
+  "ru": "Облака и DevOps"
  },
  "description": {
   "en": "Cloud providers, containers, CI/CD, operating systems and monitoring.",
-  "zh-Hans": "云厂商、容器、持续集成与部署、操作系统和监控。"
+  "zh-Hans": "云厂商、容器、持续集成与部署、操作系统和监控。",
+  "zh-Hant": "雲端供應商、容器、持續整合與部署、作業系統和監控。",
+  "ja": "クラウドプロバイダ、コンテナ、CI/CD、OS、監視。",
+  "ko": "클라우드 제공업체, 컨테이너, CI/CD, 운영 체제, 모니터링.",
+  "de": "Cloud-Anbieter, Container, CI/CD, Betriebssysteme und Monitoring.",
+  "es": "Proveedores de nube, contenedores, CI/CD, sistemas operativos y monitorización.",
+  "fr": "Fournisseurs cloud, conteneurs, CI/CD, systèmes d’exploitation et supervision.",
+  "pt-BR": "Provedores de nuvem, contêineres, CI/CD, sistemas operacionais e monitoramento.",
+  "ru": "Облачные провайдеры, контейнеры, CI/CD, операционные системы и мониторинг."
  },
  "license": "CC0-1.0",
  "default": true,

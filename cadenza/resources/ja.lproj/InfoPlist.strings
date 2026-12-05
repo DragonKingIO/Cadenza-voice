@@ -1,0 +1,5 @@
+"CFBundleName" = "Cadenza";
+"CFBundleDisplayName" = "Cadenza";
+"NSBluetoothAlwaysUsageDescription" = "Cadenzaは、音声リモコンに接続し、そのマイクボタンで音声入力できるようにするためにBluetoothを使用します。";
+"NSMicrophoneUsageDescription" = "Cadenzaは、あなたの音声をテキストに変換するためにマイクを使用します。";
+"NSSpeechRecognitionUsageDescription" = "Cadenzaは、あなたの音声をテキストに変換するために音声認識を使用します。";

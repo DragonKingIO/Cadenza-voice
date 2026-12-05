@@ -5,6 +5,22 @@ What changed in each version, for people who use Cadenza. The format follows
 Each release is also published, with its package and checksum, on
 [GitHub Releases](https://github.com/DragonKingIO/Cadenza-voice/releases).
 
+## Unreleased
+
+### Added
+- Eight more interface languages: Traditional Chinese, Japanese, Korean, German, Spanish, French, Brazilian Portuguese and Russian. These translations were produced by machine and have not been reviewed by native speakers. The privacy notice and terms are available in English and Simplified Chinese only.
+- A "Recognition language" choice on the speech recognition page, under the Mac's built-in recognition.
+- Interfaces without their own privacy notice and terms say next to the links that the English text opens. The Traditional Chinese interface also links the Simplified Chinese text.
+
+### Changed
+- A new installation starts with the first language of your macOS language list that the Mac's built-in recognition supports, and with English when it supports none. Before, every new installation started with Mandarin. Existing settings are not changed. The setup guide shows the recognition language next to the built-in recognition, and when this Mac cannot recognize it by itself, lists the languages it can.
+- Saving the iFLYTEK settings changes the recognition language only when you changed the language there.
+- The speech recognition page warns when local models are installed but none that would be taken lists the language in use, whether for local recognition or as the fallback of a cloud service. This includes a local model chosen by hand. The summary of a cloud service mentions a fallback only when one covers that language.
+- "Follow system" now picks the first language in your macOS language list that the app has, and English when it has none. Traditional Chinese systems get the Traditional Chinese interface.
+- The language choice in the setup guide is a menu.
+
+The recognition language is a setting of its own: choosing an interface language does not change it.
+
 ## 1.2.2 — 2026-10-12
 
 ### Fixed

@@ -38,6 +38,7 @@ enum SelfTest {
         PrivacyFixtures.run(check)
         LegacyMigrationFixtures.run(check)
         DataDirectoryFixtures.run(check)
+        RecognitionLanguageFixtures.run(check)
         OCRLocalFixtures.run(check)
         TextPolishFixtures.run(check)
         ClipRecognitionFixtures.run(check)

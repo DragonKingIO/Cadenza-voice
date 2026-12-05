@@ -132,8 +132,8 @@ struct LocalModelEntry: Codable, Equatable, Identifiable {
         profile = try d.decodeIfPresent(LocalModelProfile.self, forKey: .profile)
     }
 
-    func name(_ language: String = L10n.language) -> String { displayName[language] ?? displayName["en"] ?? id }
-    func detail(_ language: String = L10n.language) -> String { summary[language] ?? summary["en"] ?? "" }
+    func name(_ language: String = L10n.language) -> String { displayName[language] ?? L10n.catalog("model.\(id).name", language: language) ?? displayName["en"] ?? id }
+    func detail(_ language: String = L10n.language) -> String { summary[language] ?? L10n.catalog("model.\(id).summary", language: language) ?? summary["en"] ?? "" }
 }
 
 struct LocalModelManifest: Codable, Equatable {
