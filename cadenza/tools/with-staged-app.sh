@@ -9,7 +9,7 @@
 # Only modes that never ask macOS about permissions are accepted (TCC.isolatedPrefixes in src/TCC.swift): a copy signed
 # differently from the installed app that asks makes macOS drop the installed app's grants. An --inspect-page run gets
 # its own temporary data folder unless you pass --data-dir.
-# CADENZA_STAGED_ZIP names another package.
+# CADENZA_STAGED_ZIP names another package. A package built from other sources than this checkout's is refused.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ZIP="${CADENZA_STAGED_ZIP:-$PWD/build/stage.noindex/Cadenza.app.zip}"
@@ -39,6 +39,12 @@ trap cleanup EXIT
 mkdir "$WORK/app"
 ditto -x -k "$ZIP" "$WORK/app"
 APP=$(ls -d "$WORK"/app/*.app | head -1)
+# The isolated modes above were read from this checkout, so the package has to come from the same sources.
+BUILT=$(/usr/libexec/PlistBuddy -c 'Print :CadenzaSourceStamp' "$APP/Contents/Info.plist" 2>/dev/null || true)
+if [ "$BUILT" != "$(./tools/source-stamp.sh)" ]; then
+    echo "ERROR: $ZIP was not built from the sources in this checkout; run ./cadenza/build.sh --stage-only" >&2
+    exit 67
+fi
 # Some suites compare files in the checkout by relative path, so they run from the repository root.
 cd ..
 if [ "$1" = "--suites" ]; then

@@ -1,6 +1,8 @@
 # Every network destination named in the app's source (fixtures excluded). check-rules.py fails on a host that is not here,
 # so adding one is a visible, reviewed change: it must be something the user turns on and PRIVACY.md describes.
 127.0.0.1
+\(p).api.cognitive.microsoft.com
+\(p).stt.speech.microsoft.com
 aip.baidubce.com
 api.anthropic.com
 api.assemblyai.com
@@ -39,7 +41,7 @@ huggingface.co
 hunyuan.cloud.tencent.com
 iat-api.xfyun.cn
 localhost
-nls-gateway-
+nls-gateway-\(options.region).aliyuncs.com
 nls-meta.cn-shanghai.aliyuncs.com
 nls-portal.console.aliyun.com
 ocr.tencentcloudapi.com

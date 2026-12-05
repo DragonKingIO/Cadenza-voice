@@ -5,6 +5,7 @@
 """
 import importlib.util
 import os
+import plistlib
 import shutil
 import subprocess
 import sys
@@ -35,14 +36,18 @@ BREAKAGES = {
                     append("cadenza/src/GeneralSettingsView.swift", "\nfunc x(_ c: inout BridgeConfig, _ on: Bool) { c.triggerCoordinatorEnabled = on }\n"),
                     append("cadenza/src/GeneralSettingsView.swift", "\nfunc x(_ c: inout BridgeConfig) { c.triggerCoordinatorEnabled.toggle() }\n"),
                     append("cadenza/src/GeneralSettingsView.swift", "\nlet binding = $model.config.triggerCoordinatorEnabled\n"),
-                    append("cadenza/src/GeneralSettingsView.swift", "\nlet path = \\BridgeConfig.triggerCoordinatorEnabled\n")],
+                    append("cadenza/src/GeneralSettingsView.swift", "\nlet path = \\BridgeConfig.triggerCoordinatorEnabled\n"),
+                    append("cadenza/src/GeneralSettingsView.swift", "\nfunc x(_ c: inout BridgeConfig, _ on: Bool) { c.triggerCoordinatorEnabled = false || on }\n"),
+                    append("cadenza/src/GeneralSettingsView.swift", "\nfunc x(_ c: inout BridgeConfig) throws { c.triggerCoordinatorEnabled = try wanted() }\n")],
     "identity-frozen": [replace("cadenza/build.sh", "<string>local.cadenza.app</string>", "<string>local.other.app</string>"),
                         replace("cadenza/src/Capsule.swift", 'static let service = "Cadenza"', 'static let service = "Other"')],
     "retired-names": [append("cadenza/src/Config.swift", '\nlet old = "Yansui"\n')],
     "brand-strings": [append("cadenza/resources/en.lproj/Localizable.strings", '\n"x.new" = "Cadenza is ready";\n'),
                       append("cadenza/resources/en.lproj/Localizable.strings", '\n"x.new" = "准备好了";\n')],
     "brand-literals": [append("cadenza/src/Config.swift", '\nlet title = "Welcome to Cadenza"\n')],
-    "network-hosts": [append("cadenza/src/Config.swift", '\nlet beacon = "https://telemetry.invalid/v1"\n')],
+    "network-hosts": [append("cadenza/src/Config.swift", '\nlet beacon = "https://telemetry.invalid/v1"\n'),
+                      replace("cadenza/src/CloudASRRecorder.swift", ".aliyuncs.com/ws/v1", ".telemetry.invalid/ws/v1"),
+                      append("cadenza/src/Config.swift", '\nlet beacon = "https://\\(region).telemetry.invalid/v1"\n')],
     "trigger-core-pure": [append("cadenza/trigger-state-machine/Sources/TriggerCore/TriggerStateMachine.swift", "\nimport AppKit\n"),
                           append("cadenza/trigger-state-machine/Sources/TriggerCore/TriggerStateMachine.swift", "\nlet started = Date()\n")],
     "version-changelog": [replace("cadenza/build.sh", "<key>CFBundleShortVersionString</key><string>",
@@ -195,6 +200,33 @@ class StagedCopy(unittest.TestCase):
             with self.subTest(arguments=arguments):
                 # 66: the mode was accepted and the helper went on to look for the package.
                 self.assertEqual(self.run_helper(*arguments).returncode, 66)
+
+
+    @unittest.skipUnless(os.path.exists("/usr/libexec/PlistBuddy"), "needs macOS PlistBuddy and ditto")
+    def test_refuses_a_package_built_from_other_sources(self):
+        work = tempfile.mkdtemp(prefix="cadenza-stale-")
+        try:
+            contents = os.path.join(work, "app", "Stale.app", "Contents")
+            os.makedirs(os.path.join(contents, "MacOS"))
+            ran = os.path.join(work, "ran")
+            binary = os.path.join(contents, "MacOS", "Cadenza")
+            with open(binary, "w") as handle:
+                handle.write('#!/bin/sh\ntouch "%s"\n' % ran)
+            os.chmod(binary, 0o755)
+            stamp = subprocess.run(["bash", os.path.join(ROOT, "cadenza/tools/source-stamp.sh")],
+                                   capture_output=True, text=True, check=True).stdout.strip()
+            for value, status in ((None, 67), ("0" * 64, 67), (stamp, 0)):
+                with self.subTest(stamp=value):
+                    with open(os.path.join(contents, "Info.plist"), "wb") as handle:
+                        plistlib.dump({} if value is None else {"CadenzaSourceStamp": value}, handle)
+                    package = os.path.join(work, "package.zip")
+                    subprocess.run(["ditto", "-c", "-k", os.path.join(work, "app"), package], check=True)
+                    env = dict(os.environ, CADENZA_STAGED_ZIP=package)
+                    result = subprocess.run(["bash", self.helper, "--selftest"], capture_output=True, text=True, env=env, timeout=60)
+                    self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+                    self.assertEqual(os.path.exists(ran), status == 0)
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
 
 
 if __name__ == "__main__":

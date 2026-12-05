@@ -117,6 +117,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </dict>
 </plist>
 PLIST
+/usr/libexec/PlistBuddy -c "Add :CadenzaSourceStamp string $(./tools/source-stamp.sh)" "$APP/Contents/Info.plist"
 mkdir -p "$APP/Contents/Resources"
 cp LICENSE "$APP/Contents/Resources/LICENSE"
 # Third-party notices and the license texts of the code linked in from third_party (see licenses/README.md);

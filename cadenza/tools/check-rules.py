@@ -103,9 +103,11 @@ def trigger_off(repo):
     if not re.search(r"forKey:\s*\.triggerCoordinatorEnabled\)\s*\?\?\s*false", config):
         yield "cadenza/src/Config.swift: a saved configuration without triggerCoordinatorEnabled must decode to false"
     for path in repo.swift():
-        # Any write that is not plainly "false" (or the decoder above), including a toggle or a SwiftUI binding.
-        writes = r"triggerCoordinatorEnabled\s*=(?!=)(?!\s*(?:false|try)\b)|triggerCoordinatorEnabled\.toggle|\$[A-Za-z_][\w.]*\btriggerCoordinatorEnabled|\\[A-Z]?\w*\.triggerCoordinatorEnabled"
-        if path not in TRIGGER_ON_FILES and re.search(writes, repo.read(path)):
+        # Any write whose whole value is not "false" (or exactly the decoder above), including a toggle or a SwiftUI binding.
+        plain = r"\s*false[ \t]*(?:[;}]|//|$)"
+        decoder = r"\s*try d\.decodeIfPresent\(Bool\.self, forKey: \.triggerCoordinatorEnabled\) \?\? false[ \t]*$"
+        writes = r"triggerCoordinatorEnabled\s*=(?!=)(?!%s)(?!%s)|triggerCoordinatorEnabled\.toggle|\$[A-Za-z_][\w.]*\btriggerCoordinatorEnabled|\\[A-Z]?\w*\.triggerCoordinatorEnabled" % (plain, decoder)
+        if path not in TRIGGER_ON_FILES and re.search(writes, repo.read(path), re.M):
             yield "%s: can switch triggerCoordinatorEnabled on" % path
 
 
@@ -161,13 +163,20 @@ def brand_literals(repo):
                 yield '%s:%d: "%s" hardcodes a product name; use Brand.name' % (path, number, literal[:60])
 
 
+# One piece of a host name as Swift writes it: a plain character or a \(...) interpolation (one level of nested brackets).
+INTERPOLATION = r"\\\((?:[^()\"]|\([^()\"]*\))*\)"
+HOST = r"(?:https?|wss?)://((?:%s|[A-Za-z0-9])(?:%s|[A-Za-z0-9.\-])*)" % (INTERPOLATION, INTERPOLATION)
+
+
 def source_hosts(repo):
     hosts = {}
     for path in repo.swift(fixtures=False):
         if path.endswith("SelfTest.swift"):
             continue
-        for host in re.findall(r"(?:https?|wss?)://([A-Za-z0-9][A-Za-z0-9.\-]*)", repo.read(path)):
-            hosts.setdefault(host.rstrip(".").lower(), path)
+        for host in re.findall(HOST, repo.read(path)):
+            # A host that is nothing but interpolations is an address the user typed; there is no name to review.
+            if re.search("[A-Za-z0-9]", re.sub(INTERPOLATION, "", host)):
+                hosts.setdefault(host.rstrip(".").lower(), path)
     return hosts
 
 
