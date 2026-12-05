@@ -246,31 +246,33 @@ enum BrandPreview {
         let window=LaunchLocationPrompt.window(for:location)
         window.alphaValue=0;window.ignoresMouseEvents=true
         // Runs the real modal loop before the app's run loop, as at launch, and ends it after the picture.
-        let timer=Timer(timeInterval:1.2,repeats:false){_ in writePicture(window,output);NSApp.abortModal()}
+        var written=false
+        let timer=Timer(timeInterval:1.2,repeats:false){_ in written=writePicture(window,output);NSApp.abortModal()}
         RunLoop.main.add(timer,forMode:.modalPanel)
         let started=Date()
         let answer=NSApp.runModal(for:window)
         print("launch-location modal ended=\(answer == .abort ? "by-timer":"early") seconds=\(String(format:"%.1f",Date().timeIntervalSince(started)))")
         window.orderOut(nil)
-        return FileManager.default.fileExists(atPath:output) ? 0:3
+        return written ? 0:3
     }
 
     private static func renderWindow(_ window:NSWindow,app:NSApplication,output:String)->Int32 {
         window.ignoresMouseEvents=true;window.orderFront(nil)
+        var written=false
         DispatchQueue.main.asyncAfter(deadline:.now()+1.2){
-            writePicture(window,output)
+            written=writePicture(window,output)
             window.orderOut(nil);app.stop(nil)
             if let event=NSEvent.otherEvent(with:.applicationDefined,location:.zero,modifierFlags:[],timestamp:0,windowNumber:0,context:nil,subtype:0,data1:0,data2:0){app.postEvent(event,atStart:true)}
         }
         app.run()
-        return FileManager.default.fileExists(atPath:output) ? 0:3
+        return written ? 0:3
     }
 
-    /// The content of a window as a picture, on the window background.
-    private static func writePicture(_ window:NSWindow,_ output:String) {
-        guard let view=window.contentView else{return}
+    /// The content of a window as a picture, on the window background. True only when this call wrote the file.
+    private static func writePicture(_ window:NSWindow,_ output:String)->Bool {
+        guard let view=window.contentView else{return false}
         view.layoutSubtreeIfNeeded()
-        guard let bitmap=view.bitmapImageRepForCachingDisplay(in:view.bounds) else{return}
+        guard let bitmap=view.bitmapImageRepForCachingDisplay(in:view.bounds) else{return false}
         let appearance=window.effectiveAppearance
         appearance.performAsCurrentDrawingAppearance{view.cacheDisplay(in:view.bounds,to:bitmap)}
         let image=NSImage(size:view.bounds.size)
@@ -278,7 +280,8 @@ enum BrandPreview {
         appearance.performAsCurrentDrawingAppearance{NSColor.windowBackgroundColor.setFill();NSRect(origin:.zero,size:view.bounds.size).fill()}
         bitmap.draw(in:NSRect(origin:.zero,size:view.bounds.size))
         image.unlockFocus()
-        if let tiff=image.tiffRepresentation,let rep=NSBitmapImageRep(data:tiff),let bytes=rep.representation(using:.png,properties:[:]){try? bytes.write(to:URL(fileURLWithPath:output))}
+        guard let tiff=image.tiffRepresentation,let rep=NSBitmapImageRep(data:tiff),let bytes=rep.representation(using:.png,properties:[:]) else{return false}
+        return (try? bytes.write(to:URL(fileURLWithPath:output))) != nil
     }
 
     private static func renderAfterSwitch(controller:SettingsWindowController,app:NSApplication,output:String,store:ConfigStore)->Int32 {

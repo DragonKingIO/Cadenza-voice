@@ -338,16 +338,46 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
         return frames.max { $0.width * $0.height < $1.width * $1.height }
     }
 
-    /// Quits and opens this same copy again, with the same arguments, once the old process is gone.
+    /// The reopen asked for by the panel; `AppDelegate` tells it when the app really quits.
+    static let reopen = ReopenRequest(start: {
+        let task = reopenTask(pid: ProcessInfo.processInfo.processIdentifier, app: Bundle.main.bundlePath,
+                              arguments: Array(CommandLine.arguments.dropFirst()))
+        do { try task.run() } catch { Log.write("permission-guide relaunch-failed") }
+    })
+
+    /// Quits and opens this same copy again, with the same arguments. Nothing is opened if the app refuses to quit.
     static func relaunch() {
         guard !TCC.isolated else { return }
+        reopen.quitAndReopen { NSApp.terminate(nil) }
+    }
+
+    /// A shell that waits for the old process to be gone and then opens the app. If the process is still there after the
+    /// wait (`ticks` tenths of a second), it gives up.
+    static func reopenTask(pid: Int32, app: String, arguments: [String], opener: String = "/usr/bin/open", ticks: Int = 100) -> Process {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/bin/sh")
-        let script = "pid=$1; app=$2; shift 2; n=0; while kill -0 \"$pid\" 2>/dev/null && [ $n -lt 100 ]; do sleep 0.1; n=$((n+1)); done; " +
-            "if [ $# -gt 0 ]; then /usr/bin/open \"$app\" --args \"$@\"; else /usr/bin/open \"$app\"; fi"
-        task.arguments = ["-c", script, "sh", String(ProcessInfo.processInfo.processIdentifier), Bundle.main.bundlePath] + CommandLine.arguments.dropFirst()
-        do { try task.run() } catch { Log.write("permission-guide relaunch-failed"); return }
-        NSApp.terminate(nil)
+        let script = "pid=$1; opener=$2; app=$3; ticks=$4; shift 4; n=0; " +
+            "while kill -0 \"$pid\" 2>/dev/null; do [ $n -ge $ticks ] && exit 0; sleep 0.1; n=$((n+1)); done; " +
+            "if [ $# -gt 0 ]; then \"$opener\" \"$app\" --args \"$@\"; else \"$opener\" \"$app\"; fi"
+        task.arguments = ["-c", script, "sh", String(pid), opener, app, String(ticks)] + arguments
+        return task
+    }
+}
+
+/// A reopen that waits for the app to agree to quit. The app can refuse, or take a while to answer.
+final class ReopenRequest {
+    private var pending = false
+    private let start: () -> Void
+    init(start: @escaping () -> Void) { self.start = start }
+
+    /// `quit` comes back only when the app stays. Then nothing is reopened, neither now nor at a later quit.
+    func quitAndReopen(_ quit: () -> Void) { pending = true; quit(); pending = false }
+
+    /// The app is really quitting.
+    func appWillQuit() {
+        guard pending else { return }
+        pending = false
+        start()
     }
 }
 

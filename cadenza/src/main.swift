@@ -926,6 +926,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     // MARK: - 会话收尾（停用/退出路径，如实提示录音状态未知）
 
+    func applicationWillTerminate(_ notification: Notification) { PermissionGuide.reopen.appWillQuit() }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if wechatDiagnosticWindow?.flow.requestTermination() == .refuse{return .terminateCancel}
         if enhancedDiagnosticActive {
