@@ -25,6 +25,31 @@ enum PermissionGuideFixtures {
         c("history: a new grant replaces the old build", later.grantedUnder(.accessibility) == "second")
         c("this build has a code identity", CodeIdentity.current?.isEmpty == false)
 
+        // Reopening waits for the app to agree to quit
+        var reopened = 0
+        let refused = ReopenRequest(start: { reopened += 1 })
+        refused.quitAndReopen {}
+        refused.appWillQuit()
+        c("a refused quit reopens nothing, then or at a later quit", reopened == 0)
+        var accepted: ReopenRequest!
+        accepted = ReopenRequest(start: { reopened += 1 })
+        accepted.quitAndReopen { accepted.appWillQuit(); accepted.appWillQuit() }
+        c("an accepted quit reopens once", reopened == 1)
+        // The shell itself, with `touch` in place of `open`
+        let marker = FileManager.default.temporaryDirectory.appendingPathComponent("reopen-" + UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: marker) }
+        func opens(after pid: Int32) -> Bool {
+            try? FileManager.default.removeItem(at: marker)
+            let task = PermissionGuide.reopenTask(pid: pid, app: marker.path, arguments: [], opener: "/usr/bin/touch", ticks: 3)
+            guard (try? task.run()) != nil else { return false }
+            task.waitUntilExit()
+            return FileManager.default.fileExists(atPath: marker.path)
+        }
+        c("the reopen gives up while the old process is still there", !opens(after: ProcessInfo.processInfo.processIdentifier))
+        let gone = Process(); gone.executableURL = URL(fileURLWithPath: "/usr/bin/true")
+        try? gone.run(); gone.waitUntilExit()
+        c("the reopen happens once the old process is gone", gone.processIdentifier > 0 && opens(after: gone.processIdentifier))
+
         // Asking from a new process
         c("an ordinary launch is not a status query", TCC.statusExitCode(arguments: ["Cadenza"], listen: { true }, screen: { true }) == nil
           && TCC.statusExitCode(arguments: ["Cadenza", "--permission-status=other"], listen: { true }, screen: { true }) == nil)
