@@ -48,6 +48,9 @@ The recognition language is a setting of its own: choosing an interface language
 ### Changed
 - The permissions step of the setup guide is regrouped, with an icon for each permission.
 
+### Fixed
+- Diagnostic log lines that were written at the same moment from different parts of the app are no longer lost.
+
 ## [1.3.7] - 2026-12-04
 
 Still an **early preview**.
