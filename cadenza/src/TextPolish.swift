@@ -30,6 +30,7 @@ struct PolishReport: Equatable {
     var hesitations = 0
     var repeats = 0
     var connectors = 0
+    var fragments = 0
     var paragraphs = false
     var changed = false
 }
@@ -47,6 +48,8 @@ enum TextPolish {
                 var t = removeHesitations(segment)
                 report.repeats += count([zhChars, zhWords, enWords], in: t)
                 t = collapseRepeats(t)
+                let healed = healFragments(t)
+                report.fragments += healed.healed; t = healed.text
                 if settings.level == .thorough {
                     report.connectors += count([zhConnectors, enConnectors], in: t)
                     t = removeConnectors(t)
@@ -161,6 +164,65 @@ enum TextPolish {
         t = replace(spaceBeforeMark, in: t, with: "")
         t = replace(manySpaces, in: t, with: " ")
         return t
+    }
+
+    // MARK: Fragments
+    /// Cloud recognizers write a full stop at every pause, so a hesitant stretch comes back as "预算。一直。算的。时候。总数。".
+    /// A run of tiny sentences is joined back up: dropped stops when several pieces plainly break off mid-phrase (end in 的, 是, 个 ...),
+    /// commas otherwise, and only for a long run. Short answers such as "好的。收到。明白。" are left alone.
+    static let fragmentMaxCharacters = 4
+    static let fragmentMinimumRun = 3
+    static let fragmentCommaRun = 4
+    private static let danglingEnds: Set<Character> = ["的", "是", "个", "在", "和", "与", "或", "把", "被", "从", "向", "跟", "对", "给", "让", "将", "也", "都", "就", "还", "又", "再", "才", "而", "但", "并"]
+    private static let completeReplies: Set<String> = ["好", "好的", "好吧", "好啊", "对", "对的", "是", "是的", "嗯", "行", "可以", "可以的", "不是", "没有", "收到", "明白", "谢谢", "知道", "了解", "不行", "没错", "当然", "不用", "没问题", "再见", "你好", "是啊", "对啊"]
+    private static let sentenceMarks: Set<Character> = ["。", "！", "？"]
+    private static let innerMarks: Set<Character> = ["，", "、", "；", "：", ",", ";", ":", "“", "”", "「", "」", "(", ")", "（", "）", "\"", "\n"]
+
+    private struct Piece { var body: String; var mark: Character? }
+
+    private static func isCore(_ c: Character) -> Bool { c.isLetter || c.isNumber }
+
+    static func healFragments(_ text: String) -> (text: String, healed: Int) {
+        guard text.contains("。") || text.contains("？") || text.contains("！") else { return (text, 0) }
+        var pieces: [Piece] = [], body = ""
+        for c in text {
+            if sentenceMarks.contains(c) { pieces.append(Piece(body: body, mark: c)); body = "" } else { body.append(c) }
+        }
+        if !body.isEmpty { pieces.append(Piece(body: body, mark: nil)) }
+        func isFragment(_ p: Piece) -> Bool {
+            guard p.mark != nil, !p.body.contains(where: { innerMarks.contains($0) }) else { return false }
+            let core = p.body.filter(isCore).count
+            return core >= 1 && core <= fragmentMaxCharacters
+        }
+        var healed = 0, i = 0
+        while i < pieces.count {
+            guard isFragment(pieces[i]) else { i += 1; continue }
+            var j = i
+            while j < pieces.count, isFragment(pieces[j]) { j += 1 }
+            let run = i..<j
+            defer { i = j }
+            guard run.count >= fragmentMinimumRun else { continue }
+            let bodies = run.map { pieces[$0].body.trimmingCharacters(in: .whitespaces) }
+            let replies = bodies.filter { completeReplies.contains($0) }.count
+            guard replies * 2 <= run.count else { continue }
+            let dangling = bodies.filter { !completeReplies.contains($0) && ($0.last.map { danglingEnds.contains($0) } ?? false) }.count
+            // Without clear signs of a broken-off phrase, only a long stretch of tiny sentences is treated as pause fragments.
+            guard dangling >= 2 || run.count >= fragmentCommaRun else { continue }
+            let atEnd = j == pieces.count
+            for k in run where pieces[k].mark == "。" {
+                if k == j - 1 && atEnd { continue }
+                healed += 1
+                pieces[k].mark = dangling >= 2 ? nil : "，"
+            }
+        }
+        guard healed > 0 else { return (text, 0) }
+        var out = ""
+        for p in pieces {
+            if let l = out.last, let f = p.body.first, l.isASCII, f.isASCII, isCore(l), isCore(f) { out += " " }
+            out += p.body
+            if let m = p.mark { out.append(m) }
+        }
+        return (out, healed)
     }
 
     // MARK: Paragraphs

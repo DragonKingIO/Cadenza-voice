@@ -63,6 +63,19 @@ enum TextPolishFixtures {
         c("English paragraphs", englishSplit.contains("\n") && englishSplit.replacingOccurrences(of: "\n", with: " ") == english)
         c("decimal point is not a sentence end", TextPolish.paragraphs("版本是3.5。好。好。好。好。" + String(repeating: "字", count: 80)).contains("3.5"))
 
+        // Pause fragments: a cloud recognizer's full stop after every pause
+        let broken = "还有一个。问题就是。预算。一直。算的。时候。总数。的。结果。好像。一直都是。多少？最后。的数字。好像就是。要加上。3。个。点。多少？然后一共是十二万，我们再看一下。"
+        c("pause fragments are joined", p(broken) == "还有一个问题就是预算一直算的时候总数的结果好像一直都是多少？最后的数字好像就是要加上3个点多少？然后一共是十二万，我们再看一下。")
+        c("pause fragments: questions keep their mark and nothing else is lost", p(broken).filter { !"。！？，".contains($0) } == broken.filter { !"。！？，".contains($0) })
+        c("pause fragments: a long run without broken phrases becomes commas", p("你看。我们。这个。网络。很慢。") == "你看，我们，这个，网络，很慢。")
+        c("pause fragments: a short run is left alone", p("苹果。香蕉。橘子。") == "苹果。香蕉。橘子。" && p("你好。我是小王。请问在吗。") == "你好。我是小王。请问在吗。")
+        c("pause fragments: short answers are left alone", p("好的。收到。明白。谢谢。") == "好的。收到。明白。谢谢。" && p("好。对。行。可以。") == "好。对。行。可以。")
+        c("pause fragments: ordinary sentences are left alone", p("今天开会。明天出差。后天休息。大后天上班。") == "今天开会。明天出差。后天休息。大后天上班。" && p("这是新方案。大家看一下。有问题随时说。") == "这是新方案。大家看一下。有问题随时说。")
+        c("pause fragments: Latin words stay apart", p("他是。AI。App。的。个。") == "他是AI App的个。" && p("用。AI。Git。Mac。来做。") == "用，AI，Git，Mac，来做。")
+        c("pause fragments: off means untouched", p(broken, off) == broken)
+        c("pause fragments: reported as a count", TextPolish.applyReporting(broken, std).report.fragments > 0 && TextPolish.applyReporting("今天天气很好。", std).report.fragments == 0)
+        c("pause fragments: joined text then splits into sensible paragraphs", !p(broken + String(repeating: "而且路很窄。", count: 12), paras).split(separator: "\n").contains { $0.count <= 8 })
+
         // Report: counts only
         let reported = TextPolish.applyReporting("呃，我我我想，那个，明天开会 https://a.example/um", thorough)
         c("report: counts what each rule did", reported.report.hesitations == 1 && reported.report.repeats == 1 && reported.report.connectors == 1 && reported.report.changed && reported.text.hasPrefix("我想"))
