@@ -8,6 +8,7 @@ Each release is also published, with its package and checksum, on
 ## Unreleased
 
 ### Fixed
+- A dictation with many pauses could come back cut into tiny sentences, each ending in a full stop ("预算。一直。算的。时候。"), and the paragraph option then split it into short lines. A run of such pieces is now joined back into one sentence; short answers like "好的。收到。明白。" are left alone.
 - With a voice remote paired, the app could crash when Caps Lock changed: a system event was read on the key gate's own thread. It is now read only while the remote could have sent it, and on the main thread.
 
 ### Added
