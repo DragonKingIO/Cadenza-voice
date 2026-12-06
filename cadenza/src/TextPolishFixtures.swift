@@ -72,6 +72,8 @@ enum TextPolishFixtures {
         c("pause fragments: short answers are left alone", p("好的。收到。明白。谢谢。") == "好的。收到。明白。谢谢。" && p("好。对。行。可以。") == "好。对。行。可以。")
         c("pause fragments: ordinary sentences are left alone", p("今天开会。明天出差。后天休息。大后天上班。") == "今天开会。明天出差。后天休息。大后天上班。" && p("这是新方案。大家看一下。有问题随时说。") == "这是新方案。大家看一下。有问题随时说。")
         c("pause fragments: Latin words stay apart", p("他是。AI。App。的。个。") == "他是AI App的个。" && p("用。AI。Git。Mac。来做。") == "用，AI，Git，Mac，来做。")
+        c("pause fragments: brackets and quotes are left alone", p("预算。[人员]。进度。风险。") == "预算。[人员]。进度。风险。" && p("预算。【人员】。进度。风险。") == "预算。【人员】。进度。风险。" && p("预算。‘人员’。进度。风险。") == "预算。‘人员’。进度。风险。")
+        c("pause fragments: the stop after a run stays", p("我在。等你的。回复。明天我们再讨论其他问题。") == "我在等你的回复。明天我们再讨论其他问题。" && p("苹果。香蕉。橘子。梨子。 ").contains("梨子。"))
         c("pause fragments: off means untouched", p(broken, off) == broken)
         c("pause fragments: reported as a count", TextPolish.applyReporting(broken, std).report.fragments > 0 && TextPolish.applyReporting("今天天气很好。", std).report.fragments == 0)
         c("pause fragments: joined text then splits into sensible paragraphs", !p(broken + String(repeating: "而且路很窄。", count: 12), paras).split(separator: "\n").contains { $0.count <= 8 })

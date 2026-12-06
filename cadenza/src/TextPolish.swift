@@ -176,7 +176,7 @@ enum TextPolish {
     private static let danglingEnds: Set<Character> = ["的", "是", "个", "在", "和", "与", "或", "把", "被", "从", "向", "跟", "对", "给", "让", "将", "也", "都", "就", "还", "又", "再", "才", "而", "但", "并"]
     private static let completeReplies: Set<String> = ["好", "好的", "好吧", "好啊", "对", "对的", "是", "是的", "嗯", "行", "可以", "可以的", "不是", "没有", "收到", "明白", "谢谢", "知道", "了解", "不行", "没错", "当然", "不用", "没问题", "再见", "你好", "是啊", "对啊"]
     private static let sentenceMarks: Set<Character> = ["。", "！", "？"]
-    private static let innerMarks: Set<Character> = ["，", "、", "；", "：", ",", ";", ":", "“", "”", "「", "」", "(", ")", "（", "）", "\"", "\n"]
+    private static let innerMarks: Set<Character> = ["，", "、", "；", "：", ",", ";", ":", "“", "”", "「", "」", "‘", "’", "'", "[", "]", "【", "】", "《", "》", "(", ")", "（", "）", "\"", "\n"]
 
     private struct Piece { var body: String; var mark: Character? }
 
@@ -208,9 +208,9 @@ enum TextPolish {
             let dangling = bodies.filter { !completeReplies.contains($0) && ($0.last.map { danglingEnds.contains($0) } ?? false) }.count
             // Without clear signs of a broken-off phrase, only a long stretch of tiny sentences is treated as pause fragments.
             guard dangling >= 2 || run.count >= fragmentCommaRun else { continue }
-            let atEnd = j == pieces.count
+            // The last stop of a run stays: it closes the phrase and keeps it apart from the sentence that follows.
             for k in run where pieces[k].mark == "。" {
-                if k == j - 1 && atEnd { continue }
+                if k == j - 1 { continue }
                 healed += 1
                 pieces[k].mark = dangling >= 2 ? nil : "，"
             }
