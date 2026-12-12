@@ -18,11 +18,58 @@ enum CharacterFixtures {
         defer { if let saved = saved { defaults.set(saved, forKey: key) } else { defaults.removeObject(forKey: key) } }
 
         defaults.removeObject(forKey: key)
-        c("默认样式是声波", IndicatorStyle.current == .waveform && !CharacterAssets.active)
+        c("默认使用毛绒声波", IndicatorStyle.current == .plush && !CharacterAssets.active)
+        c("读默认样式不写入偏好", defaults.object(forKey: key) == nil)
         defaults.set("nonsense", forKey: key)
-        c("无效偏好回退声波", IndicatorStyle.current == .waveform)
+        c("无效偏好回退毛绒声波", IndicatorStyle.current == .plush)
+        defaults.set("plush", forKey: key)
+        c("毛绒样式可选择", IndicatorStyle.current == .plush && !CharacterAssets.active)
+        defaults.set("character", forKey: key)
+        c("保留原角色选择", IndicatorStyle.current == .character)
         defaults.set("waveform", forKey: key)
-        c("选择声波时不启用角色", !CharacterAssets.active)
+        c("保留原普通声波选择", IndicatorStyle.current == .waveform && !CharacterAssets.active)
+        for choice in [IndicatorStyle.plush, .waveform] {
+            defaults.set(choice.rawValue, forKey: key)
+            let hud = CapsuleWindowController()
+            hud.suppressPresentation = true
+            hud.showRecognize()
+            c("识别文字完整显示且不碰到图标或边缘 " + choice.rawValue, hud.inspectRecognitionCaption())
+            hud.hide()
+        }
+        let pending = WaveformView(frame: .zero)
+        pending.plush = true
+        pending.levels = Array(repeating: 0.3, count: WaveformAppearance.barCount)
+        pending.push(0.7)
+        c("预览布局前毛绒柱数和采样步长匹配", pending.visibleCount == 11 && pending.levels.last == 0.7)
+        pending.frame.size = NSSize(width: 96, height: 28)
+        pending.layoutSubtreeIfNeeded()
+        c("恢复尺寸后保留完整预览历史", pending.levels.count == 21 && pending.levels.last == 0.7)
+        for _ in 0..<20 {
+            pending.frame.size = .zero
+            pending.plush.toggle()
+            pending.levels = Array(repeating: pending.plush ? 0.45 : 0.8, count: WaveformAppearance.barCount)
+            pending.frame.size = NSSize(width: 96, height: 28)
+            pending.layoutSubtreeIfNeeded()
+            pending.push(0.25)
+        }
+        c("收起和重开预览时反复切换样式不越界", pending.plush && pending.visibleCount == 11 && pending.levels.last == 0.25)
+        let meter = WaveformView(frame: NSRect(x: 0, y: 0, width: 90, height: 28))
+        meter.plush = true
+        c("毛绒声波使用较宽绒柱", meter.visibleCount == 11)
+        meter.push(.nan)
+        c("非数字音量回落到静音", meter.levels.allSatisfy { $0 == 0 })
+        meter.push(0.8)
+        c("毛绒样式保留实时音量", meter.levels.last == 0.8)
+        meter.plush = false
+        c("可切回普通声波并保留输入", meter.visibleCount == 21 && meter.levels.last == 0.8)
+        let low = PlushWaveform.height(level: 0, index: 5, width: 7, limit: 28)
+        let mid = PlushWaveform.height(level: 0.5, index: 5, width: 7, limit: 28)
+        let peak = PlushWaveform.height(level: 1, index: 5, width: 7, limit: 28)
+        c("绒柱高度随音量递增且不超出边界", low == 7 && low < mid && mid < peak && peak == 28)
+        if SettingsArtwork.images[.wave] != nil {
+            let textures = PlushWaveform.textures
+            c("绒柱贴图仅生成一次", textures.count == 3 && textures[0] === PlushWaveform.textures[0])
+        }
 
         let missing = FileManager.default.temporaryDirectory.appendingPathComponent("no-such-" + UUID().uuidString + ".gif")
         c("缺少素材返回空", CharacterAssets.load(missing) == nil)

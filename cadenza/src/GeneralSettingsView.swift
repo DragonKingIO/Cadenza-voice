@@ -36,7 +36,7 @@ struct GeneralView: View {
             } header: {
                 Text(L10n.tr("general.appearance.header"))
             }
-            if CharacterAssets.present { IndicatorStyleSection() }
+            IndicatorStyleSection()
             Section {
                 Toggle(isOn: Binding(get: { model.showDeveloper }, set: { model.setShowDeveloper($0) })) {
                     SettingLabel(L10n.tr("general.showDeveloper"), caption: L10n.tr("general.showDeveloper.hint"), symbol: "hammer.fill", tint: .brown)

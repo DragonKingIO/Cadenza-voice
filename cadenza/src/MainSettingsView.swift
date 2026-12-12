@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import AppKit
 import AVFoundation
@@ -11,7 +12,7 @@ enum MainTab: String, CaseIterable, Identifiable, Hashable {
     /// The Developer page is for people who ask for it (Settings → General → Advanced).
     static func visible(showDeveloper: Bool) -> [MainTab] { allCases.filter { $0 != .developer || showDeveloper } }
     var title: String { switch self { case .input: L10n.tr("ui.2087c777c06f"); case .engines: L10n.tr("ui.8545bbfc5af9"); case .ocr: L10n.tr("ocr.title"); case .aiModels: L10n.tr("ai.title"); case .translate: L10n.tr("translate.title"); case .shortcuts: L10n.tr("ui.ee2638183d3e"); case .hardware: L10n.tr("hardware.title"); case .vocabulary: L10n.tr("vocab.title"); case .general: L10n.tr("general.title"); case .privacy: L10n.tr("ui.86651d17a401"); case .developer: L10n.tr("developer.title"); case .about: L10n.tr("ui.52d25a9e30ba") } }
-    var icon: String { switch self { case .input: "mic.fill"; case .engines: "waveform"; case .ocr: "text.viewfinder"; case .aiModels: "sparkles"; case .translate: "character.bubble.fill"; case .shortcuts: "keyboard.fill"; case .hardware: "av.remote.fill"; case .vocabulary: "character.book.closed.fill"; case .general: "gearshape.fill"; case .privacy: "hand.raised.fill"; case .developer: "curlybraces"; case .about: "info" } }
+    var icon: String { switch self { case .input: "mic.fill"; case .engines: "waveform"; case .ocr: "text.viewfinder"; case .aiModels: "square.stack.3d.up.fill"; case .translate: "character.bubble.fill"; case .shortcuts: "keyboard.fill"; case .hardware: "av.remote.fill"; case .vocabulary: "character.book.closed.fill"; case .general: "gearshape.fill"; case .privacy: "hand.raised.fill"; case .developer: "curlybraces"; case .about: "info" } }
 }
 
 /// Size of the settings window: opens at the default, never shrinks below the minimum.
@@ -183,8 +184,13 @@ final class SettingsModel {
     /// The visible page's half-second refresh: configuration and dictation state every time, probes every few seconds.
     func poll() { refresh(reusingProbes: true) }
 
+    /// AppKit can request a refresh on resize, activation or focus change. After preview setup,
+    /// keep all those events from replacing the fixture with an empty pipeline and denied permissions.
+    @ObservationIgnored private var previewFixturePinned = false
+    func pinPreviewFixture() { if previewReadOnly { previewFixturePinned = true } }
+
     private func refresh(reusingProbes: Bool) {
-        guard let store else { return }
+        guard !previewFixturePinned, let store else { return }
         let cfg = store.config
         put(\.appearanceMode, cfg.appearanceMode)
         put(\.showDockIcon, cfg.showDockIcon)
@@ -309,9 +315,8 @@ final class SettingsModel {
         switch engine {
         case .apple: return L10n.tr("mode.system")
         case .local:
-            let ready = LocalModelCenter.shared.installedEntries.filter { LocalModelCatalog.usable($0) }
-            let selected = FallbackPolicy.resolvePrimary(settings: localSettings, ready: ready, recognitionLocale: store?.config.recognitionLocale ?? "en-US")
-            return L10n.format("mode.local", selected?.name() ?? L10n.tr("local.primary.unavailable"))
+            let route = LocalEnginePresentation(model: self)
+            return L10n.format("mode.local", route.primary?.conciseName ?? L10n.tr("local.primary.unavailable"))
         default:
             let ready = LocalModelCenter.shared.installedEntries.filter { LocalModelCatalog.usable($0) }
             // The fallback is announced only when a model would really take over for this service and its language.
@@ -319,12 +324,6 @@ final class SettingsModel {
             let covered = store.map { RecognitionLanguage.hasLocalModel($0.config, ready: ready) } ?? false
             return L10n.format(covered ? "mode.cloud.fallback" : "mode.cloud", engine.title)
         }
-    }
-    var primaryModelName: String {
-        guard engine == .local else { return engine.title }
-        let ready = LocalModelCenter.shared.installedEntries.filter { LocalModelCatalog.usable($0) }
-        let selected = FallbackPolicy.resolvePrimary(settings: localSettings, ready: ready, recognitionLocale: store?.config.recognitionLocale ?? "en-US")
-        return L10n.format("local.primary.name", selected?.name() ?? L10n.tr("local.primary.unavailable"))
     }
     func selectLocalModel(_ id: String, ready: [LocalModelEntry]) {
         guard !listening, !recognizing, LocalTranscriberLoader.supported,
@@ -533,8 +532,13 @@ private struct DataDirectorySubtitle: ViewModifier {
 struct MainSettingsView: View {
     @Bindable var model: SettingsModel
     @State private var parentHeight:CGFloat=640
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.controlActiveState) private var activeState
+
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
+        let colors = SettingsSidebarColors(scheme: scheme, contrast: contrast)
         NavigationSplitView {
             List(selection: Binding<MainTab?>(get: { model.tab }, set: { if let tab = $0 { model.tab = tab } })) {
                 ForEach(MainTabSection.visible(showDeveloper: model.showDeveloper)) { section in
@@ -542,14 +546,29 @@ struct MainSettingsView: View {
                         ForEach(section.tabs) { tab in
                             // A dot inside the label, not .badge(): a badge on these rows stopped the sidebar from selecting anything when clicked.
                             Label {
-                                HStack { Text(tab.title); if tab == .about && UpdateChecker.shared.available != nil { Spacer(); Text("●").foregroundStyle(.tint).accessibilityLabel(L10n.format("update.available",UpdateChecker.shared.available?.version ?? "")) } }
+                                HStack {
+                                    Text(tab == .ocr ? L10n.tr("sidebar.ocr") : tab.title)
+                                        .font(.system(size: 13, weight: model.tab == tab ? .bold : .semibold))
+                                        .lineLimit(1).allowsTightening(true).minimumScaleFactor(0.88)
+                                        .accessibilityLabel(tab.title).help(tab.title)
+                                        .foregroundStyle(colors.label(selected: model.tab == tab, active: activeState != .inactive))
+                                    if tab == .about, let update = UpdateChecker.shared.available {
+                                        Spacer()
+                                        Text("●").foregroundStyle(.tint).accessibilityLabel(L10n.format("update.available", update.version))
+                                    }
+                                }
                             } icon: { SidebarBadge(symbol: tab.icon, tint: tab.tint) }.tag(tab)
                         }
-                    } header: { Text(section.group.title) }
+                    } header: {
+                        Text(section.group.title).font(.callout.weight(.bold))
+                            .foregroundStyle(colors.heading)
+                    }
                 }
             }
             .listStyle(.sidebar)
-            .navigationSplitViewColumnWidth(min: 210, ideal: 220, max: 230)
+            .scrollContentBackground(.hidden)
+            .background(colors.background)
+            .navigationSplitViewColumnWidth(min: 180, ideal: 204, max: 255)
         } detail: {
             detailPage
                 .environment(\.settingsPageTab, model.tab)
@@ -600,21 +619,28 @@ struct VoiceInputPage: View {
     private let timer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        SettingsPage {
-            Section {
-                VStack(alignment: .leading, spacing: 0) {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                InputPanel {
                     ReadinessBanner(model: model)
-                    Divider().padding(.vertical, 16)
-                    TryCard(model: model)
+                    if !model.recognizing || model.hasResult { TryCard(model: model) }
                 }
-                .padding(.vertical, 10).padding(.horizontal, 4)
-                .listRowBackground(HeroBackground(tint: ReadinessBanner(model: model).issue == .ready ? .green : .orange))
+                TextPolishSection(model: model)
+                TextRefineSection(model: model)
             }
-            TextPolishSection(model:model)
-            TextRefineSection(model:model)
+            .frame(maxWidth: SettingsMetrics.maxContentWidth)
+            .padding(SettingsMetrics.pageMargin)
+            .frame(maxWidth: .infinity)
         }
-        .onExitCommand {if model.listening{model.cancelTry()}}
-        .onReceive(timer){_ in model.tick();model.poll()}
+        .background(Color(nsColor: .windowBackgroundColor))
+        .font(.body.weight(.medium))
+        .toggleStyle(.switch)
+        .onExitCommand { if model.listening { model.cancelTry() } }
+        .onReceive(timer) { _ in
+            guard !model.previewReadOnly else { return }
+            model.tick()
+            model.poll()
+        }
     }
 }
 
@@ -629,21 +655,64 @@ struct HeroBackground: View {
     }
 }
 
-/// Rule-based tidying of the recognized text: no model, no network, nothing leaves this Mac.
-struct TextPolishSection:View {
-    @Bindable var model:SettingsModel
-    var body:some View {
-        Section {
-            Picker(selection:Binding(get:{model.polish.level},set:{value in model.persist{$0.polish.level=value}})) {
-                Text(L10n.tr("polish.level.off")).tag(TextPolishLevel.off)
-                Text(L10n.tr("polish.level.standard")).tag(TextPolishLevel.standard)
-                Text(L10n.tr("polish.level.thorough")).tag(TextPolishLevel.thorough)
-            } label: { SettingLabel(L10n.tr("polish.level"),caption:L10n.tr("polish.hint."+model.polish.level.rawValue),symbol:"wand.and.stars",tint:.green) }
-            .neutralMenu()
-            Toggle(isOn:Binding(get:{model.polish.paragraphs},set:{value in model.persist{$0.polish.paragraphs=value}})) {
-                SettingLabel(L10n.tr("polish.paragraphs"),caption:L10n.tr("polish.paragraphs.hint"),symbol:"text.alignleft",tint:.blue)
+/// Give the three input groups the same surface. The controls keep their native labels and focus behavior.
+struct InputPanel<Content: View>: View {
+    var title: String? = nil
+    @ViewBuilder var content: Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            if let title {
+                Text(title).font(.system(size: 14, weight: .bold)).padding(.leading, 4)
+                    .accessibilityAddTraits(.isHeader)
             }
-        } header:{Text(L10n.tr("polish.header"))}
+            VStack(alignment: .leading, spacing: 16) { content }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+                .background(SettingsSurface())
+        }
+    }
+}
+
+/// A narrow window or long translation can move the menu below its label.
+struct InputMenu<Content: View>: View {
+    let title: String
+    let symbol: String
+    var caption: String? = nil
+    @ViewBuilder var content: Content
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                SettingLabel(title, caption: caption, symbol: symbol)
+                Spacer(minLength: 0)
+                content.fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                SettingLabel(title, caption: caption, symbol: symbol)
+                content
+            }
+        }
+        .labelsHidden()
+    }
+}
+
+/// Rule-based tidying of the recognized text: no model, no network, nothing leaves this Mac.
+struct TextPolishSection: View {
+    @Bindable var model: SettingsModel
+    var body: some View {
+        InputPanel(title: L10n.tr("polish.header")) {
+            InputMenu(title: L10n.tr("polish.level"), symbol: "pencil",
+                      caption: L10n.tr("polish.hint." + model.polish.level.rawValue)) {
+                Picker(L10n.tr("polish.level"), selection: Binding(get: { model.polish.level }, set: { value in model.persist { $0.polish.level = value } })) {
+                    Text(L10n.tr("polish.level.off")).tag(TextPolishLevel.off)
+                    Text(L10n.tr("polish.level.standard")).tag(TextPolishLevel.standard)
+                    Text(L10n.tr("polish.level.thorough")).tag(TextPolishLevel.thorough)
+                }.neutralMenu()
+            }
+            Toggle(isOn: Binding(get: { model.polish.paragraphs }, set: { value in model.persist { $0.polish.paragraphs = value } })) {
+                SettingLabel(L10n.tr("polish.paragraphs"), caption: L10n.tr("polish.paragraphs.hint"), symbol: "text.alignleft")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
     }
 }
 struct SummaryRow:View {
@@ -653,142 +722,193 @@ struct SummaryRow:View {
         Button(action:action){HStack{Text(title);Spacer();Text(value).foregroundStyle(.secondary);Image(systemName:"chevron.right").font(.caption)}}.buttonStyle(.plain)
     }
 }
-/// The top of the hero card: a large state glyph, the state, how to start (as key caps) and the engine in use;
-/// when something is missing, the problem and the way out.
-struct ReadinessBanner:View {
-    var model:SettingsModel
-    var issue:SettingsReadiness {
-        SettingsReadiness.evaluate(microphone:model.micAuthorized,speech:model.speechAuthorized,accessibility:model.axAuthorized,monitoring:model.monitorAuthorized,configured:model.credentialsConfigured,consent:model.engine == .apple || model.engine == .local || model.consent,engineAvailable:model.engineAvailable,shortcutEnabled:model.shortcutEnabled,systemEngine:model.engine == .apple)
-    }
-    private var ready: Bool { issue == .ready }
-    private var tint: Color { model.listening ? .red : ready ? .green : .orange }
-    private var glyph: String { model.listening ? "waveform" : model.recognizing ? "ellipsis" : ready ? "checkmark" : "exclamationmark" }
-    private var hintFormat: String {
-        model.holdShortcutOn && model.toggleShortcutOn ? "menu.hint.both" : model.toggleShortcutOn ? "menu.hint.toggle" : model.holdShortcutOn ? "menu.hint.hold" : "menu.hint.manual"
-    }
-    private var hintKeys: [String] { (model.holdShortcutOn ? [model.holdBinding] : []) + (model.toggleShortcutOn ? [model.toggleBinding] : []) }
-    private func resolve() { model.tab=issue == .credentials || issue == .consent || issue == .unavailable ? .engines:issue == .shortcut ? .shortcuts:.privacy }
-    var body:some View {
-        HStack(alignment:.center,spacing:16){
-            ZStack {
-                Circle().fill(tint.opacity(0.16)).frame(width:60,height:60)
-                Circle().fill(LinearGradient(colors:[tint.opacity(0.85),tint],startPoint:.top,endPoint:.bottom)).frame(width:46,height:46)
-                    .shadow(color:tint.opacity(0.35),radius:6,y:2)
-                Image(systemName:glyph).font(.system(size:20,weight:.bold)).foregroundStyle(.white)
-                    .symbolEffect(.variableColor.iterative,options:.repeating,isActive:model.listening)
-            }
-            .accessibilityHidden(true)
-            VStack(alignment:.leading,spacing:7){
-                Text(ready ? L10n.tr("menu.state.ready"):L10n.tr("ready."+issue.rawValue))
-                    .font(.system(size:17,weight:.semibold)).fixedSize(horizontal:false,vertical:true)
-                if ready { KeyHint(format:L10n.tr(hintFormat),keys:hintKeys) }
-                else { Text(L10n.tr("hero.issue.caption")).font(.callout).foregroundStyle(.secondary) }
-            }
-            Spacer(minLength:12)
-            VStack(alignment:.trailing,spacing:8){
-                Button { model.tab = .engines } label: { InfoPill(text:model.primaryModelName,symbol:"waveform") }
-                    .buttonStyle(.plain).help(L10n.tr("ui.8545bbfc5af9"))
-                if !ready {Button(L10n.tr("ready.action"),action:resolve).buttonStyle(.borderedProminent).controlSize(.regular)}
-            }
-        }
-        .accessibilityElement(children:.combine)
-    }
+/// Observe audio samples here so the banner doesn't recheck installed models at the meter rate.
+private struct SettingsRecordingMeter: View {
+    let model: SettingsModel
+    var body: some View { LiveRecordingIndicator(level: model.level) }
 }
 
-/// "Try a sentence": the microphone on the left, the recognized text (or a prompt) in a well beside it.
-struct TryCard: View {
-    @Bindable var model: SettingsModel
-    @State private var confirmingClear=false
+/// The recording control stays mounted throughout the hold gesture, including state transitions.
+struct ReadinessBanner: View {
+    var model: SettingsModel
+    var issue: SettingsReadiness {
+        SettingsReadiness.evaluate(microphone: model.micAuthorized, speech: model.speechAuthorized, accessibility: model.axAuthorized,
+            monitoring: model.monitorAuthorized, configured: model.credentialsConfigured,
+            consent: model.engine == .apple || model.engine == .local || model.consent, engineAvailable: model.engineAvailable,
+            shortcutEnabled: model.shortcutEnabled, systemEngine: model.engine == .apple)
+    }
+    private var hintFormat: String {
+        model.holdShortcutOn && model.toggleShortcutOn ? "menu.hint.both" : model.toggleShortcutOn ? "menu.hint.toggle" : "menu.hint.hold"
+    }
+    private var keys: [String] {
+        (model.holdShortcutOn ? [model.holdBinding] : []) + (model.toggleShortcutOn ? [model.toggleBinding] : [])
+    }
+    private func resolve() {
+        model.tab = issue == .credentials || issue == .consent || issue == .unavailable ? .engines : issue == .shortcut ? .shortcuts : .privacy
+    }
 
-    @ViewBuilder var resultArea: some View {
-        switch model.pageState {
-        case .listening:
-            HStack(spacing: 12) {
-                LiveRecordingIndicator(level: model.level)
-                Text(L10n.format("ui.25c7831d1e7d", String(describing: Int(model.elapsed)))).font(.callout).foregroundStyle(.secondary).monospacedDigit()
-                Spacer(minLength: 0)
+    @ViewBuilder private var instructions: some View {
+        if model.listening {
+            HStack {
+                Text(L10n.tr("menu.state.recording")).font(.title3.bold())
+                Text(Duration.seconds(max(0, Int(model.elapsed))).formatted(.time(pattern: .minuteSecond)))
+                    .monospacedDigit().foregroundStyle(.secondary)
             }
-        case .recognizing:
-            HStack(spacing: 8) { ProgressView().controlSize(.small); Text(L10n.tr("ui.09f0210af5ea")).foregroundStyle(.secondary); Spacer(minLength: 0) }
-        case .result:
-            Text(model.resultText).font(.body).textSelection(.enabled).lineLimit(6).frame(maxWidth: .infinity, alignment: .leading)
-        case .error:
-            Label(model.lastMessage, systemImage: "exclamationmark.triangle.fill").font(.callout).foregroundStyle(.orange).frame(maxWidth: .infinity, alignment: .leading)
-        case .idle:
-            HStack(spacing: 8) {
-                Image(systemName: "text.bubble").foregroundStyle(.tertiary)
-                Text(L10n.tr("trial.empty.result")).foregroundStyle(.secondary)
-            }.frame(maxWidth: .infinity, alignment: .leading)
+            SettingsRecordingMeter(model: model)
+        } else if model.recognizing {
+            HStack(spacing: 10) {
+                ProgressView().controlSize(.small)
+                Text(L10n.tr("ui.09f0210af5ea")).font(.title3.bold())
+            }
+        } else if issue == .ready {
+            HStack(spacing: 7) {
+                Circle().fill(.green).frame(width: 8, height: 8).accessibilityHidden(true)
+                Text(L10n.tr("menu.state.ready")).font(.system(size: 19, weight: .bold)).accessibilityAddTraits(.isHeader)
+            }
+            if !keys.isEmpty {
+                ViewThatFits(in: .horizontal) {
+                    KeyHint(format: L10n.tr(hintFormat), keys: keys, size: 13).fixedSize()
+                    Text(model.holdShortcutOn && model.toggleShortcutOn
+                        ? L10n.format("menu.hint.both", model.holdBinding, model.toggleBinding)
+                        : L10n.format(hintFormat, keys.first ?? ""))
+                        .font(.body.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        } else {
+            Label(L10n.tr("ready." + issue.rawValue), systemImage: "exclamationmark.triangle.fill")
+                .font(.headline).fixedSize(horizontal: false, vertical: true)
+            Button(L10n.tr("ready.action"), action: resolve).buttonStyle(.borderedProminent)
         }
+    }
+
+    private func routeButton(_ route: LocalEnginePresentation) -> some View {
+        let name = model.engine == .local ? route.primary?.conciseName ?? L10n.tr("local.primary.unavailable") : model.engine.title
+        return Button { model.tab = .engines } label: {
+            HStack(spacing: 7) {
+                SettingsGlyph(symbol: "waveform", size: 22)
+                Text(name).font(.callout.weight(.semibold)).lineLimit(2).truncationMode(.middle)
+                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .background(.quaternary.opacity(0.65), in: Capsule())
+        }.buttonStyle(.plain).help(L10n.tr("ui.8545bbfc5af9"))
+        .accessibilityLabel(L10n.tr("ui.8545bbfc5af9") + " " + name)
+        .disabled(model.listening || model.recognizing)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(L10n.tr("ui.2124b718a9a1")).font(.headline)
-                Text(L10n.tr("ui.e4947a64758a")).font(.callout).foregroundStyle(.secondary)
-                Spacer()
-                if model.hasResult && model.pipeline?.canViewOriginalTranscript == true {
-                    Button(L10n.tr("result.original.view")) { model.showingOriginalResult = true }.buttonStyle(.link).font(.callout)
-                }
-            }
-            HStack(spacing: 14) {
+        let route = LocalEnginePresentation(model: model)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 16) {
                 HoldToTalkButton(model: model)
-                HStack(spacing: 6) {
-                    resultArea
-                    if model.hasResult {
-                        Button { model.copy() } label: { Label(L10n.tr("ui.63d90d977348"), systemImage: model.copied ? "checkmark" : "doc.on.doc") }
-                            .labelStyle(.iconOnly).buttonStyle(.borderless).help(model.copied ? L10n.tr("ui.8f6f8d979c98") : L10n.tr("ui.b93a1c638ab1"))
-                        Button(role: .destructive) { confirmingClear=true } label: { Label(L10n.tr("ui.1ef3de06b32e"), systemImage: "trash") }
-                            .labelStyle(.iconOnly).buttonStyle(.borderless).help(L10n.tr("ui.dcb16807cb57"))
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 7) { instructions }.fixedSize()
+                        Spacer(minLength: 4)
+                        routeButton(route).fixedSize()
+                    }
+                    VStack(alignment: .leading, spacing: 9) {
+                        instructions
+                        routeButton(route)
                     }
                 }
-                .padding(.horizontal, 14).padding(.vertical, 10)
-                .frame(minHeight: 50)
-                .background(Color(nsColor: .textBackgroundColor).opacity(0.75), in: .rect(cornerRadius: 10, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color(nsColor: .separatorColor).opacity(0.7), lineWidth: 0.5))
-            }
-            if model.hasResult && model.lastIsError {
-                Callout(.warning, model.lastMessage)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .confirmationDialog(L10n.tr("clear.confirm"),isPresented:$confirmingClear){Button(L10n.tr("ui.bce2377283c2"),role:.destructive){model.clear()}}
     }
 }
 
-/// The trial microphone: a round prominent button; hold it to talk.
+/// Keep the result selectable and readable, even when a failed session left a previous result.
+struct TryCard: View {
+    @Bindable var model: SettingsModel
+    @State private var confirmingClear = false
+    @State private var expanded = false
+    private var busy: Bool { model.listening || model.recognizing }
+
+    @ViewBuilder private var actions: some View {
+        if model.pipeline?.canViewOriginalTranscript == true {
+            Button(L10n.tr("result.original.view")) { model.showingOriginalResult = true }
+                .buttonStyle(.link).font(.callout.weight(.semibold))
+        }
+        Button { model.copy() } label: {
+            Label(L10n.tr(model.copied ? "action.copied" : "action.copy"), systemImage: model.copied ? "checkmark" : "doc.on.doc.fill")
+                .labelStyle(.iconOnly).frame(width: 24, height: 24)
+        }
+        .buttonStyle(.borderless).help(L10n.tr(model.copied ? "ui.8f6f8d979c98" : "ui.b93a1c638ab1"))
+        Button(role: .destructive) { confirmingClear = true } label: {
+            Label(L10n.tr("ui.1ef3de06b32e"), systemImage: "trash.fill").labelStyle(.iconOnly).frame(width: 24, height: 24)
+        }
+        .buttonStyle(.borderless).help(L10n.tr("ui.dcb16807cb57"))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            if model.hasResult {
+                HStack(spacing: 10) {
+                    Text(L10n.tr("ui37.input.recent")).font(.callout.weight(.semibold)).foregroundStyle(.secondary)
+                    Spacer(minLength: 2)
+                    if !busy { actions }
+                }
+                Text(model.resultText).font(.system(size: 15, weight: .medium)).lineSpacing(3)
+                    .textSelection(.enabled).lineLimit(expanded ? nil : 5)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if model.resultText.count > 75 || model.resultText.contains("\n") {
+                    Button(L10n.tr(expanded ? "settings.showLess" : "settings.learnMore")) { expanded.toggle() }
+                        .buttonStyle(.link).font(.callout)
+                }
+            } else if model.listening || (!busy && !model.lastIsError) {
+                Text(L10n.tr(model.listening ? "ui37.input.cancel" : "trial.empty.result"))
+                    .font(.body.weight(.medium)).foregroundStyle(.secondary)
+            }
+            if model.lastIsError && !busy { Callout(.warning, model.lastMessage) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 12).padding(.horizontal, 14)
+        .background(Color(nsColor: .textBackgroundColor).opacity(0.63), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .onChange(of: model.resultText) { _, _ in expanded = false }
+        .confirmationDialog(L10n.tr("clear.confirm"), isPresented: $confirmingClear) {
+            Button(L10n.tr("ui.bce2377283c2"), role: .destructive) { model.clear() }
+        }
+    }
+}
+
 struct HoldToTalkButton: View {
     @Bindable var model: SettingsModel
     @State private var pressed = false
-
-    var isActive: Bool { model.listening }
-    var isRecognizing: Bool { model.recognizing }
-
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
     var body: some View {
-        // The level meter beside it already shows the voice, so the button itself stays a plain microphone.
-        Image(systemName: "mic.fill").font(.system(size: 18, weight: .semibold))
-            .symbolEffect(.variableColor.iterative, options: .repeating, isActive: isActive)
-            .foregroundStyle(.white)
-            .frame(width: 48, height: 48)
-            .background(Circle().fill(isActive ? AnyShapeStyle(Color.red.gradient) : AnyShapeStyle(Color.accentColor.gradient)))
-            .shadow(color: (isActive ? Color.red : Color.accentColor).opacity(0.35), radius: 6, y: 2)
-            .overlay(Circle().strokeBorder((isActive ? Color.red : Color.accentColor).opacity(isActive ? 0.3 : 0), lineWidth: 5).padding(-6))
-            .opacity(isRecognizing ? 0.4 : 1)
+        let active = model.listening || pressed
+        SettingsGlyph(symbol: "mic.fill", size: 54)
+            .frame(width: 72, height: 72)
+            .background(Circle().fill(active ? Color.red.opacity(0.17) : Color.accentColor.opacity(0.085)))
+            .background(Circle().fill(Color(nsColor: .controlBackgroundColor)).shadow(color: .black.opacity(0.15), radius: 4, y: 3))
+            .overlay(Circle().strokeBorder(active ? Color.red : contrast == .increased ? .primary : .clear, lineWidth: 2))
+            .scaleEffect(active && !reduceMotion ? 0.95 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: active)
+            .opacity(model.recognizing ? 0.55 : 1)
             .contentShape(Circle())
-            .help(isActive ? L10n.tr("ui.8832416c4895") : L10n.tr("ui.e4947a64758a"))
+            .help(L10n.tr(active ? "ui.8832416c4895" : "ui.e4947a64758a"))
+            .accessibilityElement(children: .ignore)
+            .accessibilityHidden(false)
             .accessibilityLabel(L10n.tr("ui.e4947a64758a"))
             .accessibilityAddTraits(.isButton)
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { _ in
-                        guard !pressed, !isRecognizing, !model.listening else { return }
-                        pressed = true; model.holdStart()
-                    }
-                    .onEnded { _ in
-                        guard pressed else { return }
-                        pressed = false; model.holdEnd()
-                    }
-            )
+            .accessibilityAction {
+                guard !model.recognizing else { return }
+                if model.listening { model.holdEnd() } else { model.holdStart() }
+            }
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { _ in
+                    guard !pressed, !model.recognizing, !model.listening else { return }
+                    pressed = true
+                    model.holdStart()
+                }
+                .onEnded { _ in
+                    guard pressed else { return }
+                    pressed = false
+                    model.holdEnd()
+                })
     }
 }
 
@@ -811,31 +931,39 @@ struct VoiceLevelBar: View {
 
 // MARK: - 语音识别页
 
-/// Cloud service or Mac built-in engine as one row of the engine list.
+struct EngineInUseLabel: View {
+    var body: some View {
+        Label(L10n.tr("engine.card.inuse"), systemImage: "checkmark.circle.fill")
+            .font(.callout.weight(.medium)).foregroundStyle(.tint)
+    }
+}
+
+/// Selecting a service and changing its credentials are separate actions.
 private struct EngineRow: View {
     var symbol: String = "waveform"
-    var tint: Color = .accentColor
     let title: String
     let subtitle: String
     let active: Bool
     let actionTitle: String
-    let canAct: Bool // kept for callers; the button looks the same either way
     let action: () -> Void
     var onConfigure: (() -> Void)?
 
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
-            RowIcon(symbol: symbol, tint: tint)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                Text(subtitle).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+            RowIcon(symbol: symbol, tint: active ? .accentColor : .secondary)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.body.weight(.semibold))
+                Text(subtitle).font(.footnote.weight(.medium)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            if active { Label(L10n.tr("engine.card.inuse"), systemImage: "checkmark.circle.fill").font(.caption.weight(.semibold)).padding(.horizontal, 9).padding(.vertical, 3).background(Color.accentColor.opacity(0.13), in: Capsule()).foregroundStyle(Color.accentColor) }
+            if active { EngineInUseLabel() }
             else { Button(actionTitle, action: action).buttonStyle(.bordered) }
-            if let onConfigure { Button { onConfigure() } label: { Image(systemName: "gearshape") }.buttonStyle(.borderless).help(L10n.tr("engine.configure")) }
+            if let onConfigure {
+                Button(action: onConfigure) { Label(L10n.tr("engine.configure"), systemImage: "gearshape").labelStyle(.iconOnly) }
+                    .buttonStyle(.borderless).help(L10n.tr("engine.configure"))
+            }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 3)
     }
 }
 
@@ -854,61 +982,88 @@ struct EngineSettingsView: View {
     /// Only chooses what is shown. Choosing a tab never changes the engine in use.
     @State private var tab: EngineTab = .local
 
-    private var localEntries: [LocalModelEntry] {
-        // Best first for Chinese (the order the ranking lines under each model state), then by English, then the rest as listed.
-        func rank(_ e: LocalModelEntry) -> Int {
-            if let i = LocalModelRanking.chinese.firstIndex(of: e.id) { return i }
-            if let i = LocalModelRanking.english.firstIndex(of: e.id) { return 100 + i }
-            return 200
-        }
+    /// Surface the current setup first, then installed alternatives in catalogue order.
+    /// Small historical tests should not set an absolute ranking for every voice.
+    private func localEntries(_ route: LocalEnginePresentation) -> (entries: [LocalModelEntry], installed: Int) {
         let all = center.entries.filter { !LocalModelCatalog.isOCR($0) }
-        return all.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element)
+        let installed = Set(all.compactMap { entry -> String? in
+            if case .installed = center.state(entry.id) { return entry.id }
+            return nil
+        })
+        func group(_ entry: LocalModelEntry) -> Int {
+            if route.primary?.id == entry.id { return 0 }
+            return installed.contains(entry.id) ? 1 : 2
+        }
+        return (all.sorted { group($0) < group($1) }, installed.count)
     }
-    /// Services with a measurement come first, best first; the others keep their order.
+
     private var cloudEngines: [ASREngine] {
-        let all = ASREngine.allCases.filter { $0 != .apple && $0 != .local }
-        return all.enumerated().sorted { (CloudRanking.chineseError[$0.element] ?? 1000, $0.offset) < (CloudRanking.chineseError[$1.element] ?? 1000, $1.offset) }.map(\.element)
+        ASREngine.allCases.filter { $0 != .apple && $0 != .local }.sorted { $0 == model.engine && $1 != model.engine }
     }
     private var visibleTabs: [EngineTab] { model.localOnlyOn ? [.local] : EngineTab.allCases }
     private var readyEntries: [LocalModelEntry] { center.installedEntries.filter { LocalModelCatalog.usable($0) } }
 
-    var body:some View {
+    private func currentEngine(_ route: LocalEnginePresentation) -> some View {
+        let name = model.engine == .local ? (route.primary?.conciseName ?? L10n.tr("local.primary.unavailable")) : model.engine.title
+        return Section {
+            HStack(alignment: .center, spacing: 12) {
+                RowIcon(symbol: "waveform", tint: .accentColor, size: 32)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L10n.tr("engine.current")).font(.footnote.weight(.medium)).foregroundStyle(.secondary)
+                    Text(name).font(.system(size: 16, weight: .semibold))
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, 5)
+            Toggle(isOn: Binding(get: { model.localOnlyOn }, set: { model.setLocalOnly($0); model.onSettingsChanged?() })) {
+                SettingLabel(L10n.tr("localonly.toggle"), caption: L10n.tr("localonly.footer"), symbol: "lock.shield.fill", tint: .secondary)
+            }
+            if !model.localOnlyMessage.isEmpty { Callout(.warning, model.localOnlyMessage) }
+            let uncovered = model.uncoveredLanguages(ready: readyEntries)
+            if !uncovered.isEmpty { Callout(.warning, L10n.format("engine.localModel.uncovered", RecognitionLanguage.names(uncovered, interfaceLanguage: L10n.language))) }
+        }
+    }
+
+    private func modelList(_ route: LocalEnginePresentation) -> some View {
+        let (entries, installed) = localEntries(route)
+        return Section {
+            ForEach(entries) { entry in
+                LocalModelRow(entry: entry, center: center, model: model, route: route, askDelete: { deleting = entry })
+            }
+            if !LocalTranscriberLoader.supported { Callout(.warning, L10n.tr("local.err.unsupportedBuild")) }
+            if model.pendingLocalActivation && model.engine != .local {
+                Label(L10n.tr("local.pending"), systemImage: "arrow.down.circle").font(.callout).foregroundStyle(.secondary)
+            }
+        } header: {
+            HStack {
+                Text(L10n.tr("local.models.header"))
+                Spacer()
+                Text(L10n.format("ui37.models.count", installed, entries.count)).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+            }
+        } footer: {
+            if entries.contains(where: { $0.profile != nil }) { FooterNote(L10n.tr("local.profile.footnote")) }
+        }
+    }
+
+    var body: some View {
+        let route = LocalEnginePresentation(model: model, center: center)
         SettingsPage {
-            Section {
-                LabeledContent { InfoPill(text: model.primaryModelName, symbol: "waveform") } label: { SettingLabel(L10n.tr("engine.current"), symbol: "waveform", tint: .indigo) }
-                Toggle(isOn: Binding(get: { model.localOnlyOn }, set: { model.setLocalOnly($0); model.onSettingsChanged?() })) { SettingLabel(L10n.tr("localonly.toggle"), symbol: "lock.shield.fill", tint: .green) }
-                if !model.localOnlyMessage.isEmpty { Callout(.warning, model.localOnlyMessage) }
-                let uncovered = model.uncoveredLanguages(ready: readyEntries)
-                if !uncovered.isEmpty { Callout(.warning, L10n.format("engine.localModel.uncovered", RecognitionLanguage.names(uncovered, interfaceLanguage: L10n.language))) }
-            } footer: { FooterNote(L10n.tr("localonly.footer")) }
+            currentEngine(route)
 
             if visibleTabs.count > 1 {
                 Section {
-                    Picker("", selection: $tab) { ForEach(visibleTabs) { Text($0.title).tag($0) } }
+                    Picker(L10n.tr("mode.header"), selection: $tab) { ForEach(visibleTabs) { Text($0.title).tag($0) } }
                         .pickerStyle(.segmented).labelsHidden().frame(maxWidth: .infinity)
                 }
             }
 
             switch tab {
             case .local:
-                Section {
-                    ForEach(localEntries) { entry in
-                        LocalModelRow(entry: entry, center: center, model: model, askDelete: { deleting = entry }, compact: true)
-                    }
-                    if !LocalTranscriberLoader.supported { Callout(.warning, L10n.tr("local.err.unsupportedBuild")) }
-                    if model.pendingLocalActivation && model.engine != .local {
-                        Label(L10n.tr("local.pending"), systemImage: "arrow.down.circle").font(.callout).foregroundStyle(.secondary)
-                    }
-                } header: { Text(L10n.tr("engine.section.local")) } footer: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        FooterNote(L10n.tr("local.models.advice"))
-                        if localEntries.contains(where: { $0.profile != nil }) { FooterNote(L10n.tr("local.profile.footnote.speech")) }
-                    }
-                }
+                modelList(route)
                 if !model.compareCandidates.isEmpty {
                     Section {
                         HStack {
-                            SettingLabel(L10n.tr("compare.entry.title"), caption: L10n.tr(model.compareCandidates.count > 1 ? "compare.entry.sub" : "compare.entry.subOne"), symbol: "chart.bar.xaxis", tint: .orange)
+                            SettingLabel(L10n.tr("compare.entry.title"), caption: L10n.tr(model.compareCandidates.count > 1 ? "compare.entry.sub" : "compare.entry.subOne"), symbol: "chart.bar.fill", tint: .accentColor)
                             Spacer()
                             Button(L10n.tr("compare.entry.button")) { model.openCompare() }.buttonStyle(.bordered).disabled(model.listening || model.recognizing)
                         }
@@ -919,22 +1074,22 @@ struct EngineSettingsView: View {
             case .cloud:
                 Section {
                     ForEach(cloudEngines, id: \.self) { engine in
-                        EngineRow(symbol: "cloud.fill", tint: .blue, title: engine.title, subtitle: L10n.tr(engine.configured ? "engine.configured" : "engine.notConfigured") + (CloudRanking.note(engine).map { " · " + $0 } ?? ""), active: model.engine == engine,
-                                  actionTitle: L10n.tr(engine.configured ? "engine.use" : "engine.configure"), canAct: engine.configured,
+                        EngineRow(symbol: "cloud.fill", title: engine.title, subtitle: L10n.tr(engine.configured ? "engine.configured" : "engine.notConfigured"), active: model.engine == engine,
+                                  actionTitle: L10n.tr(engine.configured ? "engine.use" : "engine.configure"),
                                   action: { model.selectEngine(engine) }, onConfigure: { model.openEngineSettings(engine) })
                     }
                 } header: { Text(L10n.tr("engine.section.cloud")) }
                 LocalFallbackSection(model: model)
             case .system:
                 Section {
-                    EngineRow(symbol: "laptopcomputer", tint: Color(nsColor: .systemGray), title: L10n.tr("engine.system.title"), subtitle: L10n.tr("engine.system.sub"), active: model.engine == .apple,
-                              actionTitle: L10n.tr("engine.use"), canAct: true, action: { model.chooseScope(.system); model.onSettingsChanged?() })
+                    EngineRow(symbol: "laptopcomputer", title: L10n.tr("engine.system.title"), subtitle: L10n.tr("engine.system.sub"), active: model.engine == .apple,
+                              actionTitle: L10n.tr("engine.use"), action: { model.chooseScope(.system); model.onSettingsChanged?() })
                     Picker(selection: Binding(get: { model.recognitionLocale }, set: { model.setRecognitionLocale($0) })) {
                         ForEach(RecognitionLanguage.options(current: model.recognitionLocale, supported: RecognitionLanguage.systemSupported, interfaceLanguage: L10n.language), id: \.id) { Text($0.name).tag($0.id) }
-                    } label: { SettingLabel(L10n.tr("engine.recognitionLanguage"), symbol: "character.bubble.fill", tint: .blue) }
+                    } label: { SettingLabel(L10n.tr("engine.recognitionLanguage"), symbol: "character.bubble.fill", tint: .secondary) }
                     .neutralMenu().disabled(model.listening || model.recognizing)
                     if model.engine == .apple {
-                        Toggle(isOn: Binding(get: { model.allowCloud }, set: { value in model.persist { $0.allowCloudRecognition = value } })) { SettingLabel(L10n.tr("engine.appleCloud"), symbol: "icloud.fill", tint: .cyan) }
+                        Toggle(isOn: Binding(get: { model.allowCloud }, set: { value in model.persist { $0.allowCloudRecognition = value } })) { SettingLabel(L10n.tr("engine.appleCloud"), symbol: "icloud.fill", tint: .secondary) }
                     }
                 } header: { Text(L10n.tr("engine.section.system")) } footer: { FooterNote(L10n.tr("engine.recognitionLanguage.hint")) }
             }
@@ -944,7 +1099,7 @@ struct EngineSettingsView: View {
         .onChange(of: model.requestedEngineTab) { _, requested in if let requested { tab = requested; model.requestedEngineTab = nil } }
         .onChange(of: model.localOnlyOn) { _, _ in if !visibleTabs.contains(tab) { tab = .local } }
         .onChange(of: readyEntries.map(\.id)) { _, _ in model.activatePendingLocal(ready: readyEntries) }
-        .confirmationDialog(L10n.format("local.delete.title", deleting?.name() ?? ""), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
+        .confirmationDialog(L10n.format("local.delete.title", deleting?.conciseName ?? ""), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
             Button(L10n.tr("local.delete"), role: .destructive) { if let e = deleting { center.delete(e.id) }; deleting = nil }
         } message: { Text(L10n.tr("local.delete.detail")) }
     }
@@ -982,9 +1137,53 @@ struct TranslatePage:View {
                 if !model.translate.active {Callout(.warning,L10n.tr("translate.shortcut.needTarget"))}
             } header:{Text(L10n.tr("translate.shortcut.header"))} footer:{FooterNote(L10n.tr("translate.shortcut.hint"))}
             Section {
-                Button{model.tab = .aiModels} label:{HStack{SettingLabel(L10n.tr("translate.models"),symbol:"sparkles",tint:.purple);Spacer();Image(systemName:"chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)}.contentShape(Rectangle())}.buttonStyle(.plain)
+                Button{model.tab = .aiModels} label:{HStack{SettingLabel(L10n.tr("translate.models"),symbol:"square.stack.3d.up.fill");Spacer();Image(systemName:"chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)}.contentShape(Rectangle())}.buttonStyle(.plain)
             } footer:{FooterNote(L10n.tr("translate.models.hint"))}
         }
+    }
+}
+
+/// Keep long key combinations and localized actions accessible at the minimum window width.
+private struct ShortcutModeRow: View {
+    @Bindable var model: SettingsModel
+    let hold: Bool
+    private var assigned: Bool { hold || model.toggleAvailable }
+    private var enabled: Bool { hold ? model.holdShortcutOn : model.toggleShortcutOn }
+    private var title: String { L10n.tr(hold ? "shortcut.hold" : "shortcut.tap") }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(title).font(.headline)
+                Spacer()
+                if assigned {
+                    Toggle(title, isOn: Binding(get: { enabled }, set: {
+                        if hold { model.setHoldShortcut($0) } else { model.setToggleShortcut($0) }
+                    })).labelsHidden().toggleStyle(.switch)
+                }
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack { binding; Spacer(minLength: 14); controls }.fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 8) { binding; controls }
+            }
+            Text(L10n.tr(hold ? "shortcut.hold.hint" : "shortcut.tap.hint"))
+                .font(.callout.weight(.medium)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, 7)
+        .disabled(model.listening || model.recognizing)
+    }
+    @ViewBuilder private var binding: some View {
+        if assigned { KeyCap(hold ? model.holdBinding : model.toggleBinding, size: 13).opacity(enabled ? 1 : 0.65) }
+        else { Text(L10n.tr("shortcut.notSet")).foregroundStyle(.secondary) }
+    }
+    private var controls: some View {
+        HStack(spacing: 12) {
+            Button(L10n.tr(assigned ? "shortcut.change" : "shortcut.set")) { model.onEditShortcut?(hold ? "hold" : "toggle") }
+                .buttonStyle(.bordered)
+            if !hold && assigned {
+                Button(L10n.tr("shortcut.remove")) { model.removeToggleShortcut() }.buttonStyle(.borderless)
+            }
+        }.fixedSize()
     }
 }
 
@@ -996,28 +1195,9 @@ struct ShortcutsView:View {
                 Toggle(isOn:Binding(get:{model.shortcutsMaster},set:{value in model.persist{$0.enabled=value}})){SettingLabel(L10n.tr("shortcut.enabled"),symbol:"power",tint:.green)}
             } footer:{FooterNote(L10n.tr("shortcut.explain"))}
             Section {
-                LabeledContent{
-                    HStack(spacing:10){
-                        KeyCap(model.holdBinding).opacity(model.holdShortcutOn ? 1:0.5)
-                        Button(L10n.tr("shortcut.change")){model.onEditShortcut?("hold")}.buttonStyle(.bordered).disabled(model.listening || model.recognizing)
-                        Toggle("",isOn:Binding(get:{model.holdShortcutOn},set:{model.setHoldShortcut($0)})).labelsHidden().toggleStyle(.switch).controlSize(.small).accessibilityLabel(L10n.tr("shortcut.hold"))
-                    }
-                } label: { SettingLabel(L10n.tr("shortcut.hold"),symbol:"hand.point.down.fill",tint:.blue) }
-                LabeledContent{
-                    HStack(spacing:10){
-                        if model.toggleAvailable {KeyCap(model.toggleBinding).opacity(model.toggleShortcutOn ? 1:0.5)} else {Text(L10n.tr("ui.2f5f1d6fbfb0")).foregroundStyle(.secondary)}
-                        Button(L10n.tr(model.toggleAvailable ? "shortcut.change":"shortcut.set")){model.onEditShortcut?("toggle")}.buttonStyle(.bordered).disabled(model.listening || model.recognizing)
-                        if model.toggleAvailable {Button(L10n.tr("shortcut.remove")){model.removeToggleShortcut()}.buttonStyle(.borderless).disabled(model.listening || model.recognizing)}
-                        if model.toggleAvailable {Toggle("",isOn:Binding(get:{model.toggleShortcutOn},set:{model.setToggleShortcut($0)})).labelsHidden().toggleStyle(.switch).controlSize(.small).accessibilityLabel(L10n.tr("shortcut.tap"))}
-                    }
-                } label: { SettingLabel(L10n.tr("shortcut.tap"),symbol:"hand.tap.fill",tint:.indigo) }
-            } header:{Text(L10n.tr("ui.ee2638183d3e"))} footer:{
-                VStack(alignment:.leading,spacing:6){
-                    FooterNote(L10n.tr("shortcut.hold.hint"))
-                    FooterNote(L10n.tr("shortcut.tap.hint"))
-                    FooterNote(L10n.tr("shortcut.optionAdvice"))
-                }
-            }
+                ShortcutModeRow(model: model, hold: true)
+                ShortcutModeRow(model: model, hold: false)
+            } footer: { FooterNote(L10n.tr("shortcut.optionAdvice")) }
             ScreenshotShortcutSection(model:model)
         }
     }
@@ -1042,7 +1222,7 @@ struct PrivacyView: View {
         return L10n.tr("ocr.privacy.row.local")
     }
 
-    var uploadText: String {
+    private var uploadText: String {
         if model.engine == .local { return L10n.tr("local.privacy.upload") }
         if model.engine == ASREngine.apple { return model.allowCloud ? L10n.tr("ui.35661afcc289") : L10n.tr("ui.e8fef1bc2353") }
         return model.consent ? L10n.format("ui.65792caed982", String(describing: model.engine.title)) : L10n.tr("ui.a380aa93a947")
@@ -1050,6 +1230,7 @@ struct PrivacyView: View {
 
     var body: some View {
         SettingsPage {
+            let route = LocalEnginePresentation(model: model)
             PrivacyPromiseSection()
             Section {
                 LabeledContent {
@@ -1082,10 +1263,15 @@ struct PrivacyView: View {
                 FooterNote(L10n.tr("ui.e523232f1cde"))
             }
             Section {
-                LabeledContent { Text(model.primaryModelName).foregroundStyle(.secondary) } label: { SettingLabel(L10n.tr("ui.46cbcb7c5a65"), symbol: "waveform", tint: .indigo) }
-                LabeledContent { Text(uploadText).foregroundStyle(.secondary).multilineTextAlignment(.trailing) } label: { SettingLabel(L10n.tr("ui.846a4b104dc0"), symbol: "arrow.up.circle.fill", tint: .blue) }
+                LabeledContent { Text(model.engine == .local ? route.primaryLabel : model.engine.title).foregroundStyle(.secondary) } label: { SettingLabel(L10n.tr("ui.46cbcb7c5a65"), symbol: "waveform", tint: .indigo) }
+                LabeledContent { Text(uploadText).foregroundStyle(.secondary).multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true) } label: { SettingLabel(L10n.tr("ui.846a4b104dc0"), symbol: "arrow.up.circle.fill", tint: .blue) }
                 LabeledContent { Text(ocrUploadText).foregroundStyle(.secondary).multilineTextAlignment(.trailing) } label: { SettingLabel(L10n.tr("ocr.title"), symbol: "text.viewfinder", tint: .green) }
-                LabeledContent { Text(model.engine == ASREngine.apple || model.engine == .local ? L10n.tr("ui.601ded550b76") : (model.credentialsConfigured ? L10n.tr("ui.e7f43a33e34f") : L10n.tr("ui.80a57e03f071"))).foregroundStyle(.secondary) } label: { SettingLabel(L10n.tr("ui.2dfe17d754dd"), symbol: "key.fill", tint: Color(nsColor: .systemGray)) }
+                let credentials = model.credentialsConfigured
+                let needsCredentials = model.engine != .apple && model.engine != .local
+                LabeledContent {
+                    Text(L10n.tr(needsCredentials ? (credentials ? "ui.e7f43a33e34f" : "ui.80a57e03f071") : "ui.601ded550b76"))
+                        .foregroundStyle(.secondary)
+                } label: { SettingLabel(L10n.tr("ui.2dfe17d754dd"), symbol: "key.fill") }
             } header: {
                 Text(L10n.tr("ui.cdced850e983"))
             } footer: {
@@ -1177,7 +1363,7 @@ extension SettingsWindowController {
         guard let store = configStore, let pl = pipeline else { return }
         if window == nil { build() } // 仅创建窗口外壳；旧 AppKit 页面代码保留供自检夹具
         AppearanceController.apply(store.config.appearanceMode)
-        // Plain system chrome: the standard window background and a unified title bar that shows the current page.
+        // Plain system chrome: the standard window background and a unified title bar that shows the app name.
         window?.backgroundColor = .windowBackgroundColor
         window?.titlebarAppearsTransparent = false
         window?.toolbarStyle = .unified
@@ -1202,7 +1388,7 @@ extension SettingsWindowController {
         settingsModel?.sync()
         let opening=window?.isVisible != true
         window?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        if !QuietWindows.wanted { NSApp.activate(ignoringOtherApps: true) }
         if opening {
             window?.initialFirstResponder=nil;window?.makeFirstResponder(nil)
             // Remove automatic toolbar focus, while retaining focus rings after keyboard navigation.

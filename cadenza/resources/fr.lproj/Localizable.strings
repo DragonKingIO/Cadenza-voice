@@ -880,9 +880,9 @@
 "developer.example.copy" = "Copier l’exemple";
 "indicator.header" = "Indicateur d’enregistrement";
 "indicator.title" = "Style";
-"indicator.waveform" = "Forme d’onde";
+"indicator.waveform" = "Onde simple";
 "indicator.character" = "Personnage";
-"indicator.hint" = "La forme d’onde est le style par défaut. Le personnage remplace l’icône de la barre d’onde pendant que vous parlez et signale l’écoute, la réflexion et les points d’attention.";
+"indicator.hint" = "L’onde en peluche est sélectionnée par défaut. Vous pouvez aussi choisir une onde simple ou un personnage animé.";
 "local.manual.hint" = "Impossible de télécharger ici ? Copiez les liens, téléchargez les fichiers avec un navigateur ou un autre outil, puis importez-les.";
 "local.manual.copy" = "Copier les liens";
 "local.manual.copied" = "Liens copiés";
@@ -1421,7 +1421,7 @@
 "polish.hint.standard" = "Supprime les hésitations (« um », « uh » et leurs équivalents chinois) et les répétitions bégayées comme « I I think », et corrige les espaces et signes en double. S’exécute sur ce Mac ; rien n’est envoyé.";
 "polish.hint.thorough" = "Tout le niveau Standard, plus les tics de langage qui ne font que remplir une pause, comme « you know » ou « I mean » et leurs équivalents chinois. Cela peut changer le ton : relisez le résultat au début.";
 "polish.paragraphs" = "Diviser les longs textes en paragraphes";
-"polish.paragraphs.hint" = "S’applique aux textes d’environ 80 caractères et plus. Un saut de ligne saisi dans une zone de discussion peut envoyer le message ; laissez cette option désactivée si vous dictez dans des apps de messagerie.";
+"polish.paragraphs.hint" = "Paragraphes à partir de 80 caractères environ. Dans certaines messageries, le retour à la ligne envoie le message.";
 "compare.who" = "Quoi comparer";
 "compare.kind.local" = "Sur ce Mac";
 "compare.kind.system" = "Intégré, sur ce Mac";
@@ -1780,3 +1780,14 @@
 "permission.guide.done.body" = "%1$@ dispose maintenant de l’autorisation « %2$@ ».";
 "onboard.permissions.group" = "Pour la dictée";
 "location.applications" = "Applications";
+
+"indicator.plush" = "Onde en peluche";
+"indicator.plush.hint" = "L’onde en peluche est sélectionnée par défaut. Vous pouvez aussi choisir une onde simple ou un personnage animé.";
+"ui37.input.recent" = "Dernière dictée";
+"ui37.input.cancel" = "Échap pour annuler l’enregistrement";
+"ui37.models.installed" = "Installé";
+"ui37.models.count" = "%d sur %d installés";
+"ui37.models.experimental" = "Expérimental";
+"ui37.library.clearSearch" = "Effacer la recherche";
+"ui37.library.noMatches" = "Aucun résultat";
+"sidebar.ocr" = "Texte (OCR)";

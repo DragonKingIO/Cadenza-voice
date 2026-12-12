@@ -880,9 +880,9 @@
 "developer.example.copy" = "Beispiel kopieren";
 "indicator.header" = "Aufnahmeanzeige";
 "indicator.title" = "Stil";
-"indicator.waveform" = "Wellenform";
+"indicator.waveform" = "Einfache Welle";
 "indicator.character" = "Figur";
-"indicator.hint" = "Standard ist die Wellenform. Die Figur ersetzt beim Sprechen das Symbol in der Wellenformleiste und zeigt Zuhören, Nachdenken und Hinweise an.";
+"indicator.hint" = "Standardmäßig erscheint die Plüschwelle. Du kannst auch eine schlichte Wellenform oder eine animierte Figur wählen.";
 "local.manual.hint" = "Hier kein Download möglich? Kopiere die Links, lade die Dateien mit einem Browser oder anderen Werkzeug und importiere sie dann.";
 "local.manual.copy" = "Download-Links kopieren";
 "local.manual.copied" = "Links kopiert";
@@ -1421,7 +1421,7 @@
 "polish.hint.standard" = "Entfernt Zögerlaute („um“, „uh“ und ihre chinesischen Entsprechungen) und gestotterte Wiederholungen wie „I I think“ und korrigiert überzählige Leerzeichen und doppelte Zeichen. Läuft auf diesem Mac; nichts wird hochgeladen.";
 "polish.hint.thorough" = "Alles aus „Standard“ und zusätzlich Füllwörter, die nur Pausen füllen, wie „you know,“ oder „I mean,“ und ihre chinesischen Entsprechungen. Das kann den Ton verändern, lies das Ergebnis also anfangs durch.";
 "polish.paragraphs" = "Langen Text in Absätze teilen";
-"polish.paragraphs.hint" = "Gilt für Text ab etwa 80 Zeichen. Ein in ein Chatfeld getippter Zeilenumbruch kann die Nachricht senden, lass dies also aus, wenn du in Chat-Apps diktierst.";
+"polish.paragraphs.hint" = "Absätze ab ca. 80 Zeichen. Einige Chat-Apps senden die Nachricht bei einem Zeilenumbruch.";
 "compare.who" = "Was verglichen wird";
 "compare.kind.local" = "Auf diesem Mac";
 "compare.kind.system" = "Integriert, auf diesem Mac";
@@ -1780,3 +1780,14 @@
 "permission.guide.done.body" = "%1$@ hat jetzt die Berechtigung „%2$@“.";
 "onboard.permissions.group" = "Für das Diktieren";
 "location.applications" = "Programme";
+
+"indicator.plush" = "Plüschwelle";
+"indicator.plush.hint" = "Standardmäßig erscheint die Plüschwelle. Du kannst auch eine schlichte Wellenform oder eine animierte Figur wählen.";
+"ui37.input.recent" = "Letztes Diktat";
+"ui37.input.cancel" = "Esc bricht die Aufnahme ab";
+"ui37.models.installed" = "Installiert";
+"ui37.models.count" = "%d von %d installiert";
+"ui37.models.experimental" = "Experimentell";
+"ui37.library.clearSearch" = "Suche löschen";
+"ui37.library.noMatches" = "Keine Treffer";
+"sidebar.ocr" = "Texterkennung";

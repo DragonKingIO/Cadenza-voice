@@ -126,6 +126,7 @@ enum BrandPreview {
             controller.editShortcut(mode:"hold")
             controller.inspectActiveShortcutCandidate(HotkeySpec(keyCode:106,modifiers:0))
         }
+        controller.settingsModel?.pinPreviewFixture()
         func scrollBottom(_ node:NSView){
             if let scroll=node as? NSScrollView,let document=scroll.documentView,document.bounds.height>scroll.contentView.bounds.height {scroll.contentView.scroll(to:NSPoint(x:0,y:max(0,document.bounds.height-scroll.contentView.bounds.height)));scroll.reflectScrolledClipView(scroll.contentView)}
             for child in node.subviews{scrollBottom(child)}
@@ -310,7 +311,10 @@ enum BrandPreview {
         if CommandLine.arguments.contains("--preview-character") {
             DataDirectory.defaults.set("character",forKey:"recordingIndicatorStyle");CharacterAssets.prewarm()
             let end=Date().addingTimeInterval(10);while !CharacterAssets.ready && Date()<end {RunLoop.current.run(until:Date().addingTimeInterval(0.05))}
-        } else {DataDirectory.defaults.set("waveform",forKey:"recordingIndicatorStyle")}
+        } else {
+            let style = CommandLine.arguments.contains("--preview-waveform") ? "waveform" : "plush"
+            DataDirectory.defaults.set(style, forKey: "recordingIndicatorStyle")
+        }
         let capsule=CapsuleWindowController()
         switch stage {
         case "error": capsule.showError(L10n.tr("ui.79250fdff1f6"),action:.retry)

@@ -105,8 +105,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>CFBundleIconFile</key><string>Cadenza</string>
     <key>CFBundleExecutable</key><string>Cadenza</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>1.3.8</string>
-    <key>CFBundleVersion</key><string>16</string>
+    <key>CFBundleShortVersionString</key><string>1.3.9</string>
+    <key>CFBundleVersion</key><string>17</string>
     <key>LSUIElement</key><true/>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSPrincipalClass</key><string>NSApplication</string>
@@ -128,6 +128,7 @@ cp -R licenses/. "$APP/Contents/Resources/Licenses/"
 cp resources/brand/Cadenza.icns "$APP/Contents/Resources/"
 cp resources/brand/cadenza-menubar*.png "$APP/Contents/Resources/"
 cp resources/brand/cadenza-icon-128.png "$APP/Contents/Resources/"
+cp resources/brand/settings-plush.png "$APP/Contents/Resources/"
 cp resources/brand/cadenza-logo.svg "$APP/Contents/Resources/"
 cp resources/*.svg "$APP/Contents/Resources/"
 # Character animations for the recording bar (see THIRD_PARTY_NOTICES.md); the app falls back to the waveform if the folder is missing.

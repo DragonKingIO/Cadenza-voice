@@ -880,9 +880,9 @@
 "developer.example.copy" = "Copiar exemplo";
 "indicator.header" = "Indicador de gravação";
 "indicator.title" = "Estilo";
-"indicator.waveform" = "Onda sonora";
+"indicator.waveform" = "Onda simples";
 "indicator.character" = "Personagem";
-"indicator.hint" = "A onda sonora é o padrão. O personagem substitui o ícone da barra de onda enquanto você fala e mostra os estados de escuta, processamento e atenção.";
+"indicator.hint" = "A onda de pelúcia é o padrão. Você também pode escolher uma onda simples ou um personagem animado.";
 "local.manual.hint" = "Não consegue baixar aqui? Copie os links, baixe com um navegador ou outra ferramenta e depois importe os arquivos.";
 "local.manual.copy" = "Copiar links de download";
 "local.manual.copied" = "Links copiados";
@@ -1421,7 +1421,7 @@
 "polish.hint.standard" = "Remove sons de hesitação (“um”, “uh” e equivalentes em chinês) e repetições gaguejadas em inglês e chinês, como “I I think”, e corrige espaços soltos e sinais duplicados. Roda neste Mac; nada é enviado.";
 "polish.hint.thorough" = "Tudo do nível Padrão e também expressões em inglês que só preenchem uma pausa, como “you know,” ou “I mean,”, e equivalentes em chinês. Isso pode mudar o tom, então confira o resultado no começo.";
 "polish.paragraphs" = "Dividir textos longos em parágrafos";
-"polish.paragraphs.hint" = "Vale para textos de cerca de 80 caracteres ou mais. Uma quebra de linha digitada em uma caixa de bate-papo pode enviar a mensagem, então deixe desativado se você dita em apps de conversa.";
+"polish.paragraphs.hint" = "Separa parágrafos a partir de cerca de 80 caracteres. Alguns apps de conversa enviam a mensagem ao inserir uma quebra de linha.";
 "compare.who" = "O que comparar";
 "compare.kind.local" = "Neste Mac";
 "compare.kind.system" = "Integrado, neste Mac";
@@ -1780,3 +1780,14 @@
 "permission.guide.done.body" = "%1$@ agora tem a permissão %2$@.";
 "onboard.permissions.group" = "Para o ditado";
 "location.applications" = "Aplicativos";
+
+"indicator.plush" = "Onda de pelúcia";
+"indicator.plush.hint" = "A onda de pelúcia é o padrão. Você também pode escolher uma onda simples ou um personagem animado.";
+"ui37.input.recent" = "Último ditado";
+"ui37.input.cancel" = "Pressione Esc para cancelar a gravação";
+"ui37.models.installed" = "Instalado";
+"ui37.models.count" = "%d de %d instalados";
+"ui37.models.experimental" = "Experimental";
+"ui37.library.clearSearch" = "Limpar busca";
+"ui37.library.noMatches" = "Nenhum resultado";
+"sidebar.ocr" = "Texto (OCR)";

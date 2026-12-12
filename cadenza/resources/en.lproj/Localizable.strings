@@ -879,9 +879,9 @@
 "developer.example.copy" = "Copy example";
 "indicator.header" = "Recording indicator";
 "indicator.title" = "Style";
-"indicator.waveform" = "Waveform";
+"indicator.waveform" = "Simple waveform";
 "indicator.character" = "Character";
-"indicator.hint" = "Waveform is the default. The character replaces the waveform bar's icon while you speak and shows listening, thinking and attention states.";
+"indicator.hint" = "The plush waveform is the default. You can also choose a simple waveform or an animated character.";
 "local.manual.hint" = "Can't download here? Copy the links, download them with a browser or another tool, then import the files.";
 "local.manual.copy" = "Copy download links";
 "local.manual.copied" = "Links copied";
@@ -1420,7 +1420,7 @@
 "polish.hint.standard" = "Removes hesitation sounds (“um”, “uh” and their Chinese equivalents) and stuttered repeats such as “I I think”, and fixes stray spaces and doubled marks. Runs on this Mac; nothing is uploaded.";
 "polish.hint.thorough" = "Everything in Standard, and also spoken fillers that only fill a pause, such as “you know,” or “I mean,” and their Chinese equivalents. This can change the tone, so read the result at first.";
 "polish.paragraphs" = "Split long text into paragraphs";
-"polish.paragraphs.hint" = "Applies to text of about 80 characters and more. A line break typed into a chat box can send the message, so leave this off if you dictate into chat apps.";
+"polish.paragraphs.hint" = "Splits text from about 80 characters. Some chat apps send a message on a new line.";
 "compare.who" = "What to compare";
 "compare.kind.local" = "On this Mac";
 "compare.kind.system" = "Built in, on this Mac";
@@ -1779,3 +1779,14 @@
 "permission.guide.done.body" = "%1$@ now has %2$@ permission.";
 "onboard.permissions.group" = "For dictation";
 "location.applications" = "Applications";
+
+"indicator.plush" = "Plush waveform";
+"indicator.plush.hint" = "The plush waveform is the default. You can also choose a simple waveform or an animated character.";
+"ui37.input.recent" = "Last dictation";
+"ui37.input.cancel" = "Press Esc to cancel recording";
+"ui37.models.installed" = "Installed";
+"ui37.models.count" = "%d of %d installed";
+"ui37.models.experimental" = "Experimental";
+"ui37.library.clearSearch" = "Clear search";
+"ui37.library.noMatches" = "No matches";
+"sidebar.ocr" = "Text Recognition";

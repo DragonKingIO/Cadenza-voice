@@ -5,13 +5,13 @@ enum CapsuleWaitingFixtures {
         guard !CharacterAssets.active else { return }
         let capsule = CapsuleWindowController(); capsule.suppressPresentation = true
         capsule.showRecord(elapsed: 0, shortcut: "⌥")
-        c("录音条：录音时不转圈", capsule.inspectionWaiting == (false, false))
+        c("Recording shows the meter without a recognition caption", !capsule.inspectRecognitionCaption())
         capsule.showRecognize()
-        c("录音条：识别中声波变模糊，上面转圈", capsule.inspectionWaiting == (true, true))
-        capsule.showError("出错了", action: .retry)
-        c("录音条：出错时不再转圈，声波不再模糊", capsule.inspectionWaiting == (false, false))
+        c("Recognition shows a readable label in place of the meter", capsule.inspectRecognitionCaption())
+        capsule.showError("Error", action: .retry)
+        c("An error clears the recognition label", !capsule.inspectRecognitionCaption())
         capsule.showRecognize()
         capsule.hide()
-        c("录音条：收起后不再转圈，声波不再模糊", capsule.inspectionWaiting == (false, false))
+        c("Closing clears the recognition label", !capsule.inspectRecognitionCaption())
     }
 }

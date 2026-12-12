@@ -880,9 +880,9 @@
 "developer.example.copy" = "拷貝範例";
 "indicator.header" = "錄音指示器";
 "indicator.title" = "樣式";
-"indicator.waveform" = "聲波";
+"indicator.waveform" = "簡潔聲波";
 "indicator.character" = "角色";
-"indicator.hint" = "預設為聲波。選擇角色後，錄音浮動列會換成角色動畫，顯示聆聽、思考和需要留意的狀態。";
+"indicator.hint" = "預設使用絨毛聲波。你也可以選擇簡潔聲波或角色動畫。";
 "local.manual.hint" = "無法在這裡下載？拷貝下載連結，用瀏覽器或其他工具下載後，再匯入檔案。";
 "local.manual.copy" = "拷貝下載連結";
 "local.manual.copied" = "已拷貝連結";
@@ -1421,7 +1421,7 @@
 "polish.hint.standard" = "移除語助詞（呃、嗯、um、uh）和口吃式重複（如「我我我想」「I I think」），並修正多餘的空格和重疊的標點符號。在本機處理，不上傳任何內容。";
 "polish.hint.thorough" = "在標準的基礎上，再移除只用來填補停頓的口頭語，如「那個，」「就是，」「然後，」「you know,」。可能改變語氣，剛開始使用時請留意結果。";
 "polish.paragraphs" = "長文字自動分段";
-"polish.paragraphs.hint" = "約 80 字以上才會分段。在聊天框中輸入換行可能直接傳送訊息，若常對聊天軟體說話，請保持關閉。";
+"polish.paragraphs.hint" = "約 80 字起分段。部分聊天程式遇到換行會直接送出，請謹慎啟用。";
 "compare.who" = "參與比較";
 "compare.kind.local" = "本機";
 "compare.kind.system" = "系統內建，本機";
@@ -1780,3 +1780,14 @@
 "permission.guide.done.body" = "%1$@ 已取得「%2$@」權限。";
 "onboard.permissions.group" = "語音輸入需要";
 "location.applications" = "應用程式";
+
+"indicator.plush" = "絨毛聲波";
+"indicator.plush.hint" = "預設使用絨毛聲波。你也可以選擇簡潔聲波或角色動畫。";
+"ui37.input.recent" = "最近一次輸入";
+"ui37.input.cancel" = "按 Esc 取消錄音";
+"ui37.models.installed" = "已安裝";
+"ui37.models.count" = "已安裝 %d / %d";
+"ui37.models.experimental" = "實驗性";
+"ui37.library.clearSearch" = "清除搜尋條件";
+"ui37.library.noMatches" = "找不到相符的結果";
+"sidebar.ocr" = "文字辨識";

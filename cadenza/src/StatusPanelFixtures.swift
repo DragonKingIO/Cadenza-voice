@@ -53,8 +53,15 @@ enum StatusPanelFixtures {
             controller.show(under: nil, screenFrame: screen, buttonFrame: icon, keyboard: keyboard)
         }
 
+        controller.update(full("paused"), battery: 12)
+        controller.update(full("recording"), battery: 29)
+        check("hidden changes neither publish nor start a clock", controller.published == 0 && controller.measured == 0 && !controller.clockRunning)
         open()
         let window = controller.window
+        check("opening uses just the latest menu and battery", controller.published == 1 && controller.model.battery == 43 && controller.model.snapshot.phase == .idle && !controller.clockRunning)
+        let publications = controller.published
+        controller.update(full("idle"), battery: 43)
+        check("an identical open panel does not publish again", controller.published == publications)
         check("panel never activates the app and is not key unless asked", window?.styleMask.contains(.nonactivatingPanel) == true && window?.canBecomeKey == false && window?.canBecomeMain == false)
         check("panel reads the dictation target before it may take the keyboard", keyedAtCapture == [false] && controller.target?.pid == 4242)
         check("panel is the designed width and stays on screen", window.map { $0.frame.width == StatusPanelView.width && $0.frame.minX >= screen.minX && $0.frame.maxX <= screen.maxX && $0.frame.minY >= screen.minY && $0.frame.maxY <= screen.maxY && $0.frame.height > 300 } == true)
@@ -90,9 +97,11 @@ enum StatusPanelFixtures {
         check("unavailable or unknown rows run nothing", sent.isEmpty && controller.isShown)
         controller.recordingSeconds = { 127 }
         controller.tick()
+        check("only a visible recording needs a clock", controller.clockRunning)
         check("the clock follows the running dictation", controller.model.snapshot.phase == .recording(127))
         controller.close()
 
+        check("closing the panel stops the recording clock", !controller.clockRunning)
         check("the version label carries the build number", StatusPanelController.versionLabel(["CFBundleShortVersionString": "1.3.7", "CFBundleVersion": "15"]) == "v1.3.7 (15)" && StatusPanelController.versionLabel([:]) == "")
 
         open(state: "error"); sent = []
@@ -181,6 +190,7 @@ enum StatusPanelFixtures {
         StatusMenuController.rebuild(menu, s: later, target: target); controller.update(later, battery: 43)
         check("updates that cannot change the height do not measure the panel again", controller.measured == before && controller.model.snapshot.phase == .recording(70))
         open(state: "idle")
+        check("switching to idle stops the clock without closing", !controller.clockRunning)
         var plain = full("idle"); plain.update = nil
         StatusMenuController.rebuild(menu, s: plain, target: target); controller.update(plain, battery: 43)
         let low = controller.window?.frame ?? .zero
@@ -198,6 +208,7 @@ enum StatusPanelFixtures {
         let first = milliseconds { cold.show(under: nil, screenFrame: screen, buttonFrame: icon, keyboard: false); cold.window?.displayIfNeeded() }
         let repeats = (0..<9).map { _ -> Double in cold.close(); return milliseconds { cold.show(under: nil, screenFrame: screen, buttonFrame: icon, keyboard: false); cold.window?.displayIfNeeded() } }.sorted()
         cold.close()
+        check("repeat opens reuse the measured natural height", cold.measured == 1 && cold.published == 1)
         print(String(format: "[status-panel-timing] open: first %.1f ms, again median %.1f ms, max %.1f ms", first, repeats[4], repeats[8]))
 
         let short = StatusPanelController(menu: menu)
@@ -205,6 +216,9 @@ enum StatusPanelFixtures {
         StatusMenuController.rebuild(menu, s: full("idle"), target: target); short.update(full("idle"), battery: nil)
         short.show(under: nil, screenFrame: NSRect(x: 0, y: 0, width: 1024, height: 420), buttonFrame: NSRect(x: 900, y: 420, width: 24, height: 24), keyboard: false)
         check("a short screen scrolls instead of overflowing", short.model.scrollHeight != nil && (short.window?.frame.height ?? 9999) <= 420)
+        short.close()
+        short.show(under: nil, screenFrame: screen, buttonFrame: icon, keyboard: false)
+        check("a larger screen removes scrolling without remeasuring", short.model.scrollHeight == nil && short.measured == 1)
         short.close()
 
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("panel-fixture-" + UUID().uuidString)
@@ -272,6 +286,7 @@ enum StatusPanelFixtures {
         let controller = StatusPanelController(menu: menu)
         controller.model.version = StatusPanelController.versionLabel(Bundle.main.infoDictionary ?? [:])
         controller.update(s, battery: CommandLine.arguments.contains("--preview-no-battery") ? nil : 43)
+        controller.prepareForDisplay()
         if let focus = CommandLine.arguments.first(where: { $0.hasPrefix("--preview-focus=") }) { controller.model.focus = String(focus.dropFirst("--preview-focus=".count)) }
         let view = NSHostingView(rootView: StatusPanelView(model: controller.model).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous)))
         view.appearance = appearance

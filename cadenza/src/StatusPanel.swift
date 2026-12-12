@@ -2,13 +2,10 @@ import AppKit
 import SwiftUI
 import Observation
 
-// The panel under the menu bar icon. It is a second face of the native status menu: every row either runs one
-// item of that menu or pops up one of its submenus, so nothing can be reachable in one and missing in the other. A right
-// click, or an Option or Control click, still shows the menu itself.
-
-/// What the panel shows, derived from the menu that was built from the same snapshot.
-struct StatusPanelLayout {
-    struct Row: Identifiable {
+// Both mouse buttons open the same panel. Option-click keeps the native menu available.
+// Actions and submenus share their source with the native menu.
+struct StatusPanelLayout: Equatable {
+    struct Row: Identifiable, Equatable {
         enum Kind: Equatable { case action, pick }
         /// The identifier of the menu item behind the row.
         let id: String
@@ -40,11 +37,17 @@ struct StatusPanelLayout {
         return out
     }
 
-    static let symbols = ["engine": "waveform", "mic": "mic", "translate": "character.bubble", "copy": "doc.on.doc", "result.original": "text.magnifyingglass",
-                          "screenshot": "camera.viewfinder", "screenshot.more": "rectangle.dashed", "pins": "pin", "hardware": "av.remote"]
+    static let symbols = ["engine": "waveform", "mic": "mic.fill", "translate": "character.bubble.fill",
+                          "copy": "character.cursor.ibeam", "result.original": "text.alignleft",
+                          "screenshot": "viewfinder", "screenshot.more": "square.stack.3d.up.fill",
+                          "pins": "pin.fill", "hardware": "av.remote.fill"]
 
     init(menu: NSMenu) {
-        func item(_ id: String) -> NSMenuItem? { menu.items.first { $0.identifier?.rawValue == id } }
+        var items: [String: NSMenuItem] = [:]
+        for item in menu.items {
+            if let id = item.identifier?.rawValue { items[id] = item }
+        }
+        func item(_ id: String) -> NSMenuItem? { items[id] }
         func row(_ id: String) -> Row? {
             guard let i = item(id) else { return nil }
             let pick = i.submenu != nil
@@ -124,35 +127,54 @@ private enum PanelColors {
     static func pair(_ light: NSColor, _ dark: NSColor) -> Color {
         Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light })
     }
-    static let ground = pair(NSColor(white: 0.945, alpha: 0.86), NSColor(white: 0.09, alpha: 0.80))
-    static let bar = pair(NSColor(white: 1, alpha: 0.80), NSColor(white: 0.15, alpha: 0.78))
-    static let card = pair(NSColor(white: 1, alpha: 0.96), NSColor(white: 1, alpha: 0.075))
-    static let strip = pair(NSColor(white: 0, alpha: 0.035), NSColor(white: 0, alpha: 0.22))
-    static let line = pair(NSColor(white: 0, alpha: 0.085), NSColor(white: 1, alpha: 0.10))
-    static let pill = pair(NSColor(white: 0, alpha: 0.055), NSColor(white: 1, alpha: 0.10))
-    static let mic = pair(NSColor(white: 0.17, alpha: 1), NSColor(white: 0.93, alpha: 1))
-    static let micGlyph = pair(NSColor(white: 1, alpha: 1), NSColor(white: 0.12, alpha: 1))
-    static let ready = pair(NSColor(srgbRed: 0.13, green: 0.64, blue: 0.36, alpha: 1), NSColor(srgbRed: 0.35, green: 0.82, blue: 0.55, alpha: 1))
+    static let ground = pair(NSColor(srgbRed: 0.952, green: 0.949, blue: 0.938, alpha: 0.97),
+                             NSColor(srgbRed: 0.109, green: 0.128, blue: 0.151, alpha: 0.98))
+    static let card = pair(NSColor(srgbRed: 1, green: 0.995, blue: 0.977, alpha: 1),
+                           NSColor(srgbRed: 0.173, green: 0.199, blue: 0.229, alpha: 1))
+    static let pill = pair(NSColor(srgbRed: 0.29, green: 0.38, blue: 0.46, alpha: 0.10),
+                           NSColor(srgbRed: 0.77, green: 0.85, blue: 0.95, alpha: 0.13))
+    static let secondary = pair(NSColor(srgbRed: 0.32, green: 0.37, blue: 0.42, alpha: 1),
+                                NSColor(srgbRed: 0.79, green: 0.84, blue: 0.90, alpha: 1))
+    static let ready = pair(NSColor(srgbRed: 0.13, green: 0.57, blue: 0.35, alpha: 1),
+                            NSColor(srgbRed: 0.44, green: 0.84, blue: 0.64, alpha: 1))
+}
+
+private struct PanelSurface: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
+        shape.fill(PanelColors.card)
+            .overlay(shape.fill(LinearGradient(colors: [.white.opacity(scheme == .dark ? 0.06 : 0.16), .clear], startPoint: .top, endPoint: .bottom)))
+            .overlay(shape.strokeBorder(contrast == .increased ? Color.primary.opacity(0.5) : .clear, lineWidth: 1))
+            .shadow(color: .black.opacity(scheme == .dark ? 0.18 : 0.075), radius: 4, y: 2)
+    }
 }
 
 struct StatusPanelView: View {
     static let width: CGFloat = 348
+    static let headerHeight: CGFloat = 62
+    static let footerHeight: CGFloat = 46
     @Bindable var model: StatusPanelModel
     private var s: StatusMenuSnapshot { model.snapshot }
 
     var body: some View {
         VStack(spacing: 0) {
-            header
-            PanelColors.line.frame(height: 1)
-            if let height = model.scrollHeight { ScrollView { content }.frame(height: height) } else { content }
-            PanelColors.line.frame(height: 1)
-            bottom
+            header.frame(height: Self.headerHeight)
+            if let height = model.scrollHeight {
+                ScrollViewReader { proxy in
+                    ScrollView { content }.frame(height: height)
+                        .onChange(of: model.focus) { _, id in
+                            guard let id, id != "pause", id != "settings", id != "more" else { return }
+                            proxy.scrollTo(id, anchor: nil)
+                        }
+                }
+            } else { content }
+            bottom.frame(height: Self.footerHeight)
         }
         .frame(width: Self.width)
         .background(PanelColors.ground)
-        // The system focus ring is a plain rectangle: clicking a card or the bottom bar drew a white frame around its row. The panel has its own ring (PanelFocusRing) for keyboard use.
         .focusEffectDisabled()
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(PanelColors.line, lineWidth: 0.5).allowsHitTesting(false))
     }
 
     // MARK: Header
@@ -180,9 +202,9 @@ struct StatusPanelView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Image(nsImage: NSApp.applicationIconImage ?? NSImage()).resizable().interpolation(.high).frame(width: 34, height: 34).accessibilityHidden(true)
+            SettingsGlyph(symbol: "waveform", size: 39)
             VStack(alignment: .leading, spacing: 2) {
-                Text(Brand.name).font(.system(size: 14, weight: .semibold))
+                Text(Brand.name).font(.system(size: 16, weight: .bold))
                 HStack(spacing: 5) {
                     Circle().fill(dot).frame(width: 7, height: 7).accessibilityHidden(true)
                     Text(stateWords)
@@ -192,7 +214,7 @@ struct StatusPanelView: View {
                         Text("\(battery)%").monospacedDigit()
                     }
                 }
-                .font(.system(size: 11.5)).foregroundStyle(.secondary)
+                .font(.system(size: 12, weight: .medium)).foregroundStyle(PanelColors.secondary)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(stateWords + (model.battery.map { " · " + L10n.format("panel.battery", String($0)) } ?? ""))
             }
@@ -203,8 +225,7 @@ struct StatusPanelView: View {
                 .accessibilityLabel(L10n.tr("panel.enabled"))
                 .modifier(PanelFocusRing(on: model.focus == "pause", radius: 11))
         }
-        .padding(.horizontal, 14).padding(.vertical, 11)
-        .background(PanelColors.bar)
+        .padding(.horizontal, 17)
     }
 
     // MARK: Content
@@ -225,62 +246,57 @@ struct StatusPanelView: View {
                     }
                     .font(.system(size: 12.5)).foregroundStyle(Color.accentColor).padding(.horizontal, 12).padding(.vertical, 9)
                     .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                }.buttonStyle(PanelPressStyle()).modifier(PanelFocusRing(on: model.focus == update.id, radius: 11))
+                }.buttonStyle(PanelPressStyle()).modifier(PanelFocusRing(on: model.focus == update.id, radius: 11)).id(update.id)
             }
         }
-        .padding(10)
+        .padding(.horizontal, 12).padding(.vertical, 4)
     }
 
-    private var engineName: String { s.engines.first { $0.value == s.engine && !$0.header }?.title ?? L10n.tr("menu.unavailable") }
+    private var engineName: String {
+        if s.engine.hasPrefix("local:"), let entry = LocalModelCatalog.builtin.first(where: { "local:" + $0.id == s.engine }) {
+            return entry.conciseName
+        }
+        return s.engines.first { $0.value == s.engine && !$0.header }?.title ?? L10n.tr("menu.unavailable")
+    }
     private var microphoneName: String { s.microphones.first { $0.value == s.microphone }?.title ?? L10n.tr("menu.unavailable") }
 
     private var hero: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 13) {
-                Button { model.perform("record") } label: {
-                    ZStack {
-                        Circle().fill(s.recording ? Color.red : PanelColors.mic)
-                        if case .recognizing = s.phase { ProgressView().controlSize(.small).colorScheme(.dark) }
-                        else { Image(systemName: s.recording ? "stop.fill" : "mic.fill").font(.system(size: 19, weight: .semibold)).foregroundStyle(s.recording ? Color.white : PanelColors.micGlyph) }
+        HStack(spacing: 13) {
+            Button { model.perform("record") } label: {
+                ZStack {
+                    Circle().fill(s.recording ? Color.red : PanelColors.card)
+                        .shadow(color: .black.opacity(0.17), radius: 3, y: 2)
+                    if case .recognizing = s.phase { ProgressView().controlSize(.small) }
+                    else if s.recording {
+                        Image(systemName: "stop.fill").font(.system(size: 18, weight: .bold)).foregroundStyle(.white)
+                    } else {
+                        SettingsGlyph(symbol: "mic.fill", size: 46)
                     }
-                    .frame(width: 48, height: 48)
-                    .opacity(s.canRecord || s.phase == .recognizing ? 1 : 0.35)
-                    .overlay(alignment: .topTrailing) { Circle().fill(dot).frame(width: 10, height: 10).overlay(Circle().stroke(PanelColors.card, lineWidth: 2)).offset(x: 0, y: 1) }
                 }
-                .buttonStyle(PanelPressStyle()).disabled(!s.canRecord)
-                .modifier(PanelFocusRing(on: model.focus == "record", radius: 26))
-                .accessibilityLabel(s.recording ? L10n.tr("panel.stop") : L10n.tr("menu.start"))
-                VStack(alignment: .leading, spacing: 4) { heroText }.frame(maxWidth: .infinity, alignment: .leading)
+                .frame(width: 54, height: 54).contentShape(Circle())
+                .opacity(s.canRecord || s.phase == .recognizing ? 1 : 0.55)
             }
-            .padding(13)
-            PanelColors.line.frame(height: 1)
-            HStack(spacing: 6) {
-                Circle().fill(dot).frame(width: 6, height: 6)
-                Text(engineName).lineLimit(1)
-                Spacer(minLength: 8)
-                Image(systemName: "mic").font(.system(size: 9, weight: .semibold))
-                Text(microphoneName).lineLimit(1).truncationMode(.middle)
-            }
-            .font(.system(size: 10.5, design: .monospaced)).foregroundStyle(.secondary)
-            .padding(.horizontal, 13).padding(.vertical, 7)
-            .background(PanelColors.strip)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(L10n.format("panel.using", engineName, microphoneName))
+            .buttonStyle(PanelPressStyle()).disabled(!s.canRecord)
+            .modifier(PanelFocusRing(on: model.focus == "record", radius: 27))
+            .accessibilityLabel(s.recording ? L10n.tr("panel.stop") : L10n.tr("menu.start"))
+            .accessibilityHint(L10n.format("panel.using", engineName, microphoneName))
+            .id("record")
+            VStack(alignment: .leading, spacing: 6) { heroText }
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(PanelColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(PanelColors.line, lineWidth: 0.5))
+        .padding(13)
+        .background(PanelSurface())
     }
 
     @ViewBuilder private var heroText: some View {
         switch s.phase {
         case .idle:
             let manual = s.shortcut.isEmpty && s.toggleShortcut.isEmpty
-            if manual { Text(L10n.tr("panel.hero.manual")).font(.system(size: 13.5, weight: .semibold)).fixedSize(horizontal: false, vertical: true) } else { shortcutTitle }
-            Text(L10n.tr(manual ? "panel.hero.noshortcut" : "panel.hero.click")).font(.system(size: 11.5)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if manual { Text(L10n.tr("panel.hero.manual")).font(.system(size: 14, weight: .bold)).fixedSize(horizontal: false, vertical: true) } else { shortcutTitle }
+            Text(L10n.tr(manual ? "panel.hero.noshortcut" : "panel.hero.click")).font(.system(size: 12, weight: .medium)).foregroundStyle(PanelColors.secondary).fixedSize(horizontal: false, vertical: true)
         case .recording(let seconds):
             Text(L10n.tr("menu.state.recording") + "  " + String(format: "%02d:%02d", max(0, seconds) / 60, max(0, seconds) % 60)).font(.system(size: 14, weight: .semibold)).monospacedDigit()
-            Text(L10n.tr("panel.hero.recording")).font(.system(size: 11.5)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(L10n.tr("panel.hero.recording")).font(.system(size: 12, weight: .medium)).foregroundStyle(PanelColors.secondary).fixedSize(horizontal: false, vertical: true)
         case .recognizing:
             Text(L10n.tr("menu.recognizing")).font(.system(size: 14, weight: .semibold))
         case .paused:
@@ -288,10 +304,10 @@ struct StatusPanelView: View {
             Button(L10n.tr("menu.resume")) { model.perform("pause") }.buttonStyle(PanelPillStyle())
         case .issue, .previousError:
             let parts = StatusMenuHeaderView.split(s)
-            Text(parts.state).font(.system(size: 13.5, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+            Text(parts.state).font(.system(size: 14, weight: .bold)).fixedSize(horizontal: false, vertical: true)
             if model.layout.resolve != nil {
                 Button(parts.detail.map { $0.prefix(1).uppercased() + $0.dropFirst() } ?? L10n.tr("ready.action")) { model.perform("status") }.buttonStyle(PanelPillStyle(tint: .orange))
-                    .modifier(PanelFocusRing(on: model.focus == "status", radius: 12))
+                    .modifier(PanelFocusRing(on: model.focus == "status", radius: 12)).id("status")
             }
         }
     }
@@ -309,7 +325,7 @@ struct StatusPanelView: View {
         }
         return PanelFlow(spacing: 4) {
             ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
-                if part.1 { PanelKeycap(text: part.0) } else { Text(part.0).font(.system(size: 13.5, weight: .semibold)) }
+                if part.1 { PanelKeycap(text: part.0) } else { Text(part.0).font(.system(size: 14, weight: .bold)) }
             }
         }
         .accessibilityElement(children: .ignore).accessibilityLabel(parts.map(\.0).joined(separator: " "))
@@ -317,34 +333,30 @@ struct StatusPanelView: View {
 
     private func section(_ title: String, rows: [StatusPanelLayout.Row]) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).padding(.horizontal, 8).padding(.top, 2).accessibilityAddTraits(.isHeader)
+            Text(title).font(.system(size: 12, weight: .bold)).foregroundStyle(PanelColors.secondary).padding(.horizontal, 8).padding(.top, 2).accessibilityAddTraits(.isHeader)
             card(rows)
         }
     }
 
     private func card(_ rows: [StatusPanelLayout.Row]) -> some View {
         VStack(spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                if index > 0 { PanelColors.line.frame(height: 0.5).padding(.leading, 40) }
-                rowView(row)
-            }
+            ForEach(rows) { row in rowView(row).id(row.id) }
         }
-        .background(PanelColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(PanelColors.line, lineWidth: 0.5))
+        .padding(4)
+        .background(PanelSurface())
     }
 
     private func rowView(_ row: StatusPanelLayout.Row) -> some View {
         Button { if row.kind == .pick { model.pick(row.id) } else { model.perform(row.id) } } label: {
             HStack(spacing: 10) {
-                Image(systemName: row.symbol).font(.system(size: 13.5)).foregroundStyle(.secondary).frame(width: 18)
-                Text(row.title).font(.system(size: 12.5)).lineLimit(1).layoutPriority(1)
+                SettingsGlyph(symbol: row.symbol, size: 25)
+                Text(row.title).font(.system(size: 13, weight: .semibold)).lineLimit(1).layoutPriority(1)
                 Spacer(minLength: 6)
                 trailing(row)
             }
-            .padding(.horizontal, 12).frame(height: 34).contentShape(Rectangle())
-            .opacity(row.enabled ? 1 : 0.4)
-            .background(model.focus == row.id ? Color.accentColor.opacity(0.16) : Color.clear)
+            .padding(.horizontal, 8).frame(height: 35).contentShape(Rectangle())
+            .opacity(row.enabled ? 1 : 0.52)
+            .background(model.focus == row.id ? Color.accentColor.opacity(0.19) : Color.clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(PanelRowStyle()).disabled(!row.enabled)
         .accessibilityLabel(row.value.isEmpty ? row.title : row.title + ", " + row.value)
@@ -353,7 +365,7 @@ struct StatusPanelView: View {
     @ViewBuilder private func trailing(_ row: StatusPanelLayout.Row) -> some View {
         switch row.id {
         case "engine", "mic", "translate":
-            pill(row.value, id: row.id, symbol: "chevron.up.chevron.down")
+            pill(row.id == "engine" && s.engine.hasPrefix("local:") ? engineName : row.value, id: row.id, symbol: "chevron.up.chevron.down")
         case "screenshot.more", "pins":
             pill("", id: row.id, symbol: "chevron.down")
         case "copy":
@@ -362,7 +374,7 @@ struct StatusPanelView: View {
             if !row.value.isEmpty { PanelKeycap(text: row.value) }
             chevron
         case "hardware":
-            Text(row.value).font(.system(size: 11.5)).foregroundStyle(.secondary).lineLimit(1)
+            Text(row.value).font(.system(size: 12, weight: .medium)).foregroundStyle(PanelColors.secondary).lineLimit(1)
             chevron
         default:
             chevron
@@ -390,22 +402,21 @@ struct StatusPanelView: View {
             if let settings = model.layout.settings {
                 Button { model.perform(settings.id) } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: "gearshape")
+                        SettingsGlyph(symbol: "gearshape.fill", size: 23)
                         Text(settings.title)
-                        Text("⌘,").foregroundStyle(.tertiary)
-                    }.font(.system(size: 12)).padding(.horizontal, 8).frame(height: 26).contentShape(Rectangle())
+                        Text("⌘,").foregroundStyle(PanelColors.secondary)
+                    }.font(.system(size: 12.5, weight: .semibold)).padding(.horizontal, 5).frame(height: 30).contentShape(Rectangle())
                 }.buttonStyle(PanelPressStyle()).accessibilityLabel(settings.title).modifier(PanelFocusRing(on: model.focus == "settings", radius: 7))
             }
             Spacer(minLength: 0)
-            Text(model.version).font(.system(size: 11)).monospacedDigit().foregroundStyle(.tertiary)
+            Text(model.version).font(.system(size: 11, weight: .medium)).monospacedDigit().foregroundStyle(PanelColors.secondary)
             Button { model.pick("more") } label: {
                 Image(systemName: "ellipsis").font(.system(size: 13, weight: .semibold)).frame(width: 30, height: 24)
                     .background(PanelColors.pill, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                     .background(StatusPanelAnchor(id: "more", model: model))
             }.buttonStyle(PanelPressStyle()).accessibilityLabel(L10n.tr("panel.more")).modifier(PanelFocusRing(on: model.focus == "more", radius: 7))
         }
-        .padding(.horizontal, 10).padding(.vertical, 8)
-        .background(PanelColors.bar)
+        .padding(.horizontal, 14)
     }
 }
 
@@ -440,11 +451,10 @@ private struct PanelSwitchStyle: ToggleStyle {
 private struct PanelKeycap: View {
     let text: String
     var body: some View {
-        Text(text).font(.system(size: 11, weight: .medium)).lineLimit(1).fixedSize()
+        Text(text).font(.system(size: 11.5, weight: .bold, design: .rounded)).lineLimit(1).fixedSize()
             .padding(.horizontal, 6).padding(.vertical, 2)
             .background(PanelColors.card, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(PanelColors.line, lineWidth: 0.8))
-            .shadow(color: .black.opacity(0.10), radius: 0.5, y: 1)
+            .shadow(color: .black.opacity(0.19), radius: 1, y: 1.5)
     }
 }
 
@@ -483,7 +493,7 @@ private struct PanelRowStyle: ButtonStyle {
         @State private var inside = false
         @Environment(\.isEnabled) private var enabled
         var body: some View {
-            configuration.label.background(Color.primary.opacity(enabled ? (configuration.isPressed ? 0.10 : inside ? 0.05 : 0) : 0)).onHover { inside = $0 }
+            configuration.label.background(Color.primary.opacity(enabled ? (configuration.isPressed ? 0.11 : inside ? 0.06 : 0) : 0), in: RoundedRectangle(cornerRadius: 10, style: .continuous)).onHover { inside = $0 }
         }
     }
 }
@@ -573,7 +583,12 @@ final class StatusPanelController: NSObject {
     private var picking = false
     /// What the height depends on; the window is measured again only when this changes.
     private var shape = ""
+    private var naturalHeight: CGFloat = 0
+    private var language = ""
+    private var pending: (snapshot: StatusMenuSnapshot, battery: Int?)?
     private(set) var measured = 0
+    private(set) var published = 0
+    var clockRunning: Bool { clock?.isValid == true }
     /// What each item of the popped-up menu did before it was routed through the panel.
     private var routes: [ObjectIdentifier: (target: AnyObject?, action: Selector)] = [:]
     /// Gives the window server a moment to take the panel off the screen before a capture starts; tests run it at once.
@@ -615,11 +630,33 @@ final class StatusPanelController: NSObject {
         !sessionActive && (byKeyboard || voiceOver || !accessibility)
     }
 
-    /// Takes what the menu and snapshot now say.
+    /// While closed, coalesce menu changes without walking its items or touching SwiftUI.
     func update(_ snapshot: StatusMenuSnapshot, battery: Int?) {
-        model.snapshot = snapshot
-        model.layout = StatusPanelLayout(menu: menu)
-        model.battery = battery
+        pending = (snapshot, battery)
+        guard isShown else { return }
+        prepareForDisplay()
+        syncClock()
+    }
+
+    /// Also used by the offscreen renderer, which does not order a panel on screen.
+    func prepareForDisplay() {
+        guard let pending else { return }
+        self.pending = nil
+        let s = pending.snapshot, old = model.snapshot
+        let layout = StatusPanelLayout(menu: menu)
+        let rowsChanged = layout != model.layout
+        let changedLanguage = language != L10n.language
+        // The row layout already includes the names of the selected devices and engine.
+        // The native menu owns all other choices and is copied at the time a submenu opens.
+        let changed = rowsChanged || changedLanguage || s.phase != old.phase || s.busy != old.busy
+            || s.shortcut != old.shortcut || s.toggleShortcut != old.toggleShortcut
+            || s.engine != old.engine || s.microphone != old.microphone
+        guard changed || model.battery != pending.battery else { return }
+        published += 1
+        if rowsChanged { model.layout = layout }
+        if changed { model.snapshot = s }
+        if model.battery != pending.battery { model.battery = pending.battery }
+        language = L10n.language
         if isShown, shape != Self.shape(model) { fit() }
     }
 
@@ -627,16 +664,18 @@ final class StatusPanelController: NSObject {
         let s = model.snapshot, l = model.layout
         let state: String
         switch s.phase { case .recording: state = "recording"; default: state = s.header }
-        let rows = (l.dictation + l.screenshot + l.device).map(\.id) + [l.resolve ?? "", l.update?.id ?? ""]
+        let rows = (l.dictation + l.screenshot + l.device).map(\.id) + [l.resolve ?? "", l.update?.title ?? ""]
         return ([state, s.shortcut, s.toggleShortcut, L10n.language] + rows).joined(separator: "|")
     }
 
     func show(under button: NSView?, screenFrame: NSRect, buttonFrame: NSRect, keyboard: Bool) {
+        prepareForDisplay()
         let window = self.window ?? makeWindow()
         self.window = window
         anchor = button
         anchorFrame = buttonFrame
-        model.focus = nil; model.copied = false
+        if model.focus != nil { model.focus = nil }
+        if model.copied { model.copied = false }
         top = NSPoint(x: min(max(buttonFrame.midX - StatusPanelView.width / 2, screenFrame.minX + 8), screenFrame.maxX - StatusPanelView.width - 8), y: min(buttonFrame.minY - 5, screenFrame.maxY - 5))
         maxHeight = max(240, top.y - screenFrame.minY - 8)
         fit()
@@ -646,19 +685,36 @@ final class StatusPanelController: NSObject {
         target = captureTarget()
         if keyboard { window.acceptsKeyboard = true; window.makeKeyAndOrderFront(nil) }
         watch(keyboard: keyboard)
-        clock = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in self?.tick() }
-        if let clock { RunLoop.main.add(clock, forMode: .common) }
+        syncClock()
+    }
+
+    /// No wakeups while idle, recognizing or hidden. Reopening never adds another timer.
+    private func syncClock() {
+        guard isShown, model.snapshot.recording else {
+            clock?.invalidate()
+            clock = nil
+            return
+        }
+        guard clock == nil else { return }
+        let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] timer in
+            guard let self, self.isShown else { timer.invalidate(); return }
+            self.tick()
+        }
+        timer.tolerance = 0.08
+        clock = timer
+        RunLoop.main.add(timer, forMode: .common)
     }
 
     func tick() {
-        guard case .recording = model.snapshot.phase, let seconds = recordingSeconds() else { return }
+        guard isShown, case .recording(let previous) = model.snapshot.phase,
+              let seconds = recordingSeconds(), seconds != previous else { return }
         model.snapshot.phase = .recording(seconds)
     }
 
     func close() {
+        clock?.invalidate(); clock = nil
         guard let window, window.isVisible else { return }
         unwatch()
-        clock?.invalidate(); clock = nil
         window.orderOut(nil)
         window.acceptsKeyboard = false
         onClose()
@@ -796,12 +852,22 @@ final class StatusPanelController: NSObject {
     /// Sizes the window to its content, keeping the top edge under the icon; scrolls on a short screen.
     private func fit() {
         guard let window else { return }
-        shape = Self.shape(model); measured += 1
-        let measure = NSHostingView(rootView: StatusPanelView(model: Self.measuringCopy(of: model)))
-        var height = measure.fittingSize.height
-        if height > maxHeight { model.scrollHeight = max(120, maxHeight - 105); height = maxHeight } else { model.scrollHeight = nil }
-        window.setFrame(NSRect(x: top.x, y: top.y - height, width: StatusPanelView.width, height: height), display: true)
-        window.invalidateShadow()
+        let signature = Self.shape(model)
+        if shape != signature || naturalHeight <= 0 {
+            let measure = NSHostingView(rootView: StatusPanelView(model: Self.measuringCopy(of: model)))
+            naturalHeight = ceil(measure.fittingSize.height)
+            shape = signature
+            measured += 1
+        }
+        let height = min(naturalHeight, maxHeight)
+        let chrome = StatusPanelView.headerHeight + StatusPanelView.footerHeight
+        let viewport: CGFloat? = naturalHeight > maxHeight ? max(1, height - chrome) : nil
+        if model.scrollHeight != viewport { model.scrollHeight = viewport }
+        let frame = NSRect(x: top.x, y: top.y - height, width: StatusPanelView.width, height: height)
+        if window.frame != frame {
+            window.setFrame(frame, display: true)
+            window.invalidateShadow()
+        }
     }
 
     private static func measuringCopy(of model: StatusPanelModel) -> StatusPanelModel {

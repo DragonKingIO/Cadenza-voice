@@ -1,6 +1,5 @@
 import AppKit
 import QuartzCore
-import CoreImage
 import AVFoundation
 import Speech
 import Security
@@ -18,13 +17,18 @@ enum DesignTokens {
     static let amber = NSColor(srgbRed: 0xD8 / 255.0, green: 0xA2 / 255.0, blue: 0x4A / 255.0, alpha: 1)         // 琥珀警告
     static let capsuleSize = NSSize(width: 320, height: 56)
     static let accent=adaptive((161,215,186),jade)
-    static let hudBackground=adaptive((32,36,35),.white)
+    static let hudBackground = adaptive((35, 35, 37), .white)
+    static let hudOutline = NSColor(name: nil) { appearance in
+        let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let ink: NSColor = dark ? .white : .black
+        return ink.withAlphaComponent(AppearanceController.highContrast ? 0.72 : 0.17)
+    }
     /// Tint for the glass bar. Dark mode keeps a dark tint; light mode only a light white one, so the glass stays see-through
     /// instead of turning into a grey or white slab.
-    static let hudBackgroundDark=NSColor(srgbRed:32/255,green:36/255,blue:35/255,alpha:1)
+    static let hudBackgroundDark = NSColor(srgbRed: 35/255, green: 35/255, blue: 37/255, alpha: 1)
     static let hudGlassTintDark=hudBackgroundDark
     static let hudGlassTintLight=NSColor.white.withAlphaComponent(0.45)
-    static let hudGlassTint=adaptive((32,36,35),NSColor.white.withAlphaComponent(0.45))
+    static let hudGlassTint = adaptive((35, 35, 37), hudGlassTintLight)
     static let outline=NSColor(name:nil){appearance in
         let dark=appearance.bestMatch(from:[.aqua,.darkAqua]) == .darkAqua
         if AppearanceController.highContrast {return dark ? NSColor(srgbRed:0.55,green:0.60,blue:0.56,alpha:1):NSColor(srgbRed:0.40,green:0.44,blue:0.41,alpha:1)}
@@ -254,10 +258,25 @@ enum KeychainStore {
 
 }
 
-// MARK: - 波形视图（浅绿声波条）
+// MARK: - Live voice meter
 
-/// Display-only soft noise floor; capture and recognition keep the original audio.
 enum WaveformAppearance {
+    static let barCount = 21
+    static let microphone = "mic.fill"
+
+    /// Resolve the user's accent against the actual HUD surface. Bright accents need more ink on light glass.
+    static let ink = NSColor(name: nil) { appearance in
+        let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let foreground: NSColor = dark ? .white : .black
+        if AppearanceController.highContrast { return foreground }
+        var accent = foreground
+        appearance.performAsCurrentDrawingAppearance {
+            accent = NSColor.controlAccentColor.usingColorSpace(.sRGB) ?? foreground
+        }
+        return accent.blended(withFraction: dark ? 0.32 : 0.28, of: foreground) ?? foreground
+    }
+
+    /// Display-only soft noise floor. Capture and recognition keep the original audio.
     static func displayLevel(_ level: Float) -> Float {
         guard level.isFinite else { return 0 }
         let clamped = max(0, min(1, level))
@@ -265,56 +284,176 @@ enum WaveformAppearance {
     }
 }
 
+/// One column of the bundled plush wave supplies the fibre and lighting detail for all
+/// three colours. Only a few tiny textures are needed, regardless of the display scale.
+enum PlushWaveform {
+    static let count = (WaveformAppearance.barCount + 1) / 2
+    static let textures: [CGImage] = {
+        guard let art = SettingsArtwork.images[.wave]?.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              art.width == 317, art.height == 325,
+              let stem = art.cropping(to: CGRect(x: 128, y: 50, width: 64, height: 243)) else { return [] }
+        let width = 32, height = 112
+        let space = CGColorSpaceCreateDeviceRGB()
+        let format = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                      bytesPerRow: width * 4, space: space, bitmapInfo: format),
+              let data = context.data?.assumingMemoryBound(to: UInt8.self) else { return [] }
+        context.interpolationQuality = .high
+        context.draw(stem, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let source = Array(UnsafeBufferPointer(start: data, count: width * height * 4))
+        // Preserve the fuzzy silhouette and boost the nap just enough to read at 7 points.
+        let palette = [[82, 124, 184], [144, 183, 225], [247, 234, 210]]
+        return palette.compactMap { tint in
+            // Independent pixel buffers keep a later colour from overwriting an earlier image.
+            var pixels = source
+            for y in 0..<height {
+                for x in 0..<width {
+                    let p = (y * width + x) * 4
+                    let alpha = Int(source[p + 3])
+                    guard alpha > 0 else { continue }
+                    let luma = Int(source[p + 1]) * 255 / alpha
+                    let grain = ((x * 97 + y * 17 + x * y * 29) % 31) - 15
+                    let edge = abs(2 * x - width + 1)
+                    let shade = (luma - 106) * 5 / 4 + grain + 15 - edge * edge / 23
+                    for c in 0..<3 {
+                        pixels[p + c] = UInt8(max(0, min(255, tint[c] + shade)) * alpha / 255)
+                    }
+                }
+            }
+            guard let provider = CGDataProvider(data: Data(pixels) as CFData) else { return nil }
+            return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+                           bytesPerRow: width * 4, space: space, bitmapInfo: CGBitmapInfo(rawValue: format),
+                           provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        }
+    }()
+
+    static func height(level: CGFloat, index: Int, width: CGFloat, limit: CGFloat) -> CGFloat {
+        // A soft taper gives sustained tones a natural silhouette. Silence remains still.
+        let distance = abs(CGFloat(index) - CGFloat(count - 1) / 2) / CGFloat(count / 2)
+        let envelope = 1 - 0.34 * distance * distance
+        return width + max(0, limit - width) * sqrt(level) * envelope
+    }
+}
+
 final class WaveformView: NSView {
-    var levels: [CGFloat] = Array(repeating: 0, count: 21) { didSet { apply(animated: animateNext); animateNext = false } }
-    var barColor = DesignTokens.accent
+    private var samples = Array(repeating: CGFloat.zero, count: WaveformAppearance.barCount)
     private var bars: [CALayer] = []
-    private var animateNext = false
+    var plush = false { didSet { if oldValue != plush { refreshAppearance() } } }
+    // SwiftUI can set the style and submit samples while the host still has zero width.
+    // The stride and count must agree even if layout has not yet built the visible geometry.
+    private var sampleStride: Int { plush ? 2 : 1 }
+    var visibleCount: Int { (samples.count + sampleStride - 1) / sampleStride }
+    var levels: [CGFloat] {
+        get { samples }
+        set { display(newValue, animated: false) }
+    }
 
     override init(frame: NSRect) { super.init(frame: frame); setup() }
     required init?(coder: NSCoder) { super.init(coder: coder); setup() }
 
-    /// The bars are layers, not drawing: when a sample arrives each bar's height eases to its neighbour's over a short time,
-    /// which the system renders on its own, so the wave stays smooth even when the main thread is busy for a moment.
     private func setup() {
         wantsLayer = true
-        layer?.masksToBounds = false
-        bars = (0..<levels.count).map { _ in let l = CALayer(); l.actions = ["bounds": NSNull(), "position": NSNull(), "opacity": NSNull(), "backgroundColor": NSNull()]; layer?.addSublayer(l); return l }
+        bars = samples.map { _ in
+            let bar = CALayer()
+            bar.cornerCurve = .continuous
+            layer?.addSublayer(bar)
+            return bar
+        }
+        refreshAppearance()
     }
 
-    func push(_ v: CGFloat) {
-        animateNext = true
-        levels.removeFirst()
-        levels.append(max(0, min(1, v)))
+    func push(_ value: CGFloat) {
+        let sample = value.isFinite ? max(0, min(1, value)) : 0
+        if samples.last == sample && samples.allSatisfy({ $0 == sample }) { return }
+        // Publish one complete history per sample. Publishing the intermediate 20 bars used
+        // to consume the animation flag before the full waveform could be displayed.
+        if AppearanceController.reduceMotion {
+            display(Array(repeating: sample, count: samples.count), animated: false)
+        } else {
+            samples.removeFirst()
+            samples.append(sample)
+            updateHeights(animated: true)
+        }
     }
 
-    override func layout() { super.layout(); apply(animated: false) }
-    override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); apply(animated: false) }
+    private func display(_ values: [CGFloat], animated: Bool) {
+        guard values.count == bars.count, values != samples else { return }
+        samples = values
+        updateHeights(animated: animated)
+    }
 
-    private func apply(animated: Bool) {
-        guard bounds.width > 0, bars.count == levels.count else { return }
-        let n = levels.count
-        let slot = bounds.width / CGFloat(n)
-        let barW = max(2.4, slot * 0.5)
-        let centre = CGFloat(n - 1) / 2
-        // Decided from the app's appearance, like the bar behind it, so the wave is never light-on-light or dark-on-dark.
-        let accent = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(srgbRed: 161/255, green: 215/255, blue: 186/255, alpha: 1) : DesignTokens.jade
+    override func layout() { super.layout(); refreshAppearance() }
+    override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); refreshAppearance() }
+    override func viewDidChangeBackingProperties() { super.viewDidChangeBackingProperties(); refreshAppearance() }
+
+    /// Keep geometry and colours out of the per-sample path.
+    func refreshAppearance() {
+        guard !bars.isEmpty, bounds.width > 0 else { return }
+        let contrast = AppearanceController.highContrast
+        let textured = plush && !contrast && PlushWaveform.textures.count == 3
+        let slot = bounds.width / CGFloat(visibleCount)
+        let width = max(2.5, slot * (plush ? 0.90 : 0.55))
+        let centre = CGFloat(visibleCount - 1) / 2
         CATransaction.begin()
-        if animated {
-            CATransaction.setDisableActions(false)
-            CATransaction.setAnimationDuration(0.07)
-            CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .linear))
-        } else { CATransaction.setDisableActions(true) }
-        for (i, v) in levels.enumerated() {
+        CATransaction.setDisableActions(true)
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            let ink = WaveformAppearance.ink
+            for (i, bar) in bars.enumerated() {
+                bar.removeAnimation(forKey: "amplitude")
+                bar.isHidden = i >= visibleCount
+                guard !bar.isHidden else { continue }
+                let offset = abs(Int(centre) - i)
+                bar.bounds.size.width = width
+                bar.position = CGPoint(x: (CGFloat(i) + 0.5) * slot, y: bounds.midY)
+                if textured {
+                    let index = offset == 2 ? 2 : (offset % 2 == 0 ? 0 : 1)
+                    let texture = PlushWaveform.textures[index]
+                    bar.backgroundColor = nil
+                    bar.cornerRadius = 0
+                    bar.contents = texture
+                    bar.contentsScale = CGFloat(texture.width) / width
+                    // Stretch only the centre pile so the domed ends stay round at any level.
+                    bar.contentsCenter = CGRect(x: 0, y: 0.10, width: 1, height: 0.80)
+                } else {
+                    bar.contents = nil
+                    bar.cornerRadius = width / 2
+                    let distance = CGFloat(offset) / centre
+                    bar.backgroundColor = ink.withAlphaComponent(contrast ? 1 : 1 - 0.35 * distance * distance).cgColor
+                }
+            }
+        }
+        CATransaction.commit()
+        updateHeights(animated: false)
+    }
+
+    private func updateHeights(animated: Bool) {
+        guard bounds.width > 0, bounds.height > 0 else { return }
+        let scale = window?.backingScaleFactor ?? 2
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let stride = sampleStride
+        for i in 0..<min(visibleCount, bars.count) {
             let bar = bars[i]
-            let h = max(barW, v * bounds.height * 0.92)
-            // Bars fade toward both ends, so the wave looks like it rises out of the glass instead of ending abruptly.
-            let fade = 1 - 0.35 * abs(CGFloat(i) - centre) / centre
-            if animated { bar.actions = ["bounds": CABasicAnimation(keyPath: "bounds")] } else { bar.actions = nil }
-            bar.bounds = CGRect(x: 0, y: 0, width: barW, height: h)
-            bar.position = CGPoint(x: CGFloat(i) * slot + slot / 2, y: bounds.midY)
-            bar.cornerRadius = barW / 2
-            bar.backgroundColor = accent.withAlphaComponent(fade).cgColor
+            let j = stride * i
+            let sample = plush && j > 0 ? max(samples[j], samples[j - 1]) : samples[j]
+            let amplitude = min(1, max(0, sample.isFinite ? sample : 0))
+            let target = plush
+                ? PlushWaveform.height(level: amplitude, index: i, width: bar.bounds.width, limit: bounds.height)
+                : amplitude * bounds.height * 0.96
+            let height = max(bar.bounds.width, (target * scale).rounded() / scale)
+            guard height != bar.bounds.height else { continue }
+            if animated {
+                // Resume from the onscreen height when a new level arrives mid-transition.
+                let change = CABasicAnimation(keyPath: "bounds.size.height")
+                change.fromValue = bar.presentation()?.bounds.height ?? bar.bounds.height
+                change.toValue = height
+                change.duration = 0.065
+                change.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                bar.add(change, forKey: "amplitude")
+            } else {
+                bar.removeAnimation(forKey: "amplitude")
+            }
+            bar.bounds.size.height = height
         }
         CATransaction.commit()
     }
@@ -385,7 +524,7 @@ enum Diagnostics {
     }
 }
 
-// MARK: - Only live waveform; accessible hover actions and separate failure feedback.
+// MARK: - Recording, recognition, hover controls and failure feedback
 private final class CapsuleContentView:NSView {
     var onHover:((Bool)->Void)?
     private var tracking:NSTrackingArea?
@@ -393,18 +532,17 @@ private final class CapsuleContentView:NSView {
     /// The glass behind this view. Its tint is set here from the app's appearance: a dynamic colour handed over once can
     /// stay on the value it had when the bar was built, which left a light tint (and an invisible wave) after switching to dark.
     weak var glassHost:NSView?
-    static let glassSupported:Bool = { if #available(macOS 26.0, *) { return true }; return false }()
     override func updateLayer(){effectiveAppearance.performAsCurrentDrawingAppearance {
-        if Self.glassSupported && !AppearanceController.highContrast {
+        if glassHost != nil && !AppearanceController.highContrast && !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency {
             // The glass carries the background. In light mode a hairline white highlight gives it a defined, glassy edge.
             let dark=NSApp.effectiveAppearance.bestMatch(from:[.darkAqua,.aqua]) == .darkAqua
             if #available(macOS 26.0, *), let glass=glassHost as? NSGlassEffectView { glass.tintColor=dark ? DesignTokens.hudGlassTintDark:DesignTokens.hudGlassTintLight }
-            // Dark mode matches the preview in Settings: a dark bar with a mint wave. The glass alone turned bright over a light
+            // Dark mode matches the preview in Settings: a dark bar with a legible accent wave. The glass alone turned bright over a light
             // desktop and hid the wave. Light mode stays see-through glass with a hairline highlight.
             layer?.backgroundColor=dark ? DesignTokens.hudBackgroundDark.withAlphaComponent(0.92).cgColor:NSColor.clear.cgColor
             layer?.borderColor=NSColor.white.withAlphaComponent(dark ? 0.12:0.6).cgColor;layer?.borderWidth=dark ? 1:0.5
         }
-        else { layer?.backgroundColor=DesignTokens.hudBackground.cgColor;layer?.borderColor=DesignTokens.outline.cgColor;layer?.borderWidth=AppearanceController.highContrast ? 1.5:1 }
+        else { layer?.backgroundColor=DesignTokens.hudBackground.cgColor;layer?.borderColor=DesignTokens.hudOutline.cgColor;layer?.borderWidth=AppearanceController.highContrast ? 1.5:1 }
     }}
     override func viewDidChangeEffectiveAppearance(){super.viewDidChangeEffectiveAppearance();needsDisplay=true}
     override func updateTrackingAreas(){super.updateTrackingAreas();if let tracking=tracking{removeTrackingArea(tracking)};let next=NSTrackingArea(rect:.zero,options:[.mouseEnteredAndExited,.activeAlways,.inVisibleRect],owner:self,userInfo:nil);addTrackingArea(next);tracking=next}
@@ -434,15 +572,12 @@ final class CapsuleWindowController:NSObject {
     private enum Mode {case hidden,record,recognize,error}
     private var mode:Mode = .hidden
     private var panel:NSPanel?,content:CapsuleContentView?,waveform:WaveformView?,character:CharacterView?,chrome:NSView?
-    /// While the final text is recognized, the waveform is blurred under a spinner.
-    private var spinner:NSProgressIndicator?
-    private static let waitingBlur=CIFilter(name:"CIGaussianBlur",parameters:[kCIInputRadiusKey:2.5])
-    private func stopWaiting(){spinner?.stopAnimation(nil);spinner?.isHidden=true;waveform?.contentFilters=[]}
-    /// Whether the waiting spinner shows and the waveform is blurred, for the layout checks.
-    var inspectionWaiting:(spinner:Bool,blurred:Bool) {(spinner?.isHidden == false,!(waveform?.contentFilters.isEmpty ?? true))}
     private var anchorScreen:NSScreen?
     private var characterControls:NSView?
     private var statusCaption:NSTextField?,captionBackground:NSVisualEffectView?
+    private var phaseIcon: NSImageView?, recognitionLabel: NSTextField?
+    private let listeningGlyph = NSImage(systemSymbolName: WaveformAppearance.microphone, accessibilityDescription: nil)
+    private let recognizingGlyph = NSImage(systemSymbolName: "ellipsis.bubble.fill", accessibilityDescription: nil)
     private var stopButton:NSButton?,cancelButton:NSButton?,reasonLabel:NSTextField?,errorIcon:NSImageView?
     private var action:ResultAction = .retry
     private var hovered=false
@@ -455,80 +590,173 @@ final class CapsuleWindowController:NSObject {
     private var reduceMotion:Bool {AppearanceController.reduceMotion}
 
     func showRecord(elapsed:TimeInterval?,manual:Bool=false,shortcut:String?=nil,retentionHint:String?=nil,toggled:Bool=false) {
-        let changed=prepare(.record)
+        prepare(.record)
         manualStop=manual
         let instruction=toggled ? L10n.tr("ui.21757b6df4d1"):manual ? L10n.tr("ui.e2feb8788c64"):shortcut.map{L10n.format("ui.d7a22f0e0119", String(describing: $0))} ?? L10n.tr("ui.fd76904dc4b3")
-        content?.toolTip=instruction+(retentionHint.map{"；"+$0} ?? "")
+        content?.toolTip = instruction + (retentionHint.map { " · " + $0 } ?? "")
         content?.setAccessibilityLabel(L10n.tr("ui.9a02ff477cd0")+instruction)
         content?.setAccessibilityCustomActions([NSAccessibilityCustomAction(name:L10n.tr("ui.84e3135a0e30"),handler:{[weak self] in self?.onStop?();return true}),NSAccessibilityCustomAction(name:L10n.tr("ui.dd9db147a322"),handler:{[weak self] in self?.onCancel?();return true})])
         layoutWave();present()
-        if changed {startLevels()}
     }
     func tick(elapsed:TimeInterval?,level:Float){guard mode == .record else{return};latest=level.isFinite ? max(0,min(1,level)):0;lastInput=ProcessInfo.processInfo.systemUptime}
-    private func startLevels(){levelTimer?.invalidate();latest=0;smooth=0;lastTick=ProcessInfo.processInfo.systemUptime;lastInput=lastTick
-        let timer=Timer(timeInterval:reduceMotion ? 0.08:0.04,repeats:true){[weak self] _ in
-            guard let self=self,self.mode == .record else{return}
-            let now=ProcessInfo.processInfo.systemUptime,dt=now-self.lastTick;self.lastTick=now
-            if now-self.lastInput>0.45 {self.latest=0}
-            let displayed=WaveformAppearance.displayLevel(self.latest)
-            if self.reduceMotion {self.smooth=displayed} else {self.smooth += Float(1-exp(-dt/(displayed>self.smooth ? 0.07:0.18)))*(displayed-self.smooth)}
-            if self.reduceMotion {self.waveform?.levels=Array(repeating:CGFloat(self.smooth),count:21)} else {self.waveform?.push(CGFloat(self.smooth))}
-        };levelTimer=timer;RunLoop.main.add(timer,forMode:.common)
+    private func startLevels() {
+        levelTimer?.invalidate()
+        levelTimer = nil
+        guard mode == .record, waveform?.isHidden == false else { return }
+        lastTick = ProcessInfo.processInfo.systemUptime
+        let reduced = reduceMotion
+        let timer = Timer(timeInterval: reduced ? 0.08 : 0.04, repeats: true) { [weak self] timer in
+            guard let self, self.mode == .record else { timer.invalidate(); return }
+            let now = ProcessInfo.processInfo.systemUptime
+            let dt = now - self.lastTick
+            self.lastTick = now
+            if now - self.lastInput > 0.45 { self.latest = 0 }
+            let displayed = WaveformAppearance.displayLevel(self.latest)
+            if reduced {
+                self.smooth = displayed
+            } else {
+                let response = 1 - exp(-dt / (displayed > self.smooth ? 0.07 : 0.18))
+                self.smooth += Float(response) * (displayed - self.smooth)
+                if self.smooth < 0.001 { self.smooth = 0 }
+            }
+            self.waveform?.push(CGFloat(self.smooth))
+        }
+        levelTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
     }
-    func showRecognize(){let changed=prepare(.recognize);content?.setAccessibilityLabel(L10n.tr("ui.72780546b970"));content?.toolTip=L10n.tr("ui.c92c7ce4d76a");content?.setAccessibilityCustomActions([NSAccessibilityCustomAction(name:L10n.tr("ui.3eec34007c80"),handler:{[weak self] in self?.onCancel?();return true})]);layoutWave();present()
-        if changed && !reduceMotion {let fade=CABasicAnimation(keyPath:"opacity");fade.fromValue=0.35;fade.toValue=0.7;fade.duration=1.2;fade.autoreverses=true;fade.repeatCount = .infinity;waveform?.layer?.add(fade,forKey:"waiting-opacity")}
+
+    func showRecognize() {
+        prepare(.recognize)
+        content?.setAccessibilityLabel(L10n.tr("ui.72780546b970"))
+        content?.toolTip = L10n.tr("ui.c92c7ce4d76a")
+        content?.setAccessibilityCustomActions([NSAccessibilityCustomAction(name: L10n.tr("ui.3eec34007c80"), handler: { [weak self] in
+            self?.onCancel?()
+            return true
+        })])
+        layoutWave()
+        present()
     }
+
+    /// Once capture ends, the meter gives way to a caption. This distinguishes recognition
+    /// from a quiet recording even with motion disabled or the microphone level at zero.
+    private func layoutPhase(visible: Bool, width: CGFloat, plush: Bool) {
+        guard let wave = waveform, let icon = phaseIcon, let label = recognitionLabel else { return }
+        let recording = mode == .record
+        let showWave = visible && recording
+        let enteringRecognition = label.isHidden && visible && !recording
+        icon.isHidden = !visible
+        label.isHidden = !visible || recording
+        wave.isHidden = !showWave
+        if showWave != (levelTimer != nil) {
+            if !showWave { smooth = 0; wave.levels = Array(repeating: 0, count: WaveformAppearance.barCount) }
+            startLevels()
+        }
+        guard visible else { return }
+
+        wave.plush = plush
+        let symbol: SettingsArtwork = recording ? .microphone : .wave
+        let art = plush && !AppearanceController.highContrast ? (SettingsArtwork.compactImages[symbol] ?? SettingsArtwork.images[symbol]) : nil
+        icon.image = art ?? (recording ? listeningGlyph : recognizingGlyph)
+        icon.contentTintColor = art == nil ? WaveformAppearance.ink : nil
+        icon.imageScaling = .scaleProportionallyUpOrDown
+        if recording {
+            // Leave room for the Stop button in the manual variant.
+            let x: CGFloat = manualStop ? 24 : 14
+            icon.frame = plush ? NSRect(x: x - 6, y: 5, width: 30, height: 30) : NSRect(x: x, y: 11, width: 16, height: 18)
+            wave.frame = plush ? NSRect(x: x + 28, y: 6, width: 90, height: 28) : NSRect(x: x + 24, y: 9, width: 92, height: 22)
+        } else {
+            let textWidth = recognitionTextWidth
+            let iconWidth: CGFloat = plush ? 26 : 16
+            let x = floor((width - textWidth - iconWidth - 7) / 2)
+            icon.frame = NSRect(x: x, y: 20 - iconWidth / 2, width: iconWidth, height: iconWidth)
+            label.frame = NSRect(x: x + iconWidth + 7, y: 11, width: textWidth, height: 18)
+            if enteringRecognition && !reduceMotion && !AppearanceController.highContrast {
+                let fade = CABasicAnimation(keyPath: "opacity")
+                fade.fromValue = 0.55
+                fade.toValue = 1
+                fade.duration = 0.14
+                label.layer?.add(fade, forKey: "recognition")
+            }
+        }
+    }
+    // AppKit can truncate a CJK label at its exact intrinsic width, especially in a glass view.
+    // Account for the cell's drawing insets and allow longer translations to enlarge the pill.
+    private var recognitionTextWidth: CGFloat {
+        guard let label = recognitionLabel else { return 0 }
+        return ceil(max(label.intrinsicContentSize.width, label.attributedStringValue.size().width)) + 12
+    }
+
+    func inspectRecognitionCaption() -> Bool {
+        guard let label = recognitionLabel, !label.isHidden, let icon = phaseIcon, let root = content else { return false }
+        return label.frame.minX > icon.frame.maxX && label.frame.maxX <= root.bounds.maxX - 6 &&
+            label.bounds.width >= ceil(label.attributedStringValue.size().width) + 8
+    }
+
     private func layoutWave(){guard mode == .record || mode == .recognize else{return};let showManualStop=mode == .record && manualStop && !hovered
-        let useCharacter=CharacterAssets.active
+        let style = IndicatorStyle.current
+        let useCharacter = style == .character && CharacterAssets.ready
         // Character style: while speaking or recognizing only the character is shown, with no pill, border or shadow.
         // Character controls use a compact solid surface, without the glass pill or its shadow.
         let bare=useCharacter && !hovered && !showManualStop
-        let pillWidth:CGFloat=showManualStop ? 256:144
+        if mode == .recognize { recognitionLabel?.stringValue = L10n.tr("indicator.state.recognizing") }
+        let recognitionWidth = mode == .recognize ? recognitionTextWidth + (style == .plush ? 26 : 16) + 7 + 16 : 0
+        let pillWidth: CGFloat = showManualStop ? 256 : max(144, recognitionWidth)
         let size=useCharacter ? NSSize(width:128,height:112):NSSize(width:pillWidth,height:40)
         panel?.setContentSize(size);panel?.hasShadow = !useCharacter;content?.layer?.cornerRadius=20
         chrome?.isHidden=useCharacter;chrome?.frame=NSRect(x:0,y:useCharacter ? 4:0,width:size.width,height:40)
-        waveform?.frame=NSRect(x:24,y:9,width:96,height:22);waveform?.isHidden=hovered || useCharacter
-        if mode == .recognize && !useCharacter && !hovered {
-            waveform?.contentFilters=Self.waitingBlur.map{[$0]} ?? []
-            spinner?.frame=NSRect(x:64,y:12,width:16,height:16);spinner?.isHidden=false;spinner?.startAnimation(nil)
-        } else {stopWaiting()}
+        layoutPhase(visible: !hovered && !useCharacter, width: size.width, plush: style == .plush)
         character?.frame=NSRect(x:(size.width-CharacterAssets.displaySize)/2,y:36,width:CharacterAssets.displaySize,height:CharacterAssets.displaySize);character?.isHidden = !useCharacter
         statusCaption?.stringValue=L10n.tr(mode == .record ? "indicator.state.recording":"indicator.state.recognizing")
         captionBackground?.frame=NSRect(x:8,y:4,width:112,height:24)
         captionBackground?.isHidden = !bare
         if useCharacter {character?.play(mode == .record ? .write:.think)} else {character?.stop()}
         stopButton?.isHidden = (!hovered && !showManualStop) || mode == .recognize;cancelButton?.isHidden = !hovered || (useCharacter && mode == .record)
-        stopButton?.title=L10n.tr("ui.ca4d973c0b00");stopButton?.frame=NSRect(x:showManualStop ? 174:8,y:4,width:showManualStop ? 70:58,height:32)
-        cancelButton?.title=L10n.tr("ui.2cd0f3be8738");cancelButton?.frame=NSRect(x:mode == .record ? 76:32,y:4,width:mode == .record ? 58:80,height:32)
+        stopButton?.title = L10n.tr("ui.ca4d973c0b00")
+        stopButton?.frame = NSRect(x: showManualStop ? 174 : 6, y: 4, width: showManualStop ? 70 : 54, height: 32)
+        cancelButton?.title = L10n.tr("ui.2cd0f3be8738")
+        cancelButton?.frame = NSRect(x: mode == .record ? 64 : 28, y: 4, width: mode == .record ? 74 : 88, height: 32)
         characterControls?.isHidden = !useCharacter || bare
         if let controls=characterControls,let content=content {
             let parent:NSView=useCharacter ? controls:content
             for button in [stopButton,cancelButton].compactMap({$0}) {
                 if button.superview !== parent {button.removeFromSuperview();parent.addSubview(button)}
-                button.font = .systemFont(ofSize:useCharacter ? 12:13,weight:useCharacter ? .semibold:.regular)
+                button.font = .systemFont(ofSize: 12, weight: .medium)
             }
-            cancelButton?.contentTintColor=useCharacter ? .secondaryLabelColor:DesignTokens.accent
+            stopButton?.contentTintColor = WaveformAppearance.ink
+            cancelButton?.contentTintColor = .labelColor
             if useCharacter {
                 controls.frame=NSRect(x:(size.width-88)/2,y:4,width:88,height:30)
                 controls.effectiveAppearance.performAsCurrentDrawingAppearance {
-                    controls.layer?.backgroundColor=DesignTokens.adaptive((23,42,37),NSColor(srgbRed:0.97,green:0.995,blue:0.98,alpha:1)).cgColor
-                    controls.layer?.borderColor=DesignTokens.accent.withAlphaComponent(AppearanceController.highContrast ? 0.75:0.20).cgColor
+                    controls.layer?.backgroundColor = DesignTokens.hudBackground.cgColor
+                    controls.layer?.borderColor = DesignTokens.hudOutline.cgColor
                 }
-                stopButton?.frame=NSRect(x:12,y:1,width:64,height:28)
-                cancelButton?.frame=NSRect(x:12,y:1,width:64,height:28)
+                stopButton?.frame = NSRect(x: 6, y: 1, width: 76, height: 28)
+                cancelButton?.frame = NSRect(x: 6, y: 1, width: 76, height: 28)
             }
         }
         reasonLabel?.isHidden=true;errorIcon?.isHidden=true;position()
     }
-    func accessibilityChanged(){content?.needsDisplay=true
-        if reduceMotion {waveform?.layer?.removeAllAnimations();content?.layer?.removeAllAnimations()}
-        if mode == .record {let input=latest;startLevels();latest=input}
+    func accessibilityChanged() {
+        content?.needsDisplay = true
+        waveform?.refreshAppearance()
+        if reduceMotion || AppearanceController.highContrast {
+            recognitionLabel?.layer?.removeAnimation(forKey: "recognition")
+        }
+        if let state = character?.state { character?.play(state) }
+        if mode == .record { startLevels() }
+        if mode == .record || mode == .recognize { layoutWave() }
         Log.write("wave-accessibility-refresh reduced-motion=\(reduceMotion) high-contrast=\(AppearanceController.highContrast) mode-record=\(mode == .record)")
     }
     func inspectRecordingHover(){hovered=true;layoutWave()}
     func inspectWave(_ stage:String){
-        if stage == "record" {showRecord(elapsed:0);waveform?.levels=[0,0.03,0.15,0.35,0.8,0.55,0.22,0.1,0.05,0.15,0.3,0.6,1,0.7,0.35,0.2,0.08,0.05,0.02,0,0]}
-        else if stage == "silence" {showRecord(elapsed:0);latest=0;smooth=0;waveform?.levels=Array(repeating:0,count:21)}
+        if stage == "record" {
+            showRecord(elapsed: 0)
+            // The static UI inspection captures after the live meter would have returned to silence.
+            levelTimer?.invalidate()
+            levelTimer = nil
+            waveform?.levels = [0,0.03,0.15,0.35,0.8,0.55,0.22,0.1,0.05,0.15,0.3,0.6,1,0.7,0.35,0.2,0.08,0.05,0.02,0,0]
+        }
+        else if stage == "silence" {showRecord(elapsed:0);latest=0;smooth=0;waveform?.levels=Array(repeating:0,count:WaveformAppearance.barCount)}
         else if stage == "recognize" {showRecognize()}
         else if stage == "error" {showError(L10n.format("ui.f70272ab7eab", String(describing: Brand.name)),action:.result)}
         else {hide()}
@@ -543,32 +771,46 @@ final class CapsuleWindowController:NSObject {
             let next=t<3 ? "signal":t<5 ? "silence":t<7 ? "recognize":t<8 ? "success-hidden":t<9.5 ? "restart":t<10.5 ? "cancel-hidden":t<12 ? "error":"complete"
             if next != stage {stage=next
                 switch stage {case "recognize":self.showRecognize();case "success-hidden","cancel-hidden":self.hide();case "restart":self.showRecord(elapsed:0);case "error":self.showError(L10n.format("ui.4fa68fee49b2", String(describing: Brand.name)),action:.result);case "complete":self.hide();timer.invalidate();self.inspectionTimer=nil;done();default:break}
-                Log.write("wave-sequence stage=\(stage) synthetic-audio=true level-timer=\(self.levelTimer != nil) waiting-opacity=\(self.waveform?.layer?.animation(forKey:"waiting-opacity") != nil) reduced-motion=\(self.reduceMotion) panel-visible=\(self.panel?.isVisible == true)")
+                Log.write("wave-sequence stage=\(stage) synthetic-audio=true level-timer=\(self.levelTimer != nil) recognition-caption=\(self.recognitionLabel?.isHidden == false) reduced-motion=\(self.reduceMotion) panel-visible=\(self.panel?.isVisible == true)")
             }
             if stage == "signal" || stage == "restart" {self.tick(elapsed:nil,level:Float(0.3+0.6*abs(sin(t*6))))} else if stage == "silence" {self.tick(elapsed:nil,level:0)}
         };inspectionTimer=timer;RunLoop.main.add(timer,forMode:.common)
     }
-    func showError(_ reason:String,action:ResultAction?=nil){if mode == .error,reasonLabel?.toolTip==reason {return};_=prepare(.error);self.action=action ?? (reason.contains(L10n.tr("ui.9820e855a6c6")) ? .result:.retry)
+    func showError(_ reason:String,action:ResultAction?=nil){if mode == .error,reasonLabel?.toolTip==reason {return};prepare(.error);self.action=action ?? (reason.contains(L10n.tr("ui.9820e855a6c6")) ? .result:.retry)
         let message=self.action == .result ? L10n.tr("ui.a193c59bb0c6"):reason
         reasonLabel?.stringValue=message
-        let natural=ceil(reasonLabel?.cell?.cellSize(forBounds:NSRect(x:0,y:0,width:2000,height:30)).width ?? 200)
-        errorWidth=min(560,max(360,(CharacterAssets.active ? 54:42)+natural+12+86+14+4))
+        let natural = ceil(reasonLabel?.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: 2000, height: 30)).width ?? 200)
+        let actionTitle: String
+        switch self.action {
+        case .result: actionTitle = L10n.tr("ui.db8db0530432")
+        case .privacy: actionTitle = L10n.tr("ui.63f31192ff46")
+        case .targetHelp: actionTitle = L10n.tr("ui.527af7c279ac")
+        case .retry: actionTitle = L10n.tr("ui.b8784c8dd563")
+        }
+        let actionFont = NSFont.systemFont(ofSize: 12, weight: .semibold)
+        let actionWidth = min(208, max(64, ceil((actionTitle as NSString).size(withAttributes: [.font: actionFont]).width) + 18))
+        errorWidth = min(560, max(360, (CharacterAssets.active ? 54 : 42) + natural + 12 + actionWidth + 14 + 4))
         panel?.setContentSize(NSSize(width:errorWidth,height:Self.errorHeight));panel?.hasShadow=true;chrome?.isHidden=false;chrome?.frame=NSRect(x:0,y:0,width:errorWidth,height:Self.errorHeight);content?.layer?.cornerRadius=16;waveform?.isHidden=true;reasonLabel?.isHidden=false
         captionBackground?.isHidden=true
+        phaseIcon?.isHidden = true
+        recognitionLabel?.isHidden = true
         characterControls?.isHidden=true
         if let content=content {
             for button in [stopButton,cancelButton].compactMap({$0}) {
                 if button.superview !== content {button.removeFromSuperview();content.addSubview(button)}
-                button.font = .systemFont(ofSize:13)
-                button.contentTintColor=DesignTokens.accent
+                button.font = actionFont
+                button.contentTintColor = WaveformAppearance.ink
             }
         }
         let useCharacter=CharacterAssets.active
         errorIcon?.isHidden=useCharacter;character?.isHidden = !useCharacter;character?.frame=NSRect(x:10,y:8,width:36,height:36)
         if useCharacter {character?.play(self.action == .retry ? .error:.alert)} else {character?.stop()}
-        reasonLabel?.stringValue=self.action == .result ? L10n.tr("ui.a193c59bb0c6"):reason;reasonLabel?.toolTip=reason;layoutErrorRow(useCharacter:useCharacter)
+        reasonLabel?.toolTip = reason
+        content?.toolTip = nil
+        layoutErrorRow(useCharacter: useCharacter, actionWidth: actionWidth)
         content?.setAccessibilityLabel(reason);content?.setAccessibilityCustomActions(nil);stopButton?.isHidden=false;cancelButton?.isHidden=true
-        stopButton?.title=self.action == .result ? L10n.tr("ui.db8db0530432"):self.action == .privacy ? L10n.tr("ui.63f31192ff46"):self.action == .targetHelp ? L10n.tr("ui.527af7c279ac"):L10n.tr("ui.b8784c8dd563");stopButton?.frame=NSRect(x:errorWidth-14-86,y:(Self.errorHeight-32)/2,width:86,height:32)
+        stopButton?.title = actionTitle
+        stopButton?.frame = NSRect(x: errorWidth - 14 - actionWidth, y: (Self.errorHeight - 32) / 2, width: actionWidth, height: 32)
         present();hideAt=Date().addingTimeInterval(6);hideTimer=Timer.scheduledTimer(withTimeInterval:6.2,repeats:false){[weak self] _ in self?.hideIfExpired()}
     }
     static let errorHeight:CGFloat=52
@@ -576,8 +818,8 @@ final class CapsuleWindowController:NSObject {
     private var errorWidth:CGFloat=400
     /// Icon (or character), message and button share one vertical centre. The message height is measured, not guessed,
     /// because a fixed frame taller than the text makes the text ride high against the button.
-    private func layoutErrorRow(useCharacter:Bool) {
-        let h=Self.errorHeight,x:CGFloat=useCharacter ? 54:42,width=errorWidth-14-86-12-x
+    private func layoutErrorRow(useCharacter: Bool, actionWidth: CGFloat) {
+        let h = Self.errorHeight, x: CGFloat = useCharacter ? 54 : 42, width = errorWidth - 14 - actionWidth - 12 - x
         errorIcon?.frame=NSRect(x:14,y:(h-18)/2,width:18,height:18)
         character?.frame=NSRect(x:10,y:(h-36)/2,width:36,height:36)
         guard let label=reasonLabel else{return}
@@ -593,15 +835,35 @@ final class CapsuleWindowController:NSObject {
     var inspectionContentView:NSView? {panel?.contentView}
     var suppressPresentation=false
     func hideIfExpired(){if mode == .error,Date()>=hideAt {hide()}}
-    func hide(){character?.stop();levelTimer?.invalidate();levelTimer=nil;hideTimer?.invalidate();hideTimer=nil;latest=0;smooth=0;waveform?.levels=Array(repeating:0,count:21);waveform?.layer?.removeAllAnimations();content?.layer?.removeAllAnimations();stopWaiting();mode = .hidden;anchorScreen=nil;panel?.orderOut(nil)}
-    @discardableResult private func prepare(_ next:Mode)->Bool {if panel == nil {build()};let changed=mode != next
-        if changed {hideTimer?.invalidate();hideTimer=nil;waveform?.layer?.removeAllAnimations();hovered=false;waveform?.levels=Array(repeating:0,count:21);content?.setAccessibilityCustomActions(nil)}
+    func hide() {
+        guard mode != .hidden else { return }
+        character?.stop()
+        levelTimer?.invalidate(); levelTimer = nil
+        hideTimer?.invalidate(); hideTimer = nil
+        latest = 0; smooth = 0
+        waveform?.levels = Array(repeating: 0, count: WaveformAppearance.barCount)
+        recognitionLabel?.layer?.removeAnimation(forKey: "recognition")
+        recognitionLabel?.isHidden = true
+        content?.layer?.removeAllAnimations()
+        mode = .hidden
+        anchorScreen = nil
+        panel?.orderOut(nil)
+    }
+    private func prepare(_ next: Mode) {
+        if panel == nil { build() }
+        if mode != next {
+            hideTimer?.invalidate(); hideTimer = nil
+            recognitionLabel?.layer?.removeAnimation(forKey: "recognition")
+            recognitionLabel?.isHidden = true
+            hovered = false
+            waveform?.levels = Array(repeating: 0, count: WaveformAppearance.barCount)
+            content?.setAccessibilityCustomActions(nil)
+        }
         if next != .record {levelTimer?.invalidate();levelTimer=nil;latest=0;smooth=0}
-        if next != .recognize {stopWaiting()}
         if mode == .hidden {
             anchorScreen=NSScreen.screens.first(where:{$0.frame.contains(NSEvent.mouseLocation)}) ?? NSScreen.main
         }
-        mode=next;return changed
+        mode = next
     }
     private func present(){guard !suppressPresentation,let panel=panel else{return};content?.needsDisplay=true;position();panel.alphaValue=1;panel.orderFrontRegardless()}
     private func position(){guard let panel=panel,let screen=anchorScreen ?? NSScreen.main else{return};panel.setFrameOrigin(RecordingHUDPlacement.origin(size:panel.frame.size,frame:screen.frame,visible:screen.visibleFrame))}
@@ -609,12 +871,29 @@ final class CapsuleWindowController:NSObject {
     @objc private func cancel(){onCancel?()}
     private func build(){let p=NSPanel(contentRect:NSRect(origin:.zero,size:waveSize),styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false);p.isOpaque=false;p.backgroundColor = .clear;p.level = .floating;p.collectionBehavior=[.canJoinAllSpaces,.fullScreenAuxiliary];p.becomesKeyOnlyIfNeeded=true
         let c=CapsuleContentView(frame:NSRect(origin:.zero,size:waveSize));c.wantsLayer=true;c.layer?.cornerRadius=20;c.onHover={[weak self] hover in self?.hovered=hover;self?.layoutWave()};c.setAccessibilityElement(true);c.setAccessibilityRole(.group)
-        let wf=WaveformView(frame:NSRect(x:24,y:9,width:96,height:22));wf.wantsLayer=true;wf.setAccessibilityElement(false);c.addSubview(wf);waveform=wf;wf.layerUsesCoreImageFilters=true
-        let sp=NSProgressIndicator(frame:NSRect(x:64,y:12,width:16,height:16));sp.style = .spinning;sp.controlSize = .small;sp.isDisplayedWhenStopped=false;sp.isHidden=true;sp.setAccessibilityElement(false);c.addSubview(sp);spinner=sp
-        let stop=NSButton(title:L10n.tr("ui.ca4d973c0b00"),target:self,action:#selector(performAction));stop.isBordered=false;stop.contentTintColor=DesignTokens.accent;stop.isHidden=true;c.addSubview(stop);stopButton=stop
-        let cancel=NSButton(title:L10n.tr("ui.2cd0f3be8738"),target:self,action:#selector(cancel));cancel.isBordered=false;cancel.contentTintColor=DesignTokens.accent;cancel.isHidden=true;c.addSubview(cancel);cancelButton=cancel
+        let wf=WaveformView(frame:NSRect(x:38,y:9,width:92,height:22));wf.wantsLayer=true;wf.setAccessibilityElement(false);c.addSubview(wf);waveform=wf
+        let glyph = NSImageView(frame: .zero)
+        glyph.symbolConfiguration = .init(pointSize: 13, weight: .medium)
+        glyph.contentTintColor = WaveformAppearance.ink
+        glyph.setAccessibilityElement(false)
+        glyph.isHidden = true
+        c.addSubview(glyph)
+        phaseIcon = glyph
+        let processing = NSTextField(labelWithString: "")
+        processing.font = .systemFont(ofSize: 12, weight: .medium)
+        processing.textColor = .labelColor
+        processing.maximumNumberOfLines = 1
+        processing.alignment = .center
+        processing.lineBreakMode = .byTruncatingTail
+        processing.wantsLayer = true
+        processing.setAccessibilityElement(false)
+        processing.isHidden = true
+        c.addSubview(processing)
+        recognitionLabel = processing
+        let stop=NSButton(title:L10n.tr("ui.ca4d973c0b00"),target:self,action:#selector(performAction));stop.isBordered=false;stop.contentTintColor=WaveformAppearance.ink;stop.isHidden=true;c.addSubview(stop);stopButton=stop
+        let cancel=NSButton(title:L10n.tr("ui.2cd0f3be8738"),target:self,action:#selector(cancel));cancel.isBordered=false;cancel.contentTintColor = .labelColor;cancel.isHidden=true;c.addSubview(cancel);cancelButton=cancel
         let label=NSTextField(labelWithString:"");label.font = .systemFont(ofSize:12);label.lineBreakMode = .byTruncatingTail;label.isHidden=true;c.addSubview(label);reasonLabel=label
-        let icon=NSImageView(frame:NSRect(x:14,y:16,width:18,height:18));icon.image=NSImage(systemSymbolName:"exclamationmark.circle",accessibilityDescription:L10n.tr("ui.f56c6c82203b"));icon.contentTintColor=DesignTokens.amber;icon.isHidden=true;c.addSubview(icon);errorIcon=icon
+        let icon=NSImageView(frame:NSRect(x:14,y:16,width:18,height:18));icon.image=NSImage(systemSymbolName:"exclamationmark.circle.fill",accessibilityDescription:L10n.tr("ui.f56c6c82203b"));icon.contentTintColor = .systemOrange;icon.isHidden=true;c.addSubview(icon);errorIcon=icon
         let root=CapsuleRootView(frame:NSRect(origin:.zero,size:waveSize));root.onHover={[weak self] hover in self?.hovered=hover;self?.layoutWave()}
         var pill:NSView=c
         if #available(macOS 26.0, *), !AppearanceController.highContrast {

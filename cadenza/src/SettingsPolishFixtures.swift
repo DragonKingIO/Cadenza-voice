@@ -24,6 +24,11 @@ enum SettingsPolishFixtures {
     }
     static func run(_ check:(String,Bool)->Void) {
         runMenuBarAndSidebar(check)
+        check("the bundled artwork contains every tile", SettingsArtwork.images.count == SettingsArtwork.allCases.count)
+        let tabs = MainTab.allCases.compactMap { SettingsArtwork.artwork(for: $0.icon) }
+        check("all sidebar tabs have distinct artwork", Set(tabs).count == MainTab.allCases.count)
+        check("AI models use the layered artwork", SettingsArtwork.artwork(for: MainTab.aiModels.icon) == .layers)
+        check("unknown settings symbols use the system fallback", SettingsArtwork.artwork(for: "unlisted") == nil)
         for parent:CGFloat in [520,560,820] {
             for screen:CGFloat in [700,900,1200] {
                 let height=ProviderSheetLayout.height(parentHeight:parent,screenHeight:screen)

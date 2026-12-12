@@ -19,6 +19,31 @@ enum SettingsUIFixtures {
         func request(_ request:URLRequest,completion:@escaping(Result<Data,Error>)->Void){calls+=1;completion(.success(data))}
         func cancel(){cancelled+=1}
     }
+    /// The displayed engine must follow the selection without writing a different preference.
+    private static func checkLocalPresentation(_ model: SettingsModel, root: URL, check: (String, Bool) -> Void) {
+        let center = LocalModelCenter(root: root.appendingPathComponent("presentation-models", isDirectory: true))
+        let engine = model.engine, saved = model.localSettings
+        defer { model.engine = engine; model.localSettings = saved }
+        let para = "paraformer-zh-int8", sense = "sensevoice-multilingual-int8"
+        let installed = LocalModelState.installed(version: "1.0.0")
+        center.previewStates = [para: installed, sense: installed]
+        model.engine = .local
+        model.localSettings.primaryModelID = para
+        var route: LocalEnginePresentation { LocalEnginePresentation(model: model, center: center) }
+        if LocalTranscriberLoader.supported {
+            check("model list shows the active model by its short name", route.primary?.conciseName == "Paraformer")
+            model.localSettings.primaryModelID = sense
+            check("model selection changes the privacy label", route.primaryLabel == L10n.format("local.primary.name", "SenseVoice"))
+            center.previewStates = [:]
+            check("removal leaves the saved preference and no active local model", route.primary == nil && model.localSettings.primaryModelID == sense)
+        } else {
+            check("a build without local inference has no local selection", route.primary == nil)
+        }
+        model.engine = .apple
+        center.previewStates = [para: installed, sense: installed]
+        check("installed local models are inactive during system dictation", route.primary == nil)
+    }
+
     static func run(_ check:(String,Bool)->Void){
         let root=FileManager.default.temporaryDirectory.appendingPathComponent("settings-fixture-"+UUID().uuidString)
         defer{try? FileManager.default.removeItem(at:root)}
@@ -27,6 +52,7 @@ enum SettingsUIFixtures {
         let pipeline = VoicePipeline(configStore: store, input: InputSourceController())
         pipeline.selfTestMode = true
         let settings = SettingsModel(store: store, pipeline: pipeline)
+        checkLocalPresentation(settings, root: root, check: check)
         var cloudPolish = TextRefineSettings()
         cloudPolish.baseURL = "https://example.invalid/v1"; cloudPolish.model = "fixture"
         _ = store.mutate { $0.llmProfiles = []; $0.refine = cloudPolish }; settings.sync()

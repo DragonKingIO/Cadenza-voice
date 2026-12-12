@@ -3,6 +3,46 @@ import AppKit
 
 // MARK: - 设置 → 语音识别 → 本地：模型列表、回退、更新
 
+extension LocalModelEntry {
+    /// Use stable product names in compact rows. Keep publisher-defined names for imported models.
+    var conciseName: String {
+        switch id {
+        case "sensevoice-multilingual-int8": return "SenseVoice"
+        case "paraformer-zh-int8": return "Paraformer"
+        case "fire-red-asr2-ctc-int8": return "FireRedASR2"
+        case "parakeet-tdt-v3-int8": return "Parakeet TDT v3"
+        case "qwen3-asr-06b-int8": return "Qwen3-ASR 0.6B"
+        default: return name()
+        }
+    }
+}
+
+/// Resolve the current on-device model once for the whole page, including synthetic previews.
+struct LocalEnginePresentation {
+    let primary: LocalModelEntry?
+
+    init(model: SettingsModel, center: LocalModelCenter = .shared) {
+        let ready: [LocalModelEntry]
+        if model.engine != .local || !LocalTranscriberLoader.supported {
+            ready = []
+        } else if let preview = center.previewStates {
+            // The preview's mock installations have no files on disk.
+            ready = center.entries.filter { entry in
+                if case .installed? = preview[entry.id] { return LocalModelCatalog.usable(entry) }
+                return false
+            }
+        } else {
+            ready = center.installedEntries.filter { LocalModelCatalog.usable($0) }
+        }
+        primary = FallbackPolicy.resolvePrimary(settings: model.localSettings, ready: ready,
+                                                recognitionLocale: model.store?.config.recognitionLocale ?? model.recognitionLocale)
+    }
+
+    var primaryLabel: String {
+        L10n.format("local.primary.name", primary?.conciseName ?? L10n.tr("local.primary.unavailable"))
+    }
+}
+
 /// Recognition options for local models, laid out as plain labelled groups instead of one crowded disclosure.
 struct LocalTuningSections: View {
     @Bindable var model: SettingsModel
@@ -40,7 +80,7 @@ struct LocalTuningSections: View {
                 Text(L10n.tr("local.recognition.balanced")).tag(2)
                 Text(L10n.tr("local.recognition.faster")).tag(4)
             }.pickerStyle(.segmented).labelsHidden()
-        } header: { Text(L10n.tr("local.recognition.performance")) } footer: { Text(L10n.tr("local.recognition.performance.detail")).font(.callout).foregroundStyle(.secondary) }
+        } header: { Text(L10n.tr("local.recognition.performance")) } footer: { FooterNote(L10n.tr("local.recognition.performance.detail")) }
 
         Section {
             LabeledContent(L10n.tr("local.update.source")) {
@@ -49,7 +89,7 @@ struct LocalTuningSections: View {
                     .labelsHidden().textFieldStyle(.roundedBorder).frame(maxWidth: 340)
             }
             LocalModelImportControls()
-        } header: { Text(L10n.tr("local.tuning.models")) } footer: { Text(L10n.tr("local.update.footer")).font(.callout).foregroundStyle(.secondary) }
+        } header: { Text(L10n.tr("local.tuning.models")) } footer: { FooterNote(L10n.tr("local.update.footer")) }
     }
 }
 
@@ -73,28 +113,64 @@ enum LocalModelUpdates {
     }
 }
 
+/// One visible action per model. The name expands specifications without changing the selected engine.
 struct LocalModelRow: View {
     let entry: LocalModelEntry
     let center: LocalModelCenter
     @Bindable var model: SettingsModel
+    let route: LocalEnginePresentation
     let askDelete: () -> Void
-    /// One-line row for the engine list: name, one short line, one action on the right.
-    var compact = false
+    @State private var expanded = false
     @State private var copiedLinks = false
     @State private var importMessage = ""
-    @State private var testing=false
-    @State private var testMessage=""
+    @State private var testing = false
+    @State private var testMessage = ""
 
     private var usable: Bool { LocalModelCatalog.usable(entry) }
-    private var inUse: Bool { model.engine == .local && (FallbackPolicy.resolvePrimary(settings:model.localSettings,ready:center.installedEntries.filter{LocalModelCatalog.usable($0)},recognitionLocale:model.store?.config.recognitionLocale ?? "en-US")?.id == entry.id) }
+    private var inUse: Bool { route.primary?.id == entry.id }
     private static func mb(_ b: Int64) -> String { ByteCountFormatter.string(fromByteCount: b, countStyle: .file) }
-
     private var canUse: Bool { usable && LocalTranscriberLoader.supported && !model.listening && !model.recognizing }
 
-    @ViewBuilder private func compactTrailing(_ state: LocalModelState) -> some View {
+    private func summary(_ state: LocalModelState) -> String {
+        var parts = [Self.languageList(entry.languages)]
+        if let speed = entry.profile?.speedClass {
+            let key = speed == .fast ? "local.profile.speed.fast" : speed == .medium ? "local.profile.speed.medium" : "local.profile.speed.slow"
+            parts.append(L10n.format("local.profile.speed", L10n.tr(key)))
+        }
+        if let punctuation = entry.profile?.punctuation { parts.append(L10n.tr(punctuation ? "local.profile.punct.yes" : "local.profile.punct.no")) }
+        if case .notInstalled = state { parts.append(Self.mb(entry.downloadSize)) }
+        return parts.joined(separator: " · ")
+    }
+
+    private func heading(_ state: LocalModelState) -> some View {
+        Button { expanded.toggle() } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: expanded ? "chevron.down" : "chevron.right")
+                    .font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                    .frame(width: 10).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(entry.conciseName).font(.body.weight(.semibold))
+                        if case .installed = state, !inUse {
+                            Text(L10n.tr("ui37.models.installed"))
+                                .font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                        }
+                    }
+                    Text(summary(state)).font(.footnote.weight(.medium)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(L10n.tr(expanded ? "settings.showLess" : "settings.learnMore"))
+        .accessibilityHint(L10n.tr(expanded ? "settings.showLess" : "settings.learnMore"))
+    }
+
+    @ViewBuilder private func actions(_ state: LocalModelState) -> some View {
         switch state {
         case .installed:
-            if inUse { Label(L10n.tr("engine.card.inuse"), systemImage: "checkmark.circle.fill").font(.caption.weight(.semibold)).padding(.horizontal, 9).padding(.vertical, 3).background(Color.accentColor.opacity(0.13), in: Capsule()).foregroundStyle(Color.accentColor) }
+            if inUse { EngineInUseLabel() }
             else { Button(L10n.tr("engine.use")) { model.selectLocalModel(entry.id, ready: center.installedEntries) }.buttonStyle(.bordered).disabled(!canUse) }
             Menu {
                 Button(L10n.tr("local.test")) { testModel() }.disabled(testing || model.listening || model.recognizing)
@@ -102,125 +178,91 @@ struct LocalModelRow: View {
                 if let update = center.updates[entry.id] { Button(L10n.format("local.update.to", update.version)) { center.download(update) } }
                 Divider()
                 Button(L10n.tr("local.delete"), role: .destructive) { askDelete() }
-            } label: { Image(systemName: "ellipsis.circle") }.menuStyle(.borderlessButton).fixedSize()
+            } label: {
+                Label(L10n.tr("engine.more"), systemImage: "ellipsis.circle").labelStyle(.iconOnly)
+            }
+            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help(L10n.tr("engine.more"))
         case .notInstalled:
-            Button(L10n.tr("local.download.short")) { center.download(entry) }.buttonStyle(.bordered).disabled(!usable || !LocalTranscriberLoader.supported)
-        case .downloading(let done, let total):
-            ProgressView(value: Double(done), total: Double(max(total, 1))).frame(width: 110)
-            Button { center.pause(entry.id) } label: { Image(systemName: "pause.circle") }.buttonStyle(.borderless).help(L10n.tr("local.pause"))
-            Button { center.cancel(entry.id) } label: { Image(systemName: "xmark.circle") }.buttonStyle(.borderless).help(L10n.tr("local.cancel"))
+            Button(L10n.tr("local.download.short")) { center.download(entry) }
+                .buttonStyle(.bordered).disabled(!usable || !LocalTranscriberLoader.supported)
+        case .downloading:
+            Button { center.pause(entry.id) } label: { Label(L10n.tr("local.pause"), systemImage: "pause.circle").labelStyle(.iconOnly) }
+                .buttonStyle(.borderless).help(L10n.tr("local.pause"))
+            cancelButton
         case .paused:
             Button(L10n.tr("local.resume")) { center.resume(entry.id) }.buttonStyle(.borderedProminent)
-            Button { center.cancel(entry.id) } label: { Image(systemName: "xmark.circle") }.buttonStyle(.borderless).help(L10n.tr("local.cancel"))
-        case .verifying: ProgressView().controlSize(.small); Text(L10n.tr("local.verifying")).font(.caption).foregroundStyle(.secondary)
-        case .installing: ProgressView().controlSize(.small); Text(L10n.tr("local.installing")).font(.caption).foregroundStyle(.secondary)
+            cancelButton
+        case .verifying, .installing:
+            ProgressView().controlSize(.small)
+            Text(L10n.tr(state == .verifying ? "local.verifying" : "local.installing")).font(.caption).foregroundStyle(.secondary)
         case .failed:
             Button(L10n.tr("local.retry")) { center.clearFailure(entry.id); center.download(entry) }.buttonStyle(.bordered).disabled(!usable)
         }
     }
 
-    private var compactBody: some View {
-        let state = center.state(entry.id)
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .center, spacing: 10) {
-                RowIcon(symbol: "cpu.fill", tint: inUse ? .green : (center.state(entry.id) == .notInstalled ? Color(nsColor: .systemGray) : .indigo))
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(entry.name())
-                        if entry.id == LocalModelCatalog.recommendedID { Text(L10n.tr("local.recommended")).font(.caption.bold()).padding(.horizontal, 6).padding(.vertical, 1).background(Color.green.opacity(0.18), in: Capsule()).foregroundStyle(Color.green) }
-                    }
-                    Text(Self.languageList(entry.languages) + " · " + Self.mb(entry.downloadSize)).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
-                    if let profile = entry.profile { Text(profile.summary()).font(.caption).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
-                    if let rank = LocalModelRanking.lines(for: entry.id) { Text(rank.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
-                }
-                Spacer(minLength: 8)
-                compactTrailing(state)
-            }
-            if case .failed = state { content(state) }
-            if case .downloading(let done, let total) = state { Text(L10n.format("local.progress", Self.mb(done), Self.mb(total))).font(.caption).foregroundStyle(.secondary) }
-            if !usable { Callout(.warning, L10n.tr("local.needsAppUpdate")) }
-            if !testMessage.isEmpty { Text(testMessage).font(.callout).foregroundStyle(.primary) }
-        }
-        .padding(.vertical, 4)
+    private var cancelButton: some View {
+        Button { center.cancel(entry.id) } label: { Label(L10n.tr("local.cancel"), systemImage: "xmark.circle").labelStyle(.iconOnly) }
+            .buttonStyle(.borderless).help(L10n.tr("local.cancel"))
     }
 
     var body: some View {
-        if compact { compactBody } else { fullBody }
-    }
-
-    private var fullBody: some View {
         let state = center.state(entry.id)
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(entry.name()).font(.body)
-                if entry.id == LocalModelCatalog.recommendedID { Text(L10n.tr("local.recommended")).font(.caption.bold()).padding(.horizontal, 6).padding(.vertical, 1).background(Color.green.opacity(0.18), in: Capsule()).foregroundStyle(Color.green) }
-                Spacer()
-                if case .installed(let v) = state {
-                    if inUse { Label(L10n.tr("local.primary.current"), systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(.tint) } else { Label(L10n.format("local.installed", v), systemImage: "checkmark").font(.caption).foregroundStyle(.secondary) }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
+                heading(state)
+                HStack(spacing: 8) { actions(state) }.fixedSize(horizontal: true, vertical: false)
+            }
+            if expanded { details(state) }
+            switch state {
+            case .downloading(let done, let total):
+                ProgressView(value: Double(done), total: Double(max(total, 1)))
+                Text(L10n.format("local.progress", Self.mb(done), Self.mb(total))).font(.caption).foregroundStyle(.secondary)
+            case .paused(let done, let total):
+                Text(L10n.format("local.paused", Self.mb(done), Self.mb(total))).font(.caption).foregroundStyle(.secondary)
+            case .failed(let message):
+                failure(message)
+            default: EmptyView()
+            }
+            if !usable { Callout(.warning, L10n.tr("local.needsAppUpdate")) }
+            if !testMessage.isEmpty {
+                HStack {
+                    if testing { ProgressView().controlSize(.small) }
+                    Text(testMessage).font(.callout).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Text(entry.detail()).font(.callout).foregroundStyle(.secondary)
-            Text(L10n.format("local.meta", Self.languageList(entry.languages), Self.mb(entry.downloadSize), Self.mb(entry.installedSize))).font(.caption).foregroundStyle(.tertiary)
-            if let profile = entry.profile { Text(profile.summary()).font(.caption).foregroundStyle(.secondary) }
-            if let rank = LocalModelRanking.lines(for: entry.id) { Text(rank.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary) }
-            if !usable { Callout(.warning, L10n.tr("local.needsAppUpdate")) }
-            content(state)
-            if !testMessage.isEmpty {Text(testMessage).font(.callout).foregroundStyle(.primary)}
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 3)
     }
 
-    @ViewBuilder private func content(_ state: LocalModelState) -> some View {
-        switch state {
-        case .notInstalled:
-            HStack {
-                Button(L10n.format("local.download", Self.mb(entry.downloadSize))) { center.download(entry) }.buttonStyle(.borderedProminent).disabled(!usable || !LocalTranscriberLoader.supported)
-            }
-        case .downloading(let done, let total):
-            VStack(alignment: .leading, spacing: 4) {
-                ProgressView(value: Double(done), total: Double(max(total, 1)))
-                HStack {
-                    Text(L10n.format("local.progress", Self.mb(done), Self.mb(total))).font(.caption).foregroundStyle(.secondary)
-                    Spacer()
-                    Button(L10n.tr("local.pause")) { center.pause(entry.id) }.buttonStyle(.bordered)
-                    Button(L10n.tr("local.cancel")) { center.cancel(entry.id) }.buttonStyle(.bordered)
+    private func details(_ state: LocalModelState) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                if entry.id == LocalModelCatalog.recommendedID {
+                    Text(L10n.tr("local.recommended")).fontWeight(.medium).foregroundStyle(.tint)
+                } else if LocalModelCatalog.builtin.contains(where: { $0.id == entry.id }) {
+                    Text(L10n.tr("ui37.models.experimental")).fontWeight(.medium)
                 }
+                if case .installed(let version) = state { Text(L10n.format("local.installed", version)) }
             }
-        case .paused(let done, let total):
+            Text(entry.detail())
+            if let profile = entry.profile { Text(profile.summary()) }
+            Text(L10n.format("local.meta", Self.languageList(entry.languages), Self.mb(entry.downloadSize), Self.mb(entry.installedSize)))
+        }
+        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10).background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .padding(.leading, 18)
+    }
+
+    private func failure(_ message: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Callout(.warning, message, actionTitle: L10n.tr("local.dismiss")) { center.clearFailure(entry.id) }
+            Text(L10n.tr("local.manual.hint")).font(.caption).foregroundStyle(.secondary)
             HStack {
-                Text(L10n.format("local.paused", Self.mb(done), Self.mb(total))).font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Button(L10n.tr("local.resume")) { center.resume(entry.id) }.buttonStyle(.borderedProminent)
-                Button(L10n.tr("local.cancel")) { center.cancel(entry.id) }.buttonStyle(.bordered)
+                Button(L10n.tr(copiedLinks ? "local.manual.copied" : "local.manual.copy")) { LocalModelImport.copyLinks(entry); copiedLinks = true }.buttonStyle(.borderless)
+                Button(L10n.tr("local.import")) { LocalModelImport.pick(center) { importMessage = $0 } }.buttonStyle(.borderless)
             }
-        case .verifying:
-            HStack { ProgressView().controlSize(.small); Text(L10n.tr("local.verifying")).font(.caption).foregroundStyle(.secondary) }
-        case .installing:
-            HStack { ProgressView().controlSize(.small); Text(L10n.tr("local.installing")).font(.caption).foregroundStyle(.secondary) }
-        case .installed:
-            HStack {
-                if !inUse { Button(L10n.tr("local.use")) { model.selectLocalModel(entry.id, ready: center.installedEntries) }.buttonStyle(.borderedProminent).disabled(!usable || !LocalTranscriberLoader.supported || model.listening || model.recognizing) }
-                if let update = center.updates[entry.id] { Button(L10n.format("local.update.to", update.version)) { center.download(update) }.buttonStyle(.bordered) }
-                Button(L10n.tr("local.test")) {testModel()}.buttonStyle(.bordered).disabled(testing || model.listening || model.recognizing)
-                if testing {ProgressView().controlSize(.small)}
-                Button(L10n.tr("local.license")) { openLicense() }.buttonStyle(.borderless)
-                Spacer()
-                Button(L10n.tr("local.delete"), role: .destructive) { askDelete() }.buttonStyle(.borderless)
-            }
-        case .failed(let message):
-            VStack(alignment: .leading, spacing: 4) {
-                Label(message, systemImage: "exclamationmark.triangle.fill").font(.callout).foregroundStyle(.orange)
-                HStack {
-                    Button(L10n.tr("local.retry")) { center.clearFailure(entry.id); center.download(entry) }.buttonStyle(.bordered).disabled(!usable)
-                    Button(L10n.tr("local.dismiss")) { center.clearFailure(entry.id) }.buttonStyle(.borderless)
-                }
-                Text(L10n.tr("local.manual.hint")).font(.caption).foregroundStyle(.secondary)
-                HStack {
-                    Button(L10n.tr(copiedLinks ? "local.manual.copied" : "local.manual.copy")) { LocalModelImport.copyLinks(entry); copiedLinks = true }.buttonStyle(.borderless)
-                    Button(L10n.tr("local.import")) { LocalModelImport.pick(center) { importMessage = $0 } }.buttonStyle(.borderless)
-                }
-                if !importMessage.isEmpty { Text(importMessage).font(.caption).foregroundStyle(.secondary) }
-            }
+            if !importMessage.isEmpty { Text(importMessage).font(.caption).foregroundStyle(.secondary) }
         }
     }
 
@@ -281,7 +323,7 @@ struct LocalFallbackSection: View {
             Toggle(L10n.tr("local.fallback.enable"), isOn: Binding(get: { settings.enabled }, set: { v in model.persist { $0.localModel.enabled = v } }))
             Picker(L10n.tr("local.fallback.model"), selection: Binding(get: { settings.modelID }, set: { v in model.persist { $0.localModel.modelID = v } })) {
                 Text(L10n.tr("local.fallback.auto")).tag("")
-                ForEach(readyEntries) { Text($0.name()).tag($0.id) }
+                ForEach(readyEntries) { Text($0.conciseName).tag($0.id) }
             }.disabled(!settings.enabled || model.listening || model.recognizing)
             Toggle(L10n.tr("local.fallback.offline"), isOn: Binding(get: { settings.offlineDirect }, set: { v in model.persist { $0.localModel.offlineDirect = v } })).disabled(!settings.enabled)
             if settings.enabled && readyEntries.isEmpty {
@@ -292,7 +334,7 @@ struct LocalFallbackSection: View {
                 }
             }
         } header: { Text(L10n.tr("local.fallback.header")) } footer: {
-            Text(L10n.tr(model.engine == .local ? "local.primary.localOnly" : (model.engine == .apple ? "local.fallback.systemInactive" : "local.fallback.footer"))).font(.callout).foregroundStyle(.secondary)
+            Text(L10n.tr(model.engine == .local ? "local.fallback.independent" : (model.engine == .apple ? "local.fallback.systemInactive" : "local.fallback.footer"))).font(.callout).foregroundStyle(.secondary)
         }
         .disabled(model.engine == .local || model.engine == .apple || model.listening || model.recognizing)
 

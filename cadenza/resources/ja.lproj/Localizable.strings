@@ -880,9 +880,9 @@
 "developer.example.copy" = "例をコピー";
 "indicator.header" = "録音インジケータ";
 "indicator.title" = "スタイル";
-"indicator.waveform" = "波形";
+"indicator.waveform" = "シンプルな波形";
 "indicator.character" = "キャラクター";
-"indicator.hint" = "デフォルトは波形です。キャラクターを選ぶと、話している間は波形バーのアイコンの代わりに表示され、聞き取り中、考え中、要注意の状態を示します。";
+"indicator.hint" = "初期設定はふわふわの波形です。シンプルな波形やキャラクターのアニメーションも選べます。";
 "local.manual.hint" = "ここでダウンロードできない場合は、リンクをコピーしてブラウザなどのツールでダウンロードし、ファイルを読み込んでください。";
 "local.manual.copy" = "ダウンロードリンクをコピー";
 "local.manual.copied" = "リンクをコピーしました";
@@ -1421,7 +1421,7 @@
 "polish.hint.standard" = "言いよどみ（“um”、“uh”や中国語の同様の語）と“I I think”のような繰り返しを取り除き、余分な空白や重複した記号を修正します。このMac上で実行され、何もアップロードされません。";
 "polish.hint.thorough" = "「標準」の内容に加え、“you know,”や“I mean,”のような間を埋めるだけの口癖や、中国語の同様の表現も取り除きます。口調が変わることがあるため、最初は結果を確認してください。";
 "polish.paragraphs" = "長いテキストを段落に分ける";
-"polish.paragraphs.hint" = "約80文字以上のテキストに適用されます。チャット欄では改行でメッセージが送信されることがあるため、チャットアプリに音声入力する場合はオフにしてください。";
+"polish.paragraphs.hint" = "約 80 文字から段落を分けます。改行で送信されるチャットアプリもあります。";
 "compare.who" = "比較する対象";
 "compare.kind.local" = "このMac上";
 "compare.kind.system" = "内蔵（このMac上）";
@@ -1780,3 +1780,14 @@
 "permission.guide.done.body" = "%1$@ に「%2$@」の権限が付きました。";
 "onboard.permissions.group" = "音声入力に必要";
 "location.applications" = "アプリケーション";
+
+"indicator.plush" = "ふわふわの波形";
+"indicator.plush.hint" = "初期設定はふわふわの波形です。シンプルな波形やキャラクターのアニメーションも選べます。";
+"ui37.input.recent" = "前回の入力";
+"ui37.input.cancel" = "Esc で録音をキャンセル";
+"ui37.models.installed" = "インストール済み";
+"ui37.models.count" = "インストール済み %d / %d";
+"ui37.models.experimental" = "試験的";
+"ui37.library.clearSearch" = "検索条件をクリア";
+"ui37.library.noMatches" = "該当する結果がありません";
+"sidebar.ocr" = "テキスト認識";

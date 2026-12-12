@@ -2,13 +2,12 @@ import AppKit
 import ImageIO
 import SwiftUI
 
-/// Optional animated character for the recording bar. The waveform stays the default; the character is used only when
-/// the user chooses it and its frames are present and decoded, otherwise the waveform is shown.
+/// Preserve explicit choices from older releases. Only an absent or invalid preference uses the new default.
 enum IndicatorStyle: String {
-    case waveform, character
+    case plush, waveform, character
     private static let key = "recordingIndicatorStyle"
     static var current: IndicatorStyle {
-        get { DataDirectory.defaults.string(forKey: key).flatMap(IndicatorStyle.init(rawValue:)) ?? .waveform }
+        get { DataDirectory.defaults.string(forKey: key).flatMap(IndicatorStyle.init(rawValue:)) ?? .plush }
         set { DataDirectory.defaults.set(newValue.rawValue, forKey: key); if newValue == .character { CharacterAssets.prewarm() } }
     }
 }
@@ -140,16 +139,22 @@ final class CharacterView: NSView {
         art.contentsScale = window?.backingScaleFactor ?? 2
     }
 
-    func play(_ next: CharacterState, now: Double = CACurrentMediaTime()) {
-        guard next != state else { return }
+    func play(_ next: CharacterState, now: Double = CACurrentMediaTime(), reduced: Bool = AppearanceController.reduceMotion) {
+        // A display preference can change mid-utterance without changing the character state.
+        let shouldAnimate = !reduced
+        guard next != state || (timer != nil) != shouldAnimate else { return }
         guard let clip = CharacterAssets.cached(next) else { stop(); return }
         state = next; self.clip = clip; started = now; frameIndex = 0
         art.contentsScale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
         needsLayout = true; layoutSubtreeIfNeeded()
         show(0)
         timer?.invalidate(); timer = nil
-        guard !AppearanceController.reduceMotion else { return }
-        let t = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in self?.tick() }
+        guard shouldAnimate else { return }
+        let t = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] timer in
+            guard let self else { timer.invalidate(); return }
+            guard self.window?.occlusionState.contains(.visible) == true, !self.isHiddenOrHasHiddenAncestor else { return }
+            self.tick()
+        }
         timer = t; RunLoop.main.add(t, forMode: .common)
     }
 
@@ -177,13 +182,18 @@ final class CharacterView: NSView {
 // MARK: - Settings
 
 struct CharacterPreview: NSViewRepresentable {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var revision: Int
     func makeNSView(context: Context) -> CharacterView { CharacterView(frame: NSRect(x: 0, y: 0, width: 44, height: 44)) }
-    func updateNSView(_ view: CharacterView, context: Context) { view.play(.write) }
+    func updateNSView(_ view: CharacterView, context: Context) {
+        view.play(.write, reduced: reduceMotion || AppearanceController.reduceMotion)
+    }
+    static func dismantleNSView(_ view: CharacterView, coordinator: ()) { view.stop() }
 }
 
 /// Uses the recording HUD's renderer with synthetic levels; never opens a microphone.
 private struct WaveformPreview: NSViewRepresentable {
+    let plush: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     final class Coordinator {
@@ -199,8 +209,9 @@ private struct WaveformPreview: NSViewRepresentable {
             self.animated = animated
             timer?.invalidate(); timer = nil
             if animated {
-                let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
-                    guard let self = self else { return }
+                let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] timer in
+                    guard let self, let view = self.view else { timer.invalidate(); return }
+                    guard view.window?.occlusionState.contains(.visible) == true, !view.isHiddenOrHasHiddenAncestor else { return }
                     self.phase += 0.18
                     self.render()
                 }
@@ -209,8 +220,9 @@ private struct WaveformPreview: NSViewRepresentable {
             }
         }
         private func render() {
-            view?.levels = (0..<21).map { index in
-                let distance = abs(CGFloat(index) - 10) / 10
+            let centre = CGFloat(WaveformAppearance.barCount - 1) / 2
+            view?.levels = (0..<WaveformAppearance.barCount).map { index in
+                let distance = abs(CGFloat(index) - centre) / centre
                 return (0.18 + 0.70 * abs(sin(CGFloat(index) * 0.55 + phase))) * (1 - distance * 0.55)
             }
         }
@@ -225,7 +237,9 @@ private struct WaveformPreview: NSViewRepresentable {
         return view
     }
     func updateNSView(_ view: WaveformView, context: Context) {
-        context.coordinator.update(view, animated: !reduceMotion)
+        view.plush = plush
+        view.setAccessibilityLabel(L10n.tr(plush ? "indicator.plush" : "indicator.waveform"))
+        context.coordinator.update(view, animated: !reduceMotion && !AppearanceController.reduceMotion)
     }
     static func dismantleNSView(_ view: WaveformView, coordinator: Coordinator) { coordinator.stop() }
 }
@@ -233,13 +247,47 @@ private struct WaveformPreview: NSViewRepresentable {
 /// Draws the real recording-HUD waveform from a live microphone level (the "try" card uses it while you speak).
 private struct LiveWaveform: NSViewRepresentable {
     var level: Float
+    var plush: Bool
     func makeNSView(context: Context) -> WaveformView {
         let view = WaveformView(frame: NSRect(x: 0, y: 0, width: 96, height: 22))
         view.setAccessibilityElement(true)
         view.setAccessibilityLabel(L10n.tr("indicator.waveform"))
         return view
     }
-    func updateNSView(_ view: WaveformView, context: Context) { view.push(CGFloat(WaveformAppearance.displayLevel(level))) }
+    func updateNSView(_ view: WaveformView, context: Context) {
+        if view.plush != plush {
+            view.plush = plush
+            view.setAccessibilityLabel(L10n.tr(plush ? "indicator.plush" : "indicator.waveform"))
+        }
+        view.push(CGFloat(WaveformAppearance.displayLevel(level)))
+    }
+}
+
+/// Matching light and dark surfaces for the two embedded meters. The trial already has a microphone button.
+private struct WaveformSurface<Content: View>: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+    var includeMicrophone: Bool
+    var plush: Bool
+    @ViewBuilder var content: Content
+    var body: some View {
+        HStack(spacing: plush ? 4 : 8) {
+            if includeMicrophone {
+                if plush && contrast != .increased {
+                    SettingsGlyph(symbol: WaveformAppearance.microphone, size: 30)
+                } else {
+                    Image(systemName: WaveformAppearance.microphone)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Color(nsColor: WaveformAppearance.ink))
+                        .frame(width: plush ? 30 : 16, height: 18)
+                        .accessibilityHidden(true)
+                }
+            }
+            content.frame(width: includeMicrophone ? (plush ? 90 : 92) : 96, height: plush ? 28 : 22)
+        }
+        .frame(width: includeMicrophone ? 144 : 128, height: includeMicrophone ? 40 : 36)
+        .background(Capsule().fill(Color(nsColor: DesignTokens.hudBackground)))
+        .overlay(Capsule().strokeBorder(Color(nsColor: DesignTokens.hudOutline), lineWidth: contrast == .increased ? 1.5 : 1))
+    }
 }
 
 /// The same indicator as the recording HUD and the General settings preview (waveform capsule, or the character when that
@@ -247,19 +295,20 @@ private struct LiveWaveform: NSViewRepresentable {
 struct LiveRecordingIndicator: View {
     var level: Float
     var body: some View {
-        if IndicatorStyle.current == .character, CharacterAssets.ready {
+        let style = IndicatorStyle.current
+        if style == .character, CharacterAssets.ready {
             CharacterPreview(revision: 0).frame(width: 44, height: 44)
         } else {
-            LiveWaveform(level: level).frame(width: 96, height: 22)
-                .padding(.horizontal, 16).padding(.vertical, 7)
-                .background(Capsule().fill(Color(nsColor: DesignTokens.hudBackground)))
-                .overlay(Capsule().stroke(Color(nsColor: DesignTokens.outline), lineWidth: 1))
+            WaveformSurface(includeMicrophone: false, plush: style == .plush) {
+                LiveWaveform(level: level, plush: style == .plush)
+            }
         }
     }
 }
 
-/// Shown only when the artwork is bundled. The default stays the waveform.
+/// The two meters remain available in builds without the optional character artwork.
 struct IndicatorStyleSection: View {
+    private let hasCharacter = CharacterAssets.present
     @State private var style = IndicatorStyle.current
     @State private var assetsReady = CharacterAssets.ready
     @State private var assetsFailed = false
@@ -273,8 +322,11 @@ struct IndicatorStyleSection: View {
     var body: some View {
         Section {
             Picker(L10n.tr("indicator.title"), selection: $style) {
+                Text(L10n.tr("indicator.plush")).tag(IndicatorStyle.plush)
                 Text(L10n.tr("indicator.waveform")).tag(IndicatorStyle.waveform)
-                Text(L10n.tr("indicator.character")).tag(IndicatorStyle.character)
+                if hasCharacter || style == .character {
+                    Text(L10n.tr("indicator.character")).tag(IndicatorStyle.character).disabled(!hasCharacter)
+                }
             }
             .neutralMenu()
             .onChange(of: style) { _, value in
@@ -293,18 +345,16 @@ struct IndicatorStyleSection: View {
                         }
                     } else { ProgressView().controlSize(.small).frame(width: 44, height: 44) }
                 } else {
-                    WaveformPreview().frame(width: 96, height: 22)
-                        .padding(.horizontal, 16).padding(.vertical, 7)
-                        .background(Capsule().fill(Color(nsColor: DesignTokens.hudBackground)))
-                        .overlay(Capsule().stroke(Color(nsColor: DesignTokens.outline), lineWidth: 1))
-                        .frame(height: 44)
+                    WaveformSurface(includeMicrophone: true, plush: style == .plush) {
+                        WaveformPreview(plush: style == .plush)
+                    }.frame(height: 44)
                 }
                 Spacer()
             }
         } header: {
             Text(L10n.tr("indicator.header"))
         } footer: {
-            Text(L10n.tr("indicator.hint")).font(.callout).foregroundStyle(.secondary)
+            Text(L10n.tr("indicator.plush.hint")).font(.callout).foregroundStyle(.secondary)
         }
         .onReceive(NotificationCenter.default.publisher(for: .characterAssetsReady)) { _ in
             assetsReady = CharacterAssets.ready

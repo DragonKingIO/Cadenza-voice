@@ -393,12 +393,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     func refreshStatus() {
         AppearanceController.apply(configStore.config.appearanceMode)
-        guard let button = statusItem?.button else { return }
-        let snapshot=menuSnapshot()
-        button.image = snapshot.phase.keepsAppIcon ? menuBarTemplateImage():StatusMenuController.image(snapshot)
-        button.toolTip=snapshot.header
-        button.setAccessibilityLabel(Brand.name+" · "+snapshot.header)
-        button.imagePosition = .imageOnly
+        guard statusItem?.button != nil else { return }
         // 悬浮状态条一次只出现一条：录音/识别跟随会话；异常 6 秒后自收；成功即收起
         if let s = pipeline.session, s.mode == SessionMode.hold.rawValue, !HardwareRemoteCenter.shared.isTrialCardActive {
             switch s.state {
@@ -412,9 +407,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         } else {
             capsule.hide()
         }
-        settingsWindow?.refresh()
+        if settingsWindow?.isVisible == true { settingsWindow?.refresh() }
         onboardingWindow?.refresh()
-        if !menuTracking { rebuildMenu() }
+        // One device/model scan per transition. While a native menu is tracking,
+        // update the status item without replacing the items under the pointer.
+        if menuTracking { updateStatusButton(menuSnapshot()) } else { rebuildMenu() }
     }
 
     func menuWillOpen(_ menu: NSMenu) {
@@ -636,7 +633,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         } else if !c.enabled {s.phase = .paused}
         else if pipeline.inputSuspendedForDiagnostic {s.phase = .issue(.unavailable)}
         else {
-            let recognizer=SFSpeechRecognizer(locale:Locale(identifier:c.recognitionLocale))
+            let recognizer = engine == .apple ? SFSpeechRecognizer(locale: Locale(identifier: c.recognitionLocale)) : nil
             // A disabled shortcut still permits explicit menu recording.
             let ready=SettingsReadiness.evaluate(microphone:HoldNativeEngine.micAuthorized(),speech:HoldNativeEngine.speechAuthorized(),accessibility:FocusProbe.accessibilityTrusted,monitoring:s.shortcut.isEmpty || PermissionProbe.monitorGranted,configured:engine.configured,consent:engine == .apple || engine == .local || c.options(engine).consent,engineAvailable:configStore.validationErrors.isEmpty && (engine != .local || LocalTranscriberLoader.supported) && (c.microphoneUID.isEmpty || devices.contains{$0.uid==c.microphoneUID}) && (engine != .apple || (recognizer?.isAvailable == true && (c.allowCloudRecognition || recognizer?.supportsOnDeviceRecognition == true))),shortcutEnabled:true,systemEngine:engine == .apple)
             s.phase=ready == .ready ? (pipeline.lastIsError ? .previousError:.idle):.issue(ready)
@@ -647,9 +644,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let snapshot=menuSnapshot()
         StatusMenuController.rebuild(menu,s:snapshot,target:self)
         statusPanel.update(snapshot,battery:remoteBattery())
-        statusItem?.button?.image=snapshot.phase.keepsAppIcon ? menuBarTemplateImage():StatusMenuController.image(snapshot)
-        statusItem?.button?.toolTip=snapshot.header
-        statusItem?.button?.setAccessibilityLabel(Brand.name+" · "+snapshot.header)
+        updateStatusButton(snapshot)
+    }
+    private func updateStatusButton(_ snapshot: StatusMenuSnapshot) {
+        guard let button = statusItem?.button else { return }
+        let image = snapshot.phase.keepsAppIcon ? menuBarTemplateImage() : StatusMenuController.image(snapshot)
+        if button.image !== image { button.image = image }
+        let title = snapshot.header
+        if button.toolTip != title { button.toolTip = title }
+        button.setAccessibilityLabel(Brand.name + " · " + title)
     }
     func menuNeedsUpdate(_ menu:NSMenu) {if menu === self.menu {rebuildMenu()}}
     private func makeStatusPanel() -> StatusPanelController {
@@ -968,7 +971,7 @@ listenTrigger.isToggleRecording = {pipeline.session?.source == .toggle && pipeli
 listenTrigger.onCrossModeStop = {if pipeline.session?.state == .voiceStarted {pipeline.holdEnded()}}
 pipeline.onStateChange = { delegate.refreshStatus() }
 pipeline.onLevel = { [weak delegate] v in
-    delegate?.settingsWindow?.pushLevel(v)
+    if let settings = delegate?.settingsWindow, settings.isVisible { settings.pushLevel(v) }
     delegate?.capsule.tick(elapsed:pipeline.session.map{ProcessInfo.processInfo.systemUptime-$0.startedUptime},level:v)
 }
 

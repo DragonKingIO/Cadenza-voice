@@ -27,6 +27,10 @@ enum StatusMenuFixtures {
             check("\(state) current values are right-aligned in the title",entry("engine")?.subtitleText==L10n.tr("engine.iflytek") && entry("mic")?.subtitleText==L10n.tr("ui.04b77083689b") && (entry("engine")?.attributedTitle?.string.hasSuffix("\t"+L10n.tr("engine.iflytek")) ?? false))
             check("\(state) unconfigured engine disabled",entry("engine")?.submenu?.items[2].isEnabled==false)
             check("\(state) symbol respects template color",StatusMenuController.image(s)?.isTemplate==s.template)
+            check("\(state) compact menu artwork is original and sized for a row", ["engine", "mic", "settings", "about"].allSatisfy { id in
+                guard let icon = entry(id)?.image else { return false }
+                return !icon.isTemplate && max(icon.size.width, icon.size.height) <= 17.01
+            })
             check("\(state) quit targets the application",entry("quit")?.target === NSApplication.shared)
             check("\(state) only one root settings entry",menu.items.filter{$0.action==NSSelectorFromString("showSettings")}.count==1)
         }

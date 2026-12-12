@@ -46,8 +46,19 @@ struct StatusMenuSnapshot {
     var template:Bool {switch phase {case .idle,.paused,.recognizing:return true;default:return false}}
 }
 
-/// Native items and keyboard navigation, a rich header view, SF Symbols on every row and current values aligned on the right.
+/// The Option-click menu retains native keyboard navigation, using the panel's artwork for matching actions.
 enum StatusMenuController {
+    private static let menuArtwork: [String: NSImage] = {
+        let icons: [String: SettingsArtwork] = ["engine": .wave, "mic": .microphone, "translate": .conversation,
+            "screenshot.ocr": .scan, "hardware": .remote, "settings": .gear, "about": .information]
+        return icons.compactMapValues { art in
+            guard let icon = SettingsArtwork.compactImages[art]?.copy() as? NSImage else { return nil }
+            let scale = 17 / max(icon.size.width, icon.size.height)
+            icon.size = NSSize(width: icon.size.width * scale, height: icon.size.height * scale)
+            return icon
+        }
+    }()
+
     static func image(_ s:StatusMenuSnapshot)->NSImage? {
         let config=NSImage.SymbolConfiguration(pointSize:17,weight:.semibold).applying(.init(paletteColors:[s.color]))
         let image=NSImage(systemSymbolName:s.symbol,accessibilityDescription:s.header)?.withSymbolConfiguration(config)
@@ -69,7 +80,7 @@ enum StatusMenuController {
             let i=NSMenuItem(title:title,action:selector.map{NSSelectorFromString($0)},keyEquivalent:key)
             i.identifier=NSUserInterfaceItemIdentifier(id);i.target=target;i.isEnabled=enabled
             if !key.isEmpty {i.keyEquivalentModifierMask = .command}
-            if let name {i.image=symbol(name,tint)}
+            if let name { i.image = menuArtwork[id] ?? symbol(name, tint) }
             return i
         }
         func value(_ i:NSMenuItem,_ text:String) {i.valueText=text;valued.append((i,text))}
@@ -185,7 +196,7 @@ final class StatusMenuHeaderView:NSView {
         let stack=NSStackView();stack.orientation = .vertical;stack.alignment = .leading;stack.spacing=5
         stack.translatesAutoresizingMaskIntoConstraints=false
         // Line 1: brand name and the engine pill.
-        let name=Self.label(Brand.name,size:13,weight:.semibold,color:.labelColor)
+        let name=Self.label(Brand.name,size:14,weight:.bold,color:.labelColor)
         let top=NSStackView(views:[name]);top.orientation = .horizontal;top.spacing=8;top.alignment = .centerY
         if let engine=s.engines.first(where:{$0.value==s.engine && !$0.header})?.title {
             let spacer=NSView();spacer.setContentHuggingPriority(.init(1),for:.horizontal)
@@ -201,7 +212,7 @@ final class StatusMenuHeaderView:NSView {
         stack.addArrangedSubview(stateRow)
         // Line 3: how to start (keycaps) or what to do.
         if let hint=Self.hintRow(s,parts:parts) {stack.addArrangedSubview(hint)}
-        let glyph=NSImageView(image:NSApp.applicationIconImage ?? NSImage())
+        let glyph = NSImageView(image: SettingsArtwork.images[.microphone] ?? NSApp.applicationIconImage ?? NSImage())
         glyph.imageScaling = .scaleProportionallyUpOrDown;glyph.translatesAutoresizingMaskIntoConstraints=false
         addSubview(glyph);addSubview(stack)
         NSLayoutConstraint.activate([

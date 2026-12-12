@@ -4,7 +4,7 @@ import SwiftUI
 // grey caption under the label), neutral popups, and the grouped sidebar. Semantic colours only, so light and dark
 // follow the system.
 
-/// The label side of a settings row: an optional rounded-square symbol badge (as in System Settings), a title, and an
+/// The label side of a settings row: optional artwork, a title, and an
 /// optional explanation under it.
 struct SettingLabel: View {
     let title: String
@@ -18,40 +18,29 @@ struct SettingLabel: View {
         HStack(alignment: .center, spacing: 10) {
             if let symbol { RowIcon(symbol: symbol, tint: tint) }
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
+                Text(title).font(.body.weight(.semibold))
                 if let caption, !caption.isEmpty {
-                    Text(caption).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(caption).font(.callout.weight(.medium)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
     }
 }
 
-/// The symbol badge that leads a key row: a white glyph on a softly graded rounded square.
+/// The shared artwork is independent of each setting’s former accent color.
 struct RowIcon: View {
     let symbol: String
     var tint: Color = .accentColor
-    var size: CGFloat = 22
-    var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: size * 0.5, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(
-                RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
-                    .fill(LinearGradient(colors: [tint.opacity(0.82), tint], startPoint: .top, endPoint: .bottom))
-            )
-            .overlay(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
-            .accessibilityHidden(true)
-    }
+    var size: CGFloat = 24
+    var body: some View { SettingsGlyph(symbol: symbol, size: size) }
 }
 
 /// Spacing and widths shared by every page.
 enum SettingsMetrics {
     /// The widest the page content grows; wider windows centre it.
     static let maxContentWidth: CGFloat = 720
-    static let pageMargin: CGFloat = 28
-    static let corner: CGFloat = 12
+    static let pageMargin: CGFloat = 20
+    static let corner: CGFloat = 16
     static func horizontalMargin(for width: CGFloat) -> CGFloat { max(pageMargin, (width - maxContentWidth) / 2) }
 }
 
@@ -70,17 +59,15 @@ struct PageHeader<Trailing: View>: View {
     @ViewBuilder var trailing: Trailing
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
-            RowIcon(symbol: tab.icon, tint: tab.tint, size: 42)
-                .shadow(color: tab.tint.opacity(0.28), radius: 6, y: 2)
+            RowIcon(symbol: tab.icon, tint: tab.tint, size: 46)
             VStack(alignment: .leading, spacing: 3) {
                 Text(tab.title).font(.system(size: 22, weight: .bold)).accessibilityAddTraits(.isHeader)
-                Text(tab.subtitle).font(.callout).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Text(tab.subtitle).font(.callout.weight(.medium)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 12)
             trailing
         }
-        .padding(.top, 4)
-        .padding(.bottom, 2)
+        .padding(.vertical, 3)
     }
 }
 extension PageHeader where Trailing == EmptyView {
@@ -121,6 +108,7 @@ struct Callout: View {
 /// A section footer: short text as is; a long explanation folds into "Learn more" so pages do not turn into walls of text.
 struct FooterNote: View {
     let text: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var expanded = false
     init(_ text: String) { self.text = text }
     private var long: Bool {
@@ -135,7 +123,7 @@ struct FooterNote: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             if long {
                 Button(L10n.tr(expanded ? "settings.showLess" : "settings.learnMore")) {
-                    withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() }
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { expanded.toggle() }
                 }
                 .buttonStyle(.link).font(.footnote.weight(.medium))
             }
@@ -150,12 +138,12 @@ struct KeyCap: View {
     init(_ text: String, size: CGFloat = 12) { self.text = text; self.size = size }
     var body: some View {
         Text(text)
-            .font(.system(size: size, weight: .medium, design: .rounded))
-            .padding(.horizontal, size * 0.6).padding(.vertical, size * 0.22)
+            .font(.system(size: size, weight: .bold, design: .rounded))
+            .padding(.horizontal, size * 0.6).padding(.vertical, size * 0.27)
             .background(
                 RoundedRectangle(cornerRadius: size * 0.42, style: .continuous)
                     .fill(Color(nsColor: .controlBackgroundColor))
-                    .shadow(color: .black.opacity(0.12), radius: 0, y: 1)
+                    .shadow(color: .black.opacity(0.21), radius: 1, y: 2)
             )
             .overlay(RoundedRectangle(cornerRadius: size * 0.42, style: .continuous).strokeBorder(Color(nsColor: .separatorColor), lineWidth: 0.5))
             .fixedSize()
@@ -172,11 +160,11 @@ struct KeyHint: View {
         HStack(spacing: 5) {
             ForEach(Array(pieces.enumerated()), id: \.offset) { index, piece in
                 let text = piece.trimmingCharacters(in: .whitespaces)
-                if !text.isEmpty { Text(text).foregroundStyle(.secondary) }
+                if !text.isEmpty { Text(text).foregroundStyle(.primary) }
                 if index < pieces.count - 1, index < keys.count { KeyCap(keys[index], size: size) }
             }
         }
-        .font(.system(size: size + 1))
+        .font(.system(size: size + 1, weight: .semibold))
     }
 }
 
@@ -204,7 +192,7 @@ struct SettingsPage<Content: View>: View {
     var body: some View {
         GeometryReader { geometry in
             Form {
-                if let tab {
+                if let tab, tab != .input {
                     Section {
                         PageHeader(tab: tab)
                             .listRowBackground(Color.clear)
@@ -212,12 +200,13 @@ struct SettingsPage<Content: View>: View {
                             .listRowSeparator(.hidden)
                     }
                 }
-                content
+                content.listRowSeparator(.hidden)
             }
             .formStyle(.grouped)
+            .font(.body.weight(.medium))
             .contentMargins(.horizontal, SettingsMetrics.horizontalMargin(for: geometry.size.width), for: .scrollContent)
             .contentMargins(.top, 6, for: .scrollContent)
-            .focusEffectDisabled()
+            .environment(\.defaultMinListRowHeight, 36)
         }
     }
 }
@@ -229,19 +218,34 @@ extension View {
 
 // MARK: - Sidebar groups
 
+/// Resolve the ink and the opaque backing from the same window appearance. The native
+/// selection highlight can dim when the window loses focus, but its label must stay readable.
+struct SettingsSidebarColors {
+    let scheme: ColorScheme
+    let contrast: ColorSchemeContrast
+
+    var background: Color {
+        scheme == .dark ? Color(red: 0.125, green: 0.133, blue: 0.149) : Color(red: 0.946, green: 0.953, blue: 0.965)
+    }
+
+    var heading: Color {
+        if contrast == .increased { return scheme == .dark ? .white : .black }
+        return Color(white: scheme == .dark ? 0.80 : 0.34)
+    }
+
+    func label(selected: Bool, active: Bool) -> Color {
+        if selected && active { return .white }
+        if scheme == .dark { return .white }
+        return contrast == .increased ? .black : Color(white: 0.13)
+    }
+}
+
 /// The sidebar sections. Every `MainTab` belongs to exactly one.
 enum MainTabGroup: String, CaseIterable, Identifiable {
     case everyday, ai, devices, advanced
     var id: String { rawValue }
     var title: String { L10n.tr("sidebar.group." + rawValue) }
-    var tint: Color {
-        switch self {
-        case .everyday: .blue
-        case .ai: .purple
-        case .devices: .gray
-        case .advanced: .orange
-        }
-    }
+    var tint: Color { .accentColor }
     var tabs: [MainTab] {
         switch self {
         case .everyday: [.input, .engines, .shortcuts, .vocabulary]
@@ -267,31 +271,15 @@ struct MainTabSection: Identifiable {
     }
 }
 
-/// A symbol in a small rounded square, as in System Settings.
+/// Template tinting would erase the shading of the small sidebar illustrations.
 struct SidebarBadge: View {
     let symbol: String
     let tint: Color
-    var body: some View { RowIcon(symbol: symbol, tint: tint, size: 22) }
+    var body: some View { SettingsGlyph(symbol: symbol, size: 26) }
 }
 
 extension MainTab {
-    /// Each page has its own colour, as the panes of System Settings do.
-    var tint: Color {
-        switch self {
-        case .input: .blue
-        case .engines: .indigo
-        case .shortcuts: Color(nsColor: .systemGray)
-        case .vocabulary: .orange
-        case .aiModels: .purple
-        case .translate: .teal
-        case .ocr: .green
-        case .hardware: Color(nsColor: .systemGray)
-        case .general: Color(nsColor: .systemGray)
-        case .privacy: .blue
-        case .about: Color(nsColor: .systemGray)
-        case .developer: .brown
-        }
-    }
+    var tint: Color { .accentColor }
     /// One line under the page title.
     var subtitle: String { L10n.tr("page.subtitle." + rawValue) }
 }

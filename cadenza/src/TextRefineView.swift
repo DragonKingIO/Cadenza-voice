@@ -30,19 +30,27 @@ private struct ProfilePicker: View {
 struct TextRefineSection: View {
     @Bindable var model: SettingsModel
     var body: some View {
-        Section {
+        InputPanel(title: L10n.tr("refine.header")) {
             Toggle(isOn: Binding(get: { model.refine.enabled }, set: { model.setPolishEnabled($0) })) {
-                SettingLabel(L10n.tr("refine.enable"), caption: model.polishPrivacyHint, symbol: "sparkles", tint: .purple)
+                SettingLabel(L10n.tr("refine.enable"), caption: model.polishPrivacyHint, symbol: "square.stack.3d.up.fill")
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             if model.refine.enabled {
-                ProfilePicker(model: model, use: .polish)
-                Picker(selection: Binding(get: { model.refine.style }, set: { v in model.persist { $0.refine.style = v } })) {
-                    Text(L10n.tr("refine.style.clean")).tag(RefineStyle.clean)
-                    Text(L10n.tr("refine.style.formal")).tag(RefineStyle.formal)
-                } label: { SettingLabel(L10n.tr("refine.style"), symbol: "paintbrush.pointed.fill", tint: .pink) }.neutralMenu()
+                if model.llmProfiles.isEmpty {
+                    ProfilePicker(model: model, use: .polish)
+                } else {
+                    InputMenu(title: L10n.tr("llm.useForPolish"), symbol: "cpu") {
+                        ProfilePicker(model: model, use: .polish)
+                    }
+                }
+                InputMenu(title: L10n.tr("refine.style"), symbol: "paintbrush.pointed.fill") {
+                    Picker(L10n.tr("refine.style"), selection: Binding(get: { model.refine.style }, set: { v in model.persist { $0.refine.style = v } })) {
+                        Text(L10n.tr("refine.style.clean")).tag(RefineStyle.clean)
+                        Text(L10n.tr("refine.style.formal")).tag(RefineStyle.formal)
+                    }.neutralMenu()
+                }
+                FooterNote(L10n.tr("refine.hint"))
             }
-        } header: { Text(L10n.tr("refine.header")) } footer: {
-            FooterNote(L10n.tr("refine.hint"))
         }
         .disabled(model.listening || model.recognizing)
         .alert(L10n.tr("refine.privacy.title"), isPresented: $model.showingCloudPolishNotice) {
@@ -125,17 +133,17 @@ struct LLMModelsSection: View {
         Section {
             if model.llmProfiles.isEmpty {
                 VStack(spacing: 8) {
-                    Image(systemName: "sparkles").font(.system(size: 28, weight: .light)).foregroundStyle(.purple.gradient)
-                    Text(L10n.tr("llm.empty")).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    SettingsGlyph(symbol: "square.stack.3d.up.fill", size: 65)
+                    Text(L10n.tr("llm.empty")).font(.body.weight(.semibold)).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 330)
                 }.frame(maxWidth: .infinity).padding(.vertical, 14)
             }
             ForEach(model.llmProfiles) { p in
                 Button { edit(editing == p.id ? nil : p.id) } label: {
                     HStack(spacing: 10) {
-                        RowIcon(symbol: p.isLocal ? "desktopcomputer" : "cloud.fill", tint: p.isLocal ? .green : .purple)
+                        RowIcon(symbol: p.isLocal ? "desktopcomputer" : "cloud.fill", tint: .secondary, size: 28)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(p.name).foregroundStyle(.primary)
-                            Text(subtitle(p)).font(.caption).foregroundStyle(.secondary)
+                            Text(p.name).font(.headline).foregroundStyle(.primary)
+                            Text(subtitle(p)).font(.callout.weight(.medium)).foregroundStyle(.secondary).lineLimit(2).truncationMode(.middle)
                         }
                         Spacer()
                         if model.refine.profileID == p.id { badge(L10n.tr("llm.badge.polish")) }
@@ -145,7 +153,12 @@ struct LLMModelsSection: View {
                 }.buttonStyle(.plain)
                 if editing == p.id { editor(p) }
             }
-            Button { add() } label: { Label(L10n.tr("llm.add"), systemImage: "plus.circle.fill") }.buttonStyle(.borderless).disabled(model.llmProfiles.count >= LLMProfiles.maxProfiles)
+            HStack {
+                if model.llmProfiles.isEmpty { Spacer() }
+                Button { add() } label: { Label(L10n.tr("llm.add"), systemImage: "plus").fontWeight(.semibold) }
+                    .buttonStyle(.borderedProminent).disabled(model.llmProfiles.count >= LLMProfiles.maxProfiles)
+                Spacer()
+            }.padding(.bottom, 5)
         } header: { Text(L10n.tr("llm.header")) } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 FooterNote(L10n.tr("llm.hint"))
@@ -162,7 +175,7 @@ struct LLMModelsSection: View {
     }
 
     private func badge(_ text: String) -> some View {
-        Text(text).font(.caption).padding(.horizontal, 6).padding(.vertical, 1).background(Color.accentColor.opacity(0.15), in: Capsule()).foregroundStyle(Color.accentColor)
+        Text(text).font(.caption.weight(.semibold)).padding(.horizontal, 8).padding(.vertical, 4).background(.quaternary, in: Capsule()).foregroundStyle(.primary)
     }
 
     private func add() {

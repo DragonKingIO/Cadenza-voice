@@ -20,6 +20,20 @@ Each release is also published, with its package and checksum, on
 
 ## [Unreleased]
 
+## [1.3.9] - 2026-12-13
+
+Still an **early preview**.
+
+### Changed
+- Settings and the menu bar panel share new textured icons, stronger labels and quieter backgrounds. Sidebar labels stay legible in dark mode, including when the window is inactive.
+- A plush waveform is the default recording indicator. General settings also offer the simple waveform and, when available, the animated character. Existing explicit choices are preserved.
+- After you stop speaking, the waveform gives way to a localized recognition label. It stays readable with Reduce Motion enabled.
+- The input page puts the active engine and recent result within reach. The local model list shows how many models are installed and puts the active model first.
+
+### Performance
+- Closed settings windows skip level updates. The menu bar panel defers layout while hidden and runs its timer only during a visible recording.
+- The waveform reuses textures and handles zero-sized previews when changing styles. Vocabulary searches cancel obsolete work as you type.
+
 ## [1.3.8] - 2026-12-12
 
 Still an **early preview**.

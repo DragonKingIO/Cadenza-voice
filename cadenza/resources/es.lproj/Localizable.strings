@@ -880,9 +880,9 @@
 "developer.example.copy" = "Copiar ejemplo";
 "indicator.header" = "Indicador de grabación";
 "indicator.title" = "Estilo";
-"indicator.waveform" = "Onda";
+"indicator.waveform" = "Onda sencilla";
 "indicator.character" = "Personaje";
-"indicator.hint" = "La onda es el estilo por omisión. El personaje sustituye al icono de la barra de onda mientras hablas y muestra los estados de escucha, reflexión y atención.";
+"indicator.hint" = "La onda de peluche es el estilo predeterminado. También puedes elegir una onda sencilla o un personaje animado.";
 "local.manual.hint" = "¿No puedes descargar aquí? Copia los enlaces, descárgalos con un navegador u otra herramienta y luego importa los archivos.";
 "local.manual.copy" = "Copiar enlaces de descarga";
 "local.manual.copied" = "Enlaces copiados";
@@ -1421,7 +1421,7 @@
 "polish.hint.standard" = "Quita los sonidos de duda (“um”, “uh” y sus equivalentes en chino) y las repeticiones por titubeo en inglés y chino, como “I I think”, y corrige espacios sobrantes y signos duplicados. Se ejecuta en este Mac; no se sube nada.";
 "polish.hint.thorough" = "Todo lo de Estándar y también las muletillas en inglés que solo rellenan pausas, como “you know,” o “I mean,”, y sus equivalentes en chino. Puede cambiar el tono, así que al principio revisa el resultado.";
 "polish.paragraphs" = "Dividir textos largos en párrafos";
-"polish.paragraphs.hint" = "Se aplica a textos de unos 80 caracteres o más. Un salto de línea escrito en un chat puede enviar el mensaje, así que déjalo desactivado si dictas en apps de chat.";
+"polish.paragraphs.hint" = "Separa párrafos a partir de unos 80 caracteres. Algunas apps de chat envían el mensaje al insertar un salto de línea.";
 "compare.who" = "Qué comparar";
 "compare.kind.local" = "En este Mac";
 "compare.kind.system" = "Integrado, en este Mac";
@@ -1780,3 +1780,14 @@
 "permission.guide.done.body" = "%1$@ ya tiene el permiso de %2$@.";
 "onboard.permissions.group" = "Para el dictado";
 "location.applications" = "Aplicaciones";
+
+"indicator.plush" = "Onda de peluche";
+"indicator.plush.hint" = "La onda de peluche es el estilo predeterminado. También puedes elegir una onda sencilla o un personaje animado.";
+"ui37.input.recent" = "Último dictado";
+"ui37.input.cancel" = "Pulsa Esc para cancelar la grabación";
+"ui37.models.installed" = "Instalado";
+"ui37.models.count" = "%d de %d instalados";
+"ui37.models.experimental" = "Experimental";
+"ui37.library.clearSearch" = "Borrar búsqueda";
+"ui37.library.noMatches" = "Sin resultados";
+"sidebar.ocr" = "Texto (OCR)";
