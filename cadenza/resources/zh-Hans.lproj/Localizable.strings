@@ -1420,7 +1420,7 @@
 "polish.hint.standard" = "去掉语气词（呃、嗯、um、uh）和口吃式重复（如“我我我想”“I I think”），并修正多余的空格和叠加的标点。在本机处理，不上传任何内容。";
 "polish.hint.thorough" = "在标准的基础上，再去掉只用来填充停顿的口头语，如“那个，”“就是，”“然后，”“you know,”。可能改变语气，刚开始请留意结果。";
 "polish.paragraphs" = "长文本自动分段";
-"polish.paragraphs.hint" = "约 80 字起分段。部分聊天应用遇到换行会直接发送，请谨慎开启。";
+"polish.paragraphs.hint" = "不足 80 字不分段，达到 80 字后按句子结构决定是否分段。部分聊天应用遇到换行会直接发送，请谨慎开启。";
 "compare.who" = "参与对比";
 "compare.kind.local" = "本机";
 "compare.kind.system" = "系统自带，本机";

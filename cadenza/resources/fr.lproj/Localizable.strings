@@ -1421,7 +1421,7 @@
 "polish.hint.standard" = "Supprime les hésitations (« um », « uh » et leurs équivalents chinois) et les répétitions bégayées comme « I I think », et corrige les espaces et signes en double. S’exécute sur ce Mac ; rien n’est envoyé.";
 "polish.hint.thorough" = "Tout le niveau Standard, plus les tics de langage qui ne font que remplir une pause, comme « you know » ou « I mean » et leurs équivalents chinois. Cela peut changer le ton : relisez le résultat au début.";
 "polish.paragraphs" = "Diviser les longs textes en paragraphes";
-"polish.paragraphs.hint" = "Paragraphes à partir de 80 caractères environ. Dans certaines messageries, le retour à la ligne envoie le message.";
+"polish.paragraphs.hint" = "À partir de 80 caractères, le découpage en paragraphes dépend des phrases. Dans certaines messageries, le retour à la ligne envoie le message.";
 "compare.who" = "Quoi comparer";
 "compare.kind.local" = "Sur ce Mac";
 "compare.kind.system" = "Intégré, sur ce Mac";

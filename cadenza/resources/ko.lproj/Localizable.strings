@@ -880,9 +880,9 @@
 "developer.example.copy" = "예제 복사";
 "indicator.header" = "녹음 표시기";
 "indicator.title" = "스타일";
-"indicator.waveform" = "기본 파형";
+"indicator.waveform" = "단순한 파형";
 "indicator.character" = "캐릭터";
-"indicator.hint" = "기본값은 보송한 파형입니다. 기본 파형이나 캐릭터 애니메이션으로 바꿀 수 있습니다.";
+"indicator.hint" = "기본값은 보송한 파형입니다. 단순한 파형이나 캐릭터 애니메이션으로 바꿀 수 있습니다.";
 "local.manual.hint" = "여기에서 다운로드할 수 없나요? 링크를 복사해 브라우저나 다른 도구로 다운로드한 다음 파일을 가져오세요.";
 "local.manual.copy" = "다운로드 링크 복사";
 "local.manual.copied" = "링크 복사됨";
@@ -1421,7 +1421,7 @@
 "polish.hint.standard" = "머뭇거리는 소리(‘um’, ‘uh’와 중국어의 해당 표현)와 ‘I I think’ 같은 더듬는 반복을 없애고, 불필요한 공백과 겹친 문장 부호를 바로잡습니다. 이 Mac에서 처리하며 아무것도 업로드하지 않습니다.";
 "polish.hint.thorough" = "표준의 모든 처리에 더해, ‘you know,’, ‘I mean,’처럼 빈틈을 채우는 말버릇과 중국어의 해당 표현도 없앱니다. 어조가 달라질 수 있으니 처음에는 결과를 확인하세요.";
 "polish.paragraphs" = "긴 텍스트를 단락으로 나누기";
-"polish.paragraphs.hint" = "약 80자부터 문단을 나눕니다. 일부 채팅 앱은 줄바꿈 시 바로 전송합니다.";
+"polish.paragraphs.hint" = "80자 이상인 글에서 문장 구성에 따라 문단을 나눕니다. 일부 채팅 앱은 줄바꿈 시 메시지를 바로 전송합니다.";
 "compare.who" = "비교 대상";
 "compare.kind.local" = "이 Mac에서";
 "compare.kind.system" = "내장, 이 Mac에서";
@@ -1782,7 +1782,7 @@
 "location.applications" = "응용 프로그램";
 
 "indicator.plush" = "보송한 파형";
-"indicator.plush.hint" = "기본값은 보송한 파형입니다. 기본 파형이나 캐릭터 애니메이션으로 바꿀 수 있습니다.";
+"indicator.plush.hint" = "기본값은 보송한 파형입니다. 단순한 파형이나 캐릭터 애니메이션으로 바꿀 수 있습니다.";
 "ui37.input.recent" = "최근 받아쓰기";
 "ui37.input.cancel" = "Esc 키로 녹음 취소";
 "ui37.models.installed" = "설치됨";

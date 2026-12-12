@@ -1421,7 +1421,7 @@
 "polish.hint.standard" = "言いよどみ（“um”、“uh”や中国語の同様の語）と“I I think”のような繰り返しを取り除き、余分な空白や重複した記号を修正します。このMac上で実行され、何もアップロードされません。";
 "polish.hint.thorough" = "「標準」の内容に加え、“you know,”や“I mean,”のような間を埋めるだけの口癖や、中国語の同様の表現も取り除きます。口調が変わることがあるため、最初は結果を確認してください。";
 "polish.paragraphs" = "長いテキストを段落に分ける";
-"polish.paragraphs.hint" = "約 80 文字から段落を分けます。改行で送信されるチャットアプリもあります。";
+"polish.paragraphs.hint" = "80 文字以上の文章で、文の構成に応じて段落を分けます。改行で送信されるチャットアプリもあります。";
 "compare.who" = "比較する対象";
 "compare.kind.local" = "このMac上";
 "compare.kind.system" = "内蔵（このMac上）";

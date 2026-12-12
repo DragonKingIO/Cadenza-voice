@@ -1421,7 +1421,7 @@
 "polish.hint.standard" = "Remove sons de hesitação (“um”, “uh” e equivalentes em chinês) e repetições gaguejadas em inglês e chinês, como “I I think”, e corrige espaços soltos e sinais duplicados. Roda neste Mac; nada é enviado.";
 "polish.hint.thorough" = "Tudo do nível Padrão e também expressões em inglês que só preenchem uma pausa, como “you know,” ou “I mean,”, e equivalentes em chinês. Isso pode mudar o tom, então confira o resultado no começo.";
 "polish.paragraphs" = "Dividir textos longos em parágrafos";
-"polish.paragraphs.hint" = "Separa parágrafos a partir de cerca de 80 caracteres. Alguns apps de conversa enviam a mensagem ao inserir uma quebra de linha.";
+"polish.paragraphs.hint" = "O texto só pode ser dividido em parágrafos se tiver pelo menos 80 caracteres. A divisão depende das frases. Alguns apps de conversa enviam a mensagem ao inserir uma quebra de linha.";
 "compare.who" = "O que comparar";
 "compare.kind.local" = "Neste Mac";
 "compare.kind.system" = "Integrado, neste Mac";

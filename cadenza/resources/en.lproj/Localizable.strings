@@ -1420,7 +1420,7 @@
 "polish.hint.standard" = "Removes hesitation sounds (“um”, “uh” and their Chinese equivalents) and stuttered repeats such as “I I think”, and fixes stray spaces and doubled marks. Runs on this Mac; nothing is uploaded.";
 "polish.hint.thorough" = "Everything in Standard, and also spoken fillers that only fill a pause, such as “you know,” or “I mean,” and their Chinese equivalents. This can change the tone, so read the result at first.";
 "polish.paragraphs" = "Split long text into paragraphs";
-"polish.paragraphs.hint" = "Splits text from about 80 characters. Some chat apps send a message on a new line.";
+"polish.paragraphs.hint" = "Only text of at least 80 characters is eligible. Breaks depend on the sentences. Some chat apps send messages on a line break.";
 "compare.who" = "What to compare";
 "compare.kind.local" = "On this Mac";
 "compare.kind.system" = "Built in, on this Mac";

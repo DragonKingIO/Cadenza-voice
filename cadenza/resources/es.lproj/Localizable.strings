@@ -1421,7 +1421,7 @@
 "polish.hint.standard" = "Quita los sonidos de duda (“um”, “uh” y sus equivalentes en chino) y las repeticiones por titubeo en inglés y chino, como “I I think”, y corrige espacios sobrantes y signos duplicados. Se ejecuta en este Mac; no se sube nada.";
 "polish.hint.thorough" = "Todo lo de Estándar y también las muletillas en inglés que solo rellenan pausas, como “you know,” o “I mean,”, y sus equivalentes en chino. Puede cambiar el tono, así que al principio revisa el resultado.";
 "polish.paragraphs" = "Dividir textos largos en párrafos";
-"polish.paragraphs.hint" = "Separa párrafos a partir de unos 80 caracteres. Algunas apps de chat envían el mensaje al insertar un salto de línea.";
+"polish.paragraphs.hint" = "Solo se insertan saltos de párrafo en textos de 80 caracteres o más, según las frases. Algunas apps de chat envían el mensaje al insertar un salto de línea.";
 "compare.who" = "Qué comparar";
 "compare.kind.local" = "En este Mac";
 "compare.kind.system" = "Integrado, en este Mac";

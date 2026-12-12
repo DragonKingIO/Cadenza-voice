@@ -44,6 +44,20 @@ enum SettingsUIFixtures {
         check("installed local models are inactive during system dictation", route.primary == nil)
     }
 
+    private static func checkVocabularySearch(_ check: (String, Bool) -> Void) {
+        let rows = [VocabEntry(term: "Alpha"), VocabEntry(term: "Beta")]
+        let first = LibraryQuery(text: "alpha", revision: 1)
+        let hits = LibraryQuery.Results(query: first, entries: [rows[0]])
+        let other = LibraryQuery(text: "beta", revision: 1)
+        let changed = LibraryQuery(text: "alpha", revision: 2)
+        let cleared = LibraryQuery(text: "", revision: 2)
+        check("search displays matching results", first.visible(hits, all: rows) == [rows[0]])
+        check("typing hides results for the old query", other.visible(hits, all: rows) == nil)
+        check("import invalidates results for the same search", changed.visible(hits, all: rows) == nil)
+        check("clearing a search restores all rows immediately", cleared.visible(hits, all: rows) == rows)
+        check("no matches differs from a pending query", first.visible(.init(query: first, entries: []), all: rows) == [])
+    }
+
     static func run(_ check:(String,Bool)->Void){
         let root=FileManager.default.temporaryDirectory.appendingPathComponent("settings-fixture-"+UUID().uuidString)
         defer{try? FileManager.default.removeItem(at:root)}
@@ -53,6 +67,7 @@ enum SettingsUIFixtures {
         pipeline.selfTestMode = true
         let settings = SettingsModel(store: store, pipeline: pipeline)
         checkLocalPresentation(settings, root: root, check: check)
+        checkVocabularySearch(check)
         var cloudPolish = TextRefineSettings()
         cloudPolish.baseURL = "https://example.invalid/v1"; cloudPolish.model = "fixture"
         _ = store.mutate { $0.llmProfiles = []; $0.refine = cloudPolish }; settings.sync()

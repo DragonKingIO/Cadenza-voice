@@ -1421,7 +1421,7 @@
 "polish.hint.standard" = "Entfernt Zögerlaute („um“, „uh“ und ihre chinesischen Entsprechungen) und gestotterte Wiederholungen wie „I I think“ und korrigiert überzählige Leerzeichen und doppelte Zeichen. Läuft auf diesem Mac; nichts wird hochgeladen.";
 "polish.hint.thorough" = "Alles aus „Standard“ und zusätzlich Füllwörter, die nur Pausen füllen, wie „you know,“ oder „I mean,“ und ihre chinesischen Entsprechungen. Das kann den Ton verändern, lies das Ergebnis also anfangs durch.";
 "polish.paragraphs" = "Langen Text in Absätze teilen";
-"polish.paragraphs.hint" = "Absätze ab ca. 80 Zeichen. Einige Chat-Apps senden die Nachricht bei einem Zeilenumbruch.";
+"polish.paragraphs.hint" = "Erst ab 80 Zeichen werden je nach Satzstruktur Absätze eingefügt. Einige Chat-Apps senden die Nachricht bei einem Zeilenumbruch.";
 "compare.who" = "Was verglichen wird";
 "compare.kind.local" = "Auf diesem Mac";
 "compare.kind.system" = "Integriert, auf diesem Mac";

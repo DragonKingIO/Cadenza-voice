@@ -1421,7 +1421,7 @@
 "polish.hint.standard" = "移除語助詞（呃、嗯、um、uh）和口吃式重複（如「我我我想」「I I think」），並修正多餘的空格和重疊的標點符號。在本機處理，不上傳任何內容。";
 "polish.hint.thorough" = "在標準的基礎上，再移除只用來填補停頓的口頭語，如「那個，」「就是，」「然後，」「you know,」。可能改變語氣，剛開始使用時請留意結果。";
 "polish.paragraphs" = "長文字自動分段";
-"polish.paragraphs.hint" = "約 80 字起分段。部分聊天程式遇到換行會直接送出，請謹慎啟用。";
+"polish.paragraphs.hint" = "未滿 80 字不分段，達到 80 字後依句子結構決定是否分段。部分聊天程式遇到換行會直接送出，請謹慎啟用。";
 "compare.who" = "參與比較";
 "compare.kind.local" = "本機";
 "compare.kind.system" = "系統內建，本機";

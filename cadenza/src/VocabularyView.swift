@@ -49,20 +49,34 @@ enum VocabularyImport {
     }
 }
 
-/// SwiftUI cancels a previous search when either the text or the source changes. Search only
-/// immutable snapshots off the main actor and return IDs so deleted entries cannot reappear.
+/// Search an immutable vocabulary snapshot off the main actor. Both the search text
+/// and the vocabulary revision must still match when a result is displayed.
 struct LibraryQuery: Equatable {
     let text: String
     let revision: Int
 
-    nonisolated func matches<Row>(_ rows: [Row], matchingID: @Sendable (Row, String) -> String?) async -> Set<String>? {
+    struct Results {
+        let query: LibraryQuery
+        let entries: [VocabEntry]
+    }
+
+    nonisolated func search(_ entries: [VocabEntry]) async -> Results? {
         guard !text.isEmpty else { return nil }
-        var hits: Set<String> = []
-        for row in rows {
+        var hits: [VocabEntry] = []
+        for entry in entries {
             if Task.isCancelled { return nil }
-            if let id = matchingID(row, text) { hits.insert(id) }
+            if entry.term.lowercased().contains(text) || entry.aliases.contains(where: { $0.lowercased().contains(text) }) {
+                hits.append(entry)
+            }
         }
-        return hits
+        return Results(query: self, entries: hits)
+    }
+
+    /// nil means the new query is pending. An empty list means it completed with no hits.
+    func visible(_ results: Results?, all: [VocabEntry]) -> [VocabEntry]? {
+        if text.isEmpty { return all }
+        guard let results, results.query == self else { return nil }
+        return results.entries
     }
 }
 
@@ -102,7 +116,7 @@ struct VocabularyView: View {
     @State private var message: String?
     @State private var search = ""
     @State private var revision = 0
-    @State private var matches: Set<String>?
+    @State private var matches: LibraryQuery.Results?
     @State private var showPacks = false
     @FocusState private var termFocused: Bool
 
@@ -148,10 +162,7 @@ struct VocabularyView: View {
         }
         .onAppear { user = VocabularyStore.shared.user; revision &+= 1 }
         .task(id: request) {
-            let hits = await request.matches(user) { entry, q in
-                if entry.term.lowercased().contains(q) { return entry.term }
-                return entry.aliases.contains { $0.lowercased().contains(q) } ? entry.term : nil
-            }
+            let hits = await request.search(user)
             guard !Task.isCancelled, request == query else { return }
             matches = hits
         }
@@ -187,8 +198,11 @@ struct VocabularyView: View {
                 .help(L10n.tr("vocab.export")).disabled(user.isEmpty)
         }
         .labelStyle(.iconOnly).buttonStyle(.borderless)
-        let entries = shown
-        if entries.isEmpty {
+        let entries = query.visible(matches, all: user)
+        if entries == nil {
+            ProgressView().controlSize(.small).accessibilityLabel(L10n.tr("vocab.search"))
+                .frame(maxWidth: .infinity).padding(.vertical, 14)
+        } else if entries?.isEmpty == true {
             VStack(spacing: 8) {
                 Image(systemName: user.isEmpty ? "character.book.closed" : "magnifyingglass")
                     .font(.system(size: 23, weight: .regular)).foregroundStyle(.secondary)
@@ -196,7 +210,7 @@ struct VocabularyView: View {
                     .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }.frame(maxWidth: .infinity).padding(.vertical, 14)
         }
-        ForEach(entries, id: \.term) { entry in
+        ForEach(entries ?? [], id: \.term) { entry in
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(entry.term).font(.body.weight(.medium)).textSelection(.enabled)
@@ -224,11 +238,6 @@ struct VocabularyView: View {
                              caption: pack.localizedDescription(language), symbol: "shippingbox")
             }.disabled(!model.vocabulary.enabled)
         }
-    }
-
-    private var shown: [VocabEntry] {
-        guard !query.text.isEmpty, let matches else { return user }
-        return user.filter { matches.contains($0.term) }
     }
 
     private func save(_ entries: [VocabEntry]) -> Bool {
