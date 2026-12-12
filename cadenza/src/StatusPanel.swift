@@ -150,6 +150,9 @@ struct StatusPanelView: View {
         }
         .frame(width: Self.width)
         .background(PanelColors.ground)
+        // The system focus ring is a plain rectangle: clicking a card or the bottom bar drew a white frame around its row. The panel has its own ring (PanelFocusRing) for keyboard use.
+        .focusEffectDisabled()
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(PanelColors.line, lineWidth: 0.5).allowsHitTesting(false))
     }
 
     // MARK: Header
@@ -596,11 +599,11 @@ final class StatusPanelController: NSObject {
         return "v" + short + (build.isEmpty ? "" : " (\(build))")
     }
 
-    /// A right click, or an Option or Control click, on the menu bar icon asks for the classic menu.
+    /// Only an Option click on the menu bar icon asks for the classic menu. A right click and a Control click open the same panel as a
+    /// plain click: two different contents behind one icon looked like a mistake.
     static func wantsClassicMenu(type: NSEvent.EventType, flags: NSEvent.ModifierFlags) -> Bool {
         switch type {
-        case .rightMouseDown, .rightMouseUp: return true
-        case .leftMouseDown, .leftMouseUp: return !flags.isDisjoint(with: [.option, .control])
+        case .leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp: return flags.contains(.option)
         default: return false
         }
     }
@@ -772,8 +775,14 @@ final class StatusPanelController: NSObject {
         w.setAccessibilityLabel(Brand.name)
         w.onCancel = { [weak self] in self?.handle(.close) }
         let effect = NSVisualEffectView(); effect.material = .popover; effect.blendingMode = .behindWindow; effect.state = .active
-        effect.wantsLayer = true; effect.layer?.cornerRadius = 14; effect.layer?.cornerCurve = .continuous; effect.layer?.masksToBounds = true
-        effect.layer?.borderWidth = 0.5; effect.layer?.borderColor = NSColor.black.withAlphaComponent(0.18).cgColor
+        // The rounded shape comes from the material's own mask, not from a clipped layer: a clipped layer leaves a light ring of unmasked
+        // blur along the rounded bottom corners, and the shadow then follows the rectangle instead of the panel.
+        let radius: CGFloat = 14
+        let mask = NSImage(size: NSSize(width: radius * 2 + 1, height: radius * 2 + 1), flipped: false) { rect in
+            NSColor.black.setFill(); NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill(); return true
+        }
+        mask.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius); mask.resizingMode = .stretch
+        effect.maskImage = mask
         let host = StatusPanelHost(rootView: StatusPanelView(model: model))
         host.sizingOptions = [] // sized by `fit`, which keeps the top edge under the icon
         host.translatesAutoresizingMaskIntoConstraints = false
@@ -792,6 +801,7 @@ final class StatusPanelController: NSObject {
         var height = measure.fittingSize.height
         if height > maxHeight { model.scrollHeight = max(120, maxHeight - 105); height = maxHeight } else { model.scrollHeight = nil }
         window.setFrame(NSRect(x: top.x, y: top.y - height, width: StatusPanelView.width, height: height), display: true)
+        window.invalidateShadow()
     }
 
     private static func measuringCopy(of model: StatusPanelModel) -> StatusPanelModel {

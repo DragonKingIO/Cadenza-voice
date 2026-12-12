@@ -5,26 +5,6 @@ What changed in each version, for people who use Cadenza. The format follows
 Each release is also published, with its package and checksum, on
 [GitHub Releases](https://github.com/DragonKingIO/Cadenza-voice/releases).
 
-## Unreleased
-
-### Fixed
-- A dictation with many pauses could come back cut into tiny sentences, each ending in a full stop ("预算。一直。算的。时候。"), and the paragraph option then split it into short lines. A run of such pieces is now joined back into one sentence; short answers like "好的。收到。明白。" are left alone. The last stop of the run stays, and pieces in brackets or quotes are never joined.
-- With a voice remote paired, the app could crash when Caps Lock changed: a system event was read on the key gate's own thread. It is now read only while the remote could have sent it, and on the main thread.
-
-### Added
-- Eight more interface languages: Traditional Chinese, Japanese, Korean, German, Spanish, French, Brazilian Portuguese and Russian. These translations were produced by machine and have not been reviewed by native speakers. The privacy notice and terms are available in English and Simplified Chinese only.
-- A "Recognition language" choice on the speech recognition page, under the Mac's built-in recognition.
-- Interfaces without their own privacy notice and terms say next to the links that the English text opens. The Traditional Chinese interface also links the Simplified Chinese text.
-
-### Changed
-- A new installation starts with the first language of your macOS language list that the Mac's built-in recognition supports, and with English when it supports none. Before, every new installation started with Mandarin. Existing settings are not changed. The setup guide shows the recognition language next to the built-in recognition, and when this Mac cannot recognize it by itself, lists the languages it can.
-- Saving the iFLYTEK settings changes the recognition language only when you changed the language there.
-- The speech recognition page warns when local models are installed but none that would be taken lists the language in use, whether for local recognition or as the fallback of a cloud service. This includes a local model chosen by hand. The summary of a cloud service mentions a fallback only when one covers that language.
-- "Follow system" now picks the first language in your macOS language list that the app has, and English when it has none. Traditional Chinese systems get the Traditional Chinese interface.
-- The language choice in the setup guide is a menu.
-
-The recognition language is a setting of its own: choosing an interface language does not change it.
-
 ## 1.2.2 — 2026-10-12
 
 ### Fixed
@@ -40,17 +20,35 @@ The recognition language is a setting of its own: choosing an interface language
 
 ## [Unreleased]
 
+## [1.3.8] - 2026-12-12
+
+Still an **early preview**.
+
+### Fixed
+- A dictation with many pauses could come back cut into tiny sentences, each ending in a full stop ("预算。一直。算的。时候。"), and the paragraph option then split it into short lines. A run of such pieces is now joined back into one sentence; short answers like "好的。收到。明白。" are left alone. The last stop of the run stays, and pieces in brackets or quotes are never joined.
+- With a voice remote paired, the app could crash when Caps Lock changed: a system event was read on the key gate's own thread. It is now read only while the remote could have sent it, and on the main thread.
+- Diagnostic log lines that were written at the same moment from different parts of the app are no longer lost.
+- Clicking the menu bar icon with the right mouse button, or with Control held, now opens the same panel as a plain click. Only an Option click opens the classic menu; it used to open on a right click, which showed different content behind the same icon.
+- The panel's rounded bottom corners no longer show a light ring, and the panel's shadow follows its rounded shape.
+
 ### Added
+- Eight more interface languages: Traditional Chinese, Japanese, Korean, German, Spanish, French, Brazilian Portuguese and Russian. These translations were produced by machine and have not been reviewed by native speakers. The privacy notice and terms are available in English and Simplified Chinese only.
+- A "Recognition language" choice on the speech recognition page, under the Mac's built-in recognition.
+- Interfaces without their own privacy notice and terms say next to the links that the English text opens. The Traditional Chinese interface also links the Simplified Chinese text.
 - Setup guide: for Accessibility, Input Monitoring and Screen Recording, the button now asks macOS first (so that the app appears in the list), opens the page in System Settings and shows a small panel whose app icon can be dragged into the list. The panel closes once the permission works. The same panel opens from Settings → Privacy.
 - When a permission worked for an earlier build and no longer does, the panel says to remove the old entry before adding the app again.
 - Screen Recording is listed in the setup guide as an optional permission.
 - A copy that runs from a disk image, the Downloads folder or a temporary (translocated) path asks to be moved to Applications before it requests anything.
 
 ### Changed
+- A new installation starts with the first language of your macOS language list that the Mac's built-in recognition supports, and with English when it supports none. Before, every new installation started with Mandarin. Existing settings are not changed. The setup guide shows the recognition language next to the built-in recognition, and when this Mac cannot recognize it by itself, lists the languages it can.
+- Saving the iFLYTEK settings changes the recognition language only when you changed the language there.
+- The speech recognition page warns when local models are installed but none that would be taken lists the language in use, whether for local recognition or as the fallback of a cloud service. This includes a local model chosen by hand. The summary of a cloud service mentions a fallback only when one covers that language.
+- "Follow system" now picks the first language in your macOS language list that the app has, and English when it has none. Traditional Chinese systems get the Traditional Chinese interface.
+- The language choice in the setup guide is a menu.
 - The permissions step of the setup guide is regrouped, with an icon for each permission.
 
-### Fixed
-- Diagnostic log lines that were written at the same moment from different parts of the app are no longer lost.
+The recognition language is a setting of its own: choosing an interface language does not change it.
 
 ## [1.3.7] - 2026-12-04
 

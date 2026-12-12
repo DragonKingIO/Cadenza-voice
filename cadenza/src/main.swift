@@ -672,7 +672,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let event = NSApp.currentEvent
         if let event, StatusPanelController.wantsClassicMenu(type: event.type, flags: event.modifierFlags) { showClassicMenu(); return }
         if statusPanel.isShown { statusPanel.close(); return }
-        openStatusPanel(byMouse: event?.type == .leftMouseDown || event?.type == .leftMouseUp)
+        openStatusPanel(byMouse: [.leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp].contains(event?.type))
     }
     private func showClassicMenu() {
         statusPanel.close()

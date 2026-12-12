@@ -168,8 +168,8 @@ enum StatusPanelFixtures {
         check("Escape from another window of the app still closes the panel", controller.monitored(.close, in: elsewhere) && !controller.isShown)
 
         typealias C = StatusPanelController
-        check("right, Option and Control clicks ask for the classic menu", C.wantsClassicMenu(type: .rightMouseDown, flags: []) && C.wantsClassicMenu(type: .leftMouseDown, flags: .option) && C.wantsClassicMenu(type: .leftMouseDown, flags: .control))
-        check("a plain click opens the panel", !C.wantsClassicMenu(type: .leftMouseDown, flags: []) && !C.wantsClassicMenu(type: .keyDown, flags: .option))
+        check("only an Option click asks for the classic menu", C.wantsClassicMenu(type: .leftMouseDown, flags: .option) && C.wantsClassicMenu(type: .rightMouseDown, flags: .option))
+        check("plain, right and Control clicks open the same panel", !C.wantsClassicMenu(type: .leftMouseDown, flags: []) && !C.wantsClassicMenu(type: .rightMouseDown, flags: []) && !C.wantsClassicMenu(type: .rightMouseUp, flags: []) && !C.wantsClassicMenu(type: .leftMouseDown, flags: .control) && !C.wantsClassicMenu(type: .keyDown, flags: .option))
         check("the keyboard is never taken during a dictation", !C.wantsKeyboard(sessionActive: true, byKeyboard: true, voiceOver: true, accessibility: false))
         check("a plain mouse open leaves the keyboard where it is", !C.wantsKeyboard(sessionActive: false, byKeyboard: false, voiceOver: false, accessibility: true))
         check("keyboard, VoiceOver or a missing grant give the panel the keyboard", C.wantsKeyboard(sessionActive: false, byKeyboard: true, voiceOver: false, accessibility: true) && C.wantsKeyboard(sessionActive: false, byKeyboard: false, voiceOver: true, accessibility: true) && C.wantsKeyboard(sessionActive: false, byKeyboard: false, voiceOver: false, accessibility: false))
