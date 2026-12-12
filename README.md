@@ -1,94 +1,96 @@
 <p align="center">
-  <img src="cadenza/docs/branding/social-preview/cadenza-en.png" alt="Cadenza: Speak where you type" width="640">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="cadenza/docs/branding/readme/en-dark.webp">
+    <img src="cadenza/docs/branding/readme/en-light.webp" alt="Cadenza — Speak where you type." width="100%">
+  </picture>
 </p>
 
 <p align="center">
-  <b>Speak where you type.</b><br>
-  Open-source voice input for macOS. Recognition runs locally.
+  <b>English</b> · <a href="README.zh-CN.md" title="简体中文">简体中文</a> · <a href="docs/i18n/README.zh-TW.md" title="繁體中文">繁體中文</a> · <a href="docs/i18n/README.ja.md" title="日本語">日本語</a> · <a href="docs/i18n/README.ko.md" title="한국어">한국어</a><br>
+  <a href="docs/i18n/README.de.md" title="Deutsch">Deutsch</a> · <a href="docs/i18n/README.es.md" title="Español">Español</a> · <a href="docs/i18n/README.fr.md" title="Français">Français</a> · <a href="docs/i18n/README.pt-BR.md" title="Português (Brasil)">PT-BR</a> · <a href="docs/i18n/README.ru.md" title="Русский">Русский</a>
 </p>
 
 <p align="center">
+  <strong><a href="https://github.com/DragonKingIO/Cadenza-voice/releases/latest">Download for Mac</a></strong> ·
   <a href="https://dragonkingio.github.io/cadenza-site/">Website</a> ·
-  <a href="https://dragonkingio.github.io/cadenza-site/getting-started/">Documentation</a> ·
-  <a href="https://dragonkingio.github.io/cadenza-site/download/">Download</a> ·
-  <a href="README.zh-CN.md">简体中文</a>
+  <a href="https://dragonkingio.github.io/cadenza-site/getting-started/">Setup guide</a> ·
+  <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4">15-second demo</a>
+  <br>
+  macOS 14+ · Apple silicon &amp; Intel · <a href="LICENSE">MIT</a>
 </p>
+
+**Cadenza is an open-source dictation app for macOS.** Place your cursor in a note, message or email. Hold the left <kbd>⌥ Option</kbd> key, speak, then release to insert your words. Download a local model once and you can dictate offline without an account.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/license-MIT-185c53" alt="License: MIT">
-  <img src="https://img.shields.io/badge/macOS-14%2B-185c53" alt="macOS 14 or later">
-  <img src="https://img.shields.io/badge/Apple%20silicon%20%2B%20Intel-185c53" alt="Apple silicon and Intel">
-  <img src="https://img.shields.io/badge/status-early%20preview-3fa597" alt="Status: early preview">
+  <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="cadenza/docs/branding/readme/recording.png" width="180" alt="Plush recording indicator"></a>
+  <br>
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.9"><b>v1.3.9</b></a> · The plush waveform follows your voice. When you release the key, a label shows that recognition is in progress. Change the style in <b>General → Recording indicator</b>.
 </p>
 
-<!-- Intro video: drag the MP4 into a GitHub issue/PR comment box to get a user-attachments URL, then put it on its own line here. Never commit the MP4 (cadenza/docs/MEDIA.md). -->
+## <img src="cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Your first dictation
 
-Hold a key (Left Option by default), speak, and let go: the text appears where your cursor is. Many voice input services
-upload every recording to the vendor's servers. Cadenza recognizes speech locally by default, and because it is open
-source, anyone can check what leaves your computer.
+1. **Install.** Open the DMG, drag the app to Applications and launch it there. This preview is signed ad hoc and **is not notarized**. If macOS blocks it, verify the download came from the official release before choosing **System Settings → Privacy & Security → Open Anyway**.
+2. **Grant access.** The microphone captures speech. Accessibility lets the app insert text. Input Monitoring detects the shortcut. Only Apple’s built-in engine needs Speech Recognition permission. Screen Recording is optional for screenshots.
+3. **Choose a model.** Open settings from the menu bar and download a local model that supports your language. Try it in Notes. Press <kbd>Esc</kbd> to cancel. If text doesn’t appear, copy the last result from the menu bar.
 
-## Features
+## <img src="cadenza/docs/branding/readme/pen.webp" width="32" alt=""> What you can do
 
-- **Local by default.** SenseVoice (recommended), FireRedASR2 and Parakeet run locally through
-  [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Models are downloaded inside the app and checked. "Compare models
-  with my voice" shows which one understands you best.
-- **Your own cloud service, if you want one.** iFLYTEK, Volcengine, Tencent Cloud, Alibaba Cloud, Baidu and Deepgram, with
-  your own keys. Audio is sent only after you agree, provider by provider. If the network fails, a local model can take over.
-- **Screenshots and text recognition** *(new, still being tested)*. Capture an area, mark it up or pin it on screen, and copy
-  the text or QR code inside. Apple Vision reads the text locally by default.
-  [More](cadenza/docs/SCREENSHOT.md)
-- **For developers and AI hardware.** An optional local API on `127.0.0.1` (off by default) lets your own programs, pendants or
-  glasses send audio and get text back, with a separate, revocable token per device.
-  [Local API](cadenza/docs/LOCAL-API.md) · [Hardware integration](cadenza/docs/HARDWARE-INTEGRATION.md)
-- **Xiaomi Bluetooth voice remote.** Remote 2 and Remote 2 Pro connect directly (Settings → Hardware): hold the voice key to
-  dictate, and remap its other keys. The remote's own keys do not type into the front window.
-- **Private by design.** No account, no server, no analytics, no crash reports. Recordings and transcripts are not written to
-  disk or to logs; keys live in the macOS Keychain. A "never go online" switch hides everything that could connect.
-- **Measured.** Changes to recognition are justified with a repeatable benchmark. [Accuracy](cadenza/docs/ACCURACY.md)
+- **Clean up dictation.** Turn “Um, let’s let’s meet at three” into “Let’s meet at three” on your Mac. Teach your vocabulary how to spell names and technical terms.
+- **Translate as you speak.** Assign a separate shortcut to insert translated text. You can run a compatible AI model locally with Ollama.
+- **Copy text from an image.** Select a screen region to extract text or read a QR code. Apple Vision works on your Mac.
+- **Control recording.** Tap once to start and again to stop, or pair a Xiaomi Bluetooth Voice Remote 2 or 2 Pro. Click the menu bar icon to switch microphones and engines.
 
-## Get started
+## <img src="cadenza/docs/branding/readme/layers.webp" width="32" alt=""> Choose a local model
 
-[Download the latest release](https://github.com/DragonKingIO/Cadenza-voice/releases/latest), or build it yourself in a few
-minutes. Building needs macOS 14 or later (Apple silicon or Intel) with the Xcode Command Line Tools
-(`xcode-select --install`); the package it makes runs on both chips.
+| Model | Download | Best fit |
+| --- | ---: | --- |
+| **SenseVoice** | 164 MB | Mandarin, Cantonese, English, Japanese and Korean |
+| Paraformer | 244 MB | Mandarin mixed with English words, without punctuation |
+| Parakeet TDT v3 | 488 MB | 25 European languages |
+| FireRedASR2 | 521 MB | Mandarin and English, without punctuation |
+| Qwen3-ASR 0.6B | 879 MB | Multilingual dictation with punctuation, higher memory use |
+
+Sizes are approximate. Start with SenseVoice if it covers your language. The other four are experimental. Use [Compare models with my voice](https://dragonkingio.github.io/cadenza-site/compare-models/) to see how often each model makes mistakes and how long it takes on the same clips. The interface and recognition languages are separate settings.
+
+## <img src="cadenza/docs/branding/readme/lock.webp" width="32" alt=""> What leaves your Mac?
+
+- **Local recognition** keeps audio on your Mac. There is no telemetry. The app stores credentials in Keychain and keeps the latest result in memory. It saves no recordings.
+- **Cloud recognition** sends audio to a provider you authorize. Vocabulary hints may go with it. Cancelling cannot recall audio already sent. You can configure a compatible local model as a fallback.
+- **Cloud polishing and translation** send recognized text to the service you choose, even when speech recognition is local. Both features are optional. Learn [what each option sends](cadenza/PRIVACY.md).
+
+**Early preview.** Direct insertion depends on the receiving app. Password fields are excluded. The app and this README have ten language versions. The eight translations beyond English and Simplified Chinese are machine-generated and await native-speaker review.
+
+[Local model notes](cadenza/docs/LOCAL-MODELS.md) · [Accuracy benchmarks](cadenza/docs/ACCURACY.md) · [Screenshot tools](cadenza/docs/SCREENSHOT.md) · [Release history](https://dragonkingio.github.io/cadenza-site/changelog/)
+
+## <img src="cadenza/docs/branding/readme/code.webp" width="32" alt=""> For developers
+
+The [local API](cadenza/docs/LOCAL-API.md) is off by default and listens only on `127.0.0.1`. A program on your Mac can submit audio and receive text. Give each [device bridge](cadenza/docs/HARDWARE-INTEGRATION.md) a separate, revocable token.
+
+<details>
+<summary><b>Build from source</b></summary>
+
+Install the Xcode Command Line Tools with `xcode-select --install`. The commands below build a universal ZIP without installing the app.
 
 ```sh
-git clone https://github.com/DragonKingIO/Cadenza-voice.git && cd Cadenza-voice
-./cadenza/tools/fetch-sherpa-onnx.sh     # the library for local models
-./cadenza/build.sh --stage-only          # creates cadenza/build/stage.noindex/Cadenza.app.zip
+git clone https://github.com/DragonKingIO/Cadenza-voice.git
+cd Cadenza-voice
+./cadenza/tools/fetch-sherpa-onnx.sh
+./cadenza/build.sh --stage-only
 ```
 
-Unzip it, open the app, and allow the permissions it asks for:
+The archive is written to `cadenza/build/stage.noindex/Cadenza.app.zip`. See the [development guide](cadenza/docs/DEVELOPING.md) for isolated previews and self-tests.
 
-| Permission | Why |
-|---|---|
-| Microphone | Capture your voice while you record |
-| Accessibility | Type the result into the text field |
-| Input Monitoring | Detect the global shortcut |
-| Speech Recognition | Only for Apple's built-in recognition |
-| Screen & System Audio Recording | Only for screenshots |
+</details>
 
-A copy you built yourself opens normally. Releases are signed ad hoc and **not notarized**, so macOS blocks the first launch of a downloaded copy: open System Settings → Privacy & Security and choose
-**Open Anyway**. Next steps: [Getting started](https://dragonkingio.github.io/cadenza-site/getting-started/) ·
-[Development guide](cadenza/docs/DEVELOPING.md).
+<details>
+<summary><b>Compatibility and test coverage</b></summary>
 
-## Status
+The [CI workflow](.github/workflows/ci.yml) runs self-tests on Apple silicon and Intel with macOS 15 and 26. macOS 14 is the supported minimum and is outside the current CI matrix. Day-to-day use has been verified on Apple silicon with macOS 26. Manual testing on Intel and older macOS versions is still needed.
 
-Early preview. It is used every day on the maintainer's Mac (Apple silicon, macOS 26) but has not been tested on many setups. The package is tested by CI on Apple silicon with macOS 15 and 26 and on Intel with macOS 15 and 26 (the self-test suites, on GitHub's
-machines). macOS 14 is still the declared minimum but is no longer tested in CI, because GitHub is retiring its macOS 14 runner image; nobody has used it by hand on an Intel Mac or on macOS 14 or 15 yet, and compatibility with
-every app is not verified. Local recognition with SenseVoice is covered by the benchmark and daily use. Of the cloud providers,
-iFLYTEK and Deepgram were tested online with synthesized speech; the others only with fake transports. Provider names are
-descriptive labels, not endorsements, and Cadenza is not affiliated with them. Only macOS is supported
-([why](cadenza/docs/PLATFORMS.md)); ports are welcome as separate projects.
+iFLYTEK and Deepgram have been tested online with synthetic speech. Other providers have been tested with simulated network responses. Provider names describe integrations and imply no affiliation or endorsement. See [platform support](cadenza/docs/PLATFORMS.md).
 
-## Contributing
+</details>
 
-Code, documentation, translations, model evaluations on your own voice and bug reports are all welcome. Start with
-[CONTRIBUTING.md](CONTRIBUTING.md). Every change is reviewed against the privacy contract described there. Please follow the
-[Code of Conduct](CODE_OF_CONDUCT.md), and report security problems privately as described in [SECURITY.md](SECURITY.md).
+[Contribute](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Report a security issue privately](SECURITY.md)
 
-
-## License
-
-[MIT](cadenza/LICENSE). Privacy notice: [PRIVACY.md](cadenza/PRIVACY.md) · Terms: [TERMS.md](cadenza/TERMS.md) ·
-Third-party components and models: [THIRD_PARTY_NOTICES.md](cadenza/THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE) · [Privacy](cadenza/PRIVACY.md) · [Terms](cadenza/TERMS.md) · [Third-party notices](cadenza/THIRD_PARTY_NOTICES.md)

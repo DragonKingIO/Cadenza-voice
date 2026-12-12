@@ -2,7 +2,9 @@
 
 ## Images
 
-- Brand banners for the README and for GitHub's social preview live in `branding/social-preview/` (1200×630).
+- The README uses light and dark banners in `branding/readme/`. Each language pair uses the name and tagline from the matching app localization. The microphone illustration and plush icons are shared with the [project website](https://github.com/DragonKingIO/cadenza-site/tree/main/public/plush). The capsule shows the public recording indicator.
+- Keep both top-level READMEs and the eight translations under `docs/i18n/` linked to one another. Verify images and links from the directory of each document.
+- The separate 1200×630 images for GitHub social sharing are in `branding/social-preview/`.
 - Interface screenshots live in `images/`. They are rendered by the app's own preview tool, which uses a temporary
   configuration, so they contain nothing about any real user:
 
@@ -27,4 +29,4 @@ Where to host it, and why:
 | **The GitHub README** | A poster image that links to the video. Alternatively drag a short MP4 (under 100 MB) into the README editor on GitHub; it is hosted by GitHub and plays inline, and it does not live in the repository. |
 | **Never** | Commit video files to the Git repositories: a file can never be removed from history, and clones become slow. |
 
-Spots already reserved: a comment near the top of both READMEs, and `VideoEmbed` in the website repository.
+The README links the recording indicator and the demo text to the self-hosted 15-second MP4. The website has English and Simplified Chinese versions of the video.

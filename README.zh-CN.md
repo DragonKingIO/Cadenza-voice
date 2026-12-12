@@ -1,72 +1,96 @@
 <p align="center">
-  <img src="cadenza/docs/branding/social-preview/suiyan-zh.png" alt="随言：随口说，随处写" width="640">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="cadenza/docs/branding/readme/zh-CN-dark.webp">
+    <img src="cadenza/docs/branding/readme/zh-CN-light.webp" alt="随言 — 随口说，随处写。" width="100%">
+  </picture>
 </p>
 
 <p align="center">
-  <b>随口说，随处写。</b><br>
-  开源的 macOS 语音输入，识别在本地完成。
+  <a href="README.md" title="English">English</a> · <b>简体中文</b> · <a href="docs/i18n/README.zh-TW.md" title="繁體中文">繁體中文</a> · <a href="docs/i18n/README.ja.md" title="日本語">日本語</a> · <a href="docs/i18n/README.ko.md" title="한국어">한국어</a><br>
+  <a href="docs/i18n/README.de.md" title="Deutsch">Deutsch</a> · <a href="docs/i18n/README.es.md" title="Español">Español</a> · <a href="docs/i18n/README.fr.md" title="Français">Français</a> · <a href="docs/i18n/README.pt-BR.md" title="Português (Brasil)">PT-BR</a> · <a href="docs/i18n/README.ru.md" title="Русский">Русский</a>
 </p>
 
 <p align="center">
+  <strong><a href="https://github.com/DragonKingIO/Cadenza-voice/releases/latest">下载 Mac 版</a></strong> ·
   <a href="https://dragonkingio.github.io/cadenza-site/zh-cn/">官网</a> ·
-  <a href="https://dragonkingio.github.io/cadenza-site/zh-cn/getting-started/">文档</a> ·
-  <a href="https://dragonkingio.github.io/cadenza-site/zh-cn/download/">下载</a> ·
-  <a href="README.md">English</a>
+  <a href="https://dragonkingio.github.io/cadenza-site/zh-cn/getting-started/">安装指南</a> ·
+  <a href="https://dragonkingio.github.io/cadenza-site/video/intro-zh.mp4">15 秒演示</a>
+  <br>
+  macOS 14+ · Apple silicon &amp; Intel · <a href="LICENSE">MIT</a>
 </p>
+
+**随言是 Mac 上的开源语音输入工具。** 在聊天框、备忘录或邮件里点一下，按住左侧 <kbd>⌥ Option</kbd> 说话，松开后，文字就写到光标处。下载好本地模型，断网也能用，无需注册。
 
 <p align="center">
-  <img src="https://img.shields.io/badge/license-MIT-185c53" alt="许可证：MIT">
-  <img src="https://img.shields.io/badge/macOS-14%2B-185c53" alt="macOS 14 及以上">
-  <img src="https://img.shields.io/badge/Apple%20silicon%20%2B%20Intel-185c53" alt="Apple 芯片与 Intel">
-  <img src="https://img.shields.io/badge/status-early%20preview-3fa597" alt="状态：早期预览">
+  <a href="https://dragonkingio.github.io/cadenza-site/video/intro-zh.mp4"><img src="cadenza/docs/branding/readme/recording.png" width="180" alt="毛绒录音声波"></a>
+  <br>
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.9"><b>v1.3.9</b></a> · 录音时，毛绒声波跟着声音起伏。松开后，录音条会提示正在识别。更换样式请打开 <b>通用 → 录音指示</b>。
 </p>
 
-<!-- 介绍视频：把 MP4 拖进 GitHub 的 issue 或 PR 评论框得到 user-attachments 链接，再单独放一行在这里。不要把 MP4 提交进仓库（见 cadenza/docs/MEDIA.md）。 -->
+## <img src="cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 第一次听写
 
-按住一个键（默认左 Option）说话，松开，文字就出现在光标处。很多语音输入服务会把你的每段录音上传到厂商的服务器；随言默认在本地识别，而且是开源的，什么会离开本机，谁都可以查。
+1. **安装应用。** 打开 DMG，把随言拖进“应用程序”，再从那里启动。预览版使用临时签名，**尚未经过 Apple 公证**。如果 macOS 拦截，请先核对下载来源和发布页提供的校验和，再到“系统设置 → 隐私与安全性”中点“仍要打开”。
+2. **允许必要权限。** 麦克风用于录音，辅助功能用于写入文字，输入监控用于识别全局快捷键。只有选用 Apple 自带识别才需要语音识别权限，截图时才需要屏幕录制权限。
+3. **下载模型，试说一句。** 从菜单栏打开“设置 → 语音识别 → 本地模型”，下载支持你所说语言的模型。打开备忘录试试。录音时按 <kbd>Esc</kbd> 可取消，写入失败时可从菜单栏复制上次结果。
 
-## 功能
+## <img src="cadenza/docs/branding/readme/pen.webp" width="32" alt=""> 日常怎么用
 
-- **默认本地识别。** SenseVoice（推荐）、FireRedASR2、Parakeet 通过 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) 在本地运行，在应用内下载并校验。“用我的声音比较模型”告诉你哪个最听得懂你。
-- **想用云端，用你自己的账号。** 讯飞、火山引擎、腾讯云、阿里云、百度、Deepgram，使用你自己的密钥；只有你对该服务商同意之后才会发送音频。网络出问题时可以由本地模型接着识别。
-- **截图与文字识别**（新功能，仍在测试）。框选截图、标注、贴在屏幕上，一键取出图里的文字和二维码。默认用 Mac 自带的 Apple Vision 在本地识别。[详情](cadenza/docs/SCREENSHOT.md)（英文）
-- **接入开发者和 AI 硬件。** 可选的本地接口，只监听 `127.0.0.1`、默认关闭，让你的程序、挂件或眼镜发送音频、取回文字；每个设备有自己的、可随时撤销的令牌。[本地接口](cadenza/docs/LOCAL-API.md) · [硬件接入](cadenza/docs/HARDWARE-INTEGRATION.md)（英文）
-- **小米蓝牙语音遥控器。** 遥控器 2 和 2 Pro 可直接连接（设置 → 硬件外设）：按住语音键听写，其余按键可自行映射；遥控器自己的按键不会输入到前台窗口。
-- **隐私是设计前提。** 没有账号、没有服务器、没有统计、没有崩溃上报。录音和识别文字不写入磁盘和日志，密钥存放在 macOS 钥匙串。“永不联网”开关会隐藏一切可能联网的选项。
-- **可度量。** 识别效果的改动都用可重复的基准来证明。[准确度](cadenza/docs/ACCURACY.md)（英文）
+- **整理口语。** “嗯，我们我们下午三点见”可以在本机整理成“我们下午三点见”。常写错的人名、产品名和术语，可以加进词库。
+- **说话时翻译。** 给翻译单独设一个快捷键，松开就能写入译文。也可以通过 Ollama 在本机运行兼容的 AI 模型。
+- **提取截图文字。** 框选屏幕区域，复制文字或读取二维码。默认由本机的 Apple Vision 识别。
+- **换一种录音方式。** 可改为点一下开始、再点一下结束，也可以配对小米蓝牙语音遥控器 2 或 2 Pro。点菜单栏图标就能切换麦克风和识别引擎。
 
-## 开始使用
+## <img src="cadenza/docs/branding/readme/layers.webp" width="32" alt=""> 本地模型怎么选
 
-可以[下载最新发布版](https://github.com/DragonKingIO/Cadenza-voice/releases/latest)，也可以自己构建，几分钟即可。构建要求 macOS 14 及以上（Apple 芯片或 Intel 都行），并安装 Xcode 命令行工具（`xcode-select --install`）；构建出的包在两种芯片上都能运行。
+| 模型 | 下载量 | 适用场景 |
+| --- | ---: | --- |
+| **SenseVoice** | 164 MB | 普通话、粤语、英语、日语和韩语 |
+| Paraformer | 244 MB | 中文里常夹英文，不输出标点 |
+| Parakeet TDT v3 | 488 MB | 25 种欧洲语言 |
+| FireRedASR2 | 521 MB | 普通话和英语，不输出标点 |
+| Qwen3-ASR 0.6B | 879 MB | 多语种听写，带标点，内存占用较高 |
+
+下载量为近似值。日常听写可以先试 SenseVoice，另外四款仍处于实验阶段。用[自己的声音比较模型](https://dragonkingio.github.io/cadenza-site/zh-cn/compare-models/)，就能看到同一段录音的错误率和识别耗时。**界面语言和识别语言分开设置。**
+
+## <img src="cadenza/docs/branding/readme/lock.webp" width="32" alt=""> 哪些内容会离开 Mac？
+
+- **本地识别**让录音留在 Mac 上。随言不收集使用统计，不保存录音。上次识别结果只保留在内存里，服务凭据放在系统钥匙串中。
+- **云端识别**需要你逐家授权。服务商会收到音频，也可能收到词库提示。取消录音无法撤回已经发送的音频。云端不可用时，可以让支持当前语种的本地模型接手。
+- **云端润色和翻译**会把识别后的文字发送给所选服务，即使听写用的是本地模型。这两项功能都可选。详见[隐私说明](cadenza/PRIVACY.zh-CN.md)。
+
+**目前为早期预览版。** 部分应用不支持直接写入，密码框不会写入。应用界面和本页各有十种语言。除简体中文和英文外，其余八种译文由机器生成，尚未经过母语使用者审校。
+
+[本地模型说明](cadenza/docs/LOCAL-MODELS.md) · [准确度基准](cadenza/docs/ACCURACY.md) · [截图工具](cadenza/docs/SCREENSHOT.md) · [更新记录](https://dragonkingio.github.io/cadenza-site/zh-cn/changelog/)
+
+## <img src="cadenza/docs/branding/readme/code.webp" width="32" alt=""> 开发与贡献
+
+[本地接口](cadenza/docs/LOCAL-API.md)默认关闭，启用后只监听 `127.0.0.1`。Mac 上的程序可以提交音频、取回文字。接入[硬件设备](cadenza/docs/HARDWARE-INTEGRATION.md)时，可以为每个设备分配单独的令牌，随时撤销。
+
+<details>
+<summary><b>从源码构建</b></summary>
+
+先用 `xcode-select --install` 安装 Xcode 命令行工具。以下命令只生成通用安装包，不会替换已安装的应用。
 
 ```sh
-git clone https://github.com/DragonKingIO/Cadenza-voice.git && cd Cadenza-voice
-./cadenza/tools/fetch-sherpa-onnx.sh     # 本地模型需要的推理库
-./cadenza/build.sh --stage-only          # 生成 cadenza/build/stage.noindex/Cadenza.app.zip
+git clone https://github.com/DragonKingIO/Cadenza-voice.git
+cd Cadenza-voice
+./cadenza/tools/fetch-sherpa-onnx.sh
+./cadenza/build.sh --stage-only
 ```
 
-解压后打开应用，按提示允许这些权限：
+生成文件为 `cadenza/build/stage.noindex/Cadenza.app.zip`。隔离预览和自测方法见[开发指南](cadenza/docs/DEVELOPING.md)（英文）。
 
-| 权限 | 用途 |
-|---|---|
-| 麦克风 | 录音时采集你的声音 |
-| 辅助功能 | 把识别结果写入输入框 |
-| 输入监控 | 检测全局快捷键 |
-| 语音识别 | 仅在使用 Apple 自带识别时需要 |
-| 录屏与系统录音 | 仅截图时需要 |
+</details>
 
-自己构建的副本可以直接打开。发布版是临时签名、**没有公证**，所以下载的副本第一次打开会被 macOS 拦截：到 系统设置 → 隐私与安全性，点“仍要打开”。下一步：[快速开始](https://dragonkingio.github.io/cadenza-site/zh-cn/getting-started/) · [开发指南](cadenza/docs/DEVELOPING.md)（英文）。
+<details>
+<summary><b>兼容性与测试范围</b></summary>
 
-## 状态
+[自动化测试](.github/workflows/ci.yml)覆盖 macOS 15 和 26 上的 Apple 芯片与 Intel 机型。最低支持 macOS 14，当前自动化测试未覆盖该版本。日常使用验证来自运行 macOS 26 的 Apple 芯片 Mac，Intel 和较早系统仍缺少人工实机验证。
 
-早期预览。维护者每天都在用（Apple 芯片、macOS 26），但还没在很多环境里测试过。安装包由 CI 在 GitHub 的机器上测试：Apple 芯片的 macOS 15、26，以及 Intel 的 macOS 15、26（跑全部自测套件）。macOS 14 仍是声明的最低版本，但因 GitHub 下线 macOS 14 的运行环境，CI 已不再测试它；但还没有人在 Intel Mac 或 macOS 14、15 上亲手用过；也没有验证所有应用的兼容性。SenseVoice 本地识别有基准测试，也在日常使用。云端服务里，讯飞和 Deepgram 用合成语音联网测试过，其余只用假的网络层测试过。服务商名称只是描述，不代表背书，随言与它们没有关联。只支持 macOS（[原因](cadenza/docs/PLATFORMS.md)，英文），欢迎另起项目移植。
+云端识别中，讯飞和 Deepgram 用合成语音做过联网测试，其余服务商使用模拟网络响应测试。列出服务商名称仅为说明集成范围，不代表关联或背书。详见[平台支持说明](cadenza/docs/PLATFORMS.md)（英文）。
 
-## 参与贡献
+</details>
 
-欢迎代码、文档、翻译、用自己声音做的模型评测和问题反馈。从 [CONTRIBUTING.md](CONTRIBUTING.md) 开始；每个改动都会按其中的隐私约定评审。请遵守[行为准则](CODE_OF_CONDUCT.md)，安全问题请按 [SECURITY.md](SECURITY.md) 私下报告。
+[参与贡献](CONTRIBUTING.md) · [行为准则](CODE_OF_CONDUCT.md) · [私下报告安全问题](SECURITY.md)
 
-
-
-## 许可证
-
-[MIT](cadenza/LICENSE)。[隐私说明](cadenza/PRIVACY.zh-CN.md) · [使用条款](cadenza/TERMS.zh-CN.md) · [第三方声明](cadenza/THIRD_PARTY_NOTICES.zh-CN.md)
+[MIT](LICENSE) · [隐私说明](cadenza/PRIVACY.zh-CN.md) · [使用条款](cadenza/TERMS.zh-CN.md) · [第三方声明](cadenza/THIRD_PARTY_NOTICES.zh-CN.md)
