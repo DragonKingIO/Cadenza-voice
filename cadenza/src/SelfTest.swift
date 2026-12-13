@@ -21,6 +21,9 @@ enum SelfTest {
 
     static func run() -> Int32 {
         print("[selftest] start")
+        // The remote event probe pumps the main run loop under a deadline.
+        // Run it before unrelated fixtures can enqueue work on that same queue.
+        HardwareRemoteFixtures.run(check)
         ASRFixtures.run(check)
         DeepgramFixtures.run(check)
         ASRSettingsFixtures.run(check)
@@ -47,7 +50,6 @@ enum SelfTest {
         LLMRefineFixtures.run(check)
         VocabularyFixtures.run(check)
         TailSpliceFixtures.run(check)
-        HardwareRemoteFixtures.run(check)
         TranslateFixtures.run(check)
         NumberStyleFixtures.run(check)
         LLMProfilesFixtures.run(check)
