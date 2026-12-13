@@ -49,6 +49,12 @@ enum SidebarClickFixtures {
             var lookups = 0
             repeat {
                 window.contentView?.layoutSubtreeIfNeeded()
+                // A transparent, occluded panel can skip the drawing pass that
+                // materializes lazy Form rows. Render it in memory before the AX query.
+                if lookups == 0, let view = window.contentView,
+                   let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                    view.cacheDisplay(in: view.bounds, to: bitmap)
+                }
                 window.displayIfNeeded()
                 lookups += 1
                 button = ModelsUIFixtures.find(window, label: skin.title, role: "AXButton")
@@ -83,6 +89,7 @@ enum SidebarClickFixtures {
         window.ignoresMouseEvents = true
         window.contentViewController = NSHostingController(rootView: MainSettingsView(model: model))
         window.setContentSize(MainWindowLayout.defaultSize)
+        window.center()
         window.makeKeyAndOrderFront(nil)
         defer { window.close() }
         pump(0.8)

@@ -105,7 +105,7 @@ final class PlushTheme {
     private let defaults: UserDefaults?
     private(set) var skin: PlushSkin
 
-    init(defaults: UserDefaults? = .standard, initial: PlushSkin = .sky) {
+    init(defaults: UserDefaults? = DataDirectory.defaults, initial: PlushSkin = .sky) {
         self.defaults = defaults
         skin = defaults?.string(forKey: Self.key).flatMap(PlushSkin.init(rawValue:)) ?? initial
     }

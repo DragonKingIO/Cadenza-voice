@@ -39,6 +39,18 @@ enum DataDirectoryFixtures {
         c("偏好设置：没有数据目录时就是标准偏好域", DataDirectory.preferences(in: nil) === UserDefaults.standard)
         c("偏好设置：本进程的偏好跟着 --data-dir 走", (DataDirectory.defaults === UserDefaults.standard) == (DataDirectory.customURL == nil))
 
+        if DataDirectory.customURL != nil {
+            let prior = DataDirectory.defaults.object(forKey: PlushTheme.key)
+            let standard = UserDefaults.standard.string(forKey: PlushTheme.key)
+            defer {
+                if let prior { DataDirectory.defaults.set(prior, forKey: PlushTheme.key) }
+                else { DataDirectory.defaults.removeObject(forKey: PlushTheme.key) }
+            }
+            let alternate: PlushSkin = standard == PlushSkin.mint.rawValue ? .rose : .mint
+            DataDirectory.defaults.set(alternate.rawValue, forKey: PlushTheme.key)
+            c("Plush theme reads the selected data directory", PlushTheme().skin == alternate)
+        }
+
         c("路径派生：给了 --data-dir 时 supportDir 就是那个目录", AppPaths.supportDir(customFolder: root) == root)
         let files = [AppPaths.configFile, AppPaths.logFile, AppPaths.testField, LocalAPIStore.standard.settingsURL, LocalAPIStore.standard.tokenURL,
                      LocalModelCenter.shared.root, VocabularyStore().userFile]
