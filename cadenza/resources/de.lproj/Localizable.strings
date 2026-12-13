@@ -1791,3 +1791,10 @@
 "ui37.library.clearSearch" = "Suche löschen";
 "ui37.library.noMatches" = "Keine Treffer";
 "sidebar.ocr" = "Texterkennung";
+"skin.title" = "Plüschdesigns";
+"skin.hint" = "Die Farben der Symbole, des Menüleistenfensters und der Aufnahmewellenform ändern sich gemeinsam.";
+"skin.sky" = "Himmel";
+"skin.mint" = "Minze";
+"skin.rose" = "Beere";
+"skin.lilac" = "Flieder";
+"skin.caramel" = "Karamell";

@@ -203,6 +203,8 @@ struct SettingsPage<Content: View>: View {
                 content.listRowSeparator(.hidden)
             }
             .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background(PlushTheme.shared.skin.ground)
             .font(.body.weight(.medium))
             .contentMargins(.horizontal, SettingsMetrics.horizontalMargin(for: geometry.size.width), for: .scrollContent)
             .contentMargins(.top, 6, for: .scrollContent)
@@ -218,14 +220,35 @@ extension View {
 
 // MARK: - Sidebar groups
 
-/// Resolve the ink and the opaque backing from the same window appearance. The native
-/// selection highlight can dim when the window loses focus, but its label must stay readable.
+/// Keep the native list's selection, navigation and accessibility. Only the painted
+/// selection is supplied by the row, because a source list ignores SwiftUI's tint.
+struct SidebarSelectionStyle: NSViewRepresentable {
+    final class Anchor: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard window != nil else { return }
+            var ancestor = superview
+            while let view = ancestor {
+                if let table = view as? NSTableView {
+                    table.selectionHighlightStyle = .none
+                    return
+                }
+                ancestor = view.superview
+            }
+        }
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+    func makeNSView(context: Context) -> Anchor { Anchor() }
+    func updateNSView(_ view: Anchor, context: Context) {}
+}
+
+/// Selection always uses the dark thread, even when the window loses focus.
 struct SettingsSidebarColors {
     let scheme: ColorScheme
     let contrast: ColorSchemeContrast
 
     var background: Color {
-        scheme == .dark ? Color(red: 0.125, green: 0.133, blue: 0.149) : Color(red: 0.946, green: 0.953, blue: 0.965)
+        PlushTheme.shared.skin.sidebar
     }
 
     var heading: Color {
@@ -233,8 +256,8 @@ struct SettingsSidebarColors {
         return Color(white: scheme == .dark ? 0.80 : 0.34)
     }
 
-    func label(selected: Bool, active: Bool) -> Color {
-        if selected && active { return .white }
+    func label(selected: Bool) -> Color {
+        if selected { return .white }
         if scheme == .dark { return .white }
         return contrast == .increased ? .black : Color(white: 0.13)
     }

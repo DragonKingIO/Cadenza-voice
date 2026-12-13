@@ -1791,3 +1791,10 @@
 "ui37.library.clearSearch" = "Limpar busca";
 "ui37.library.noMatches" = "Nenhum resultado";
 "sidebar.ocr" = "Texto (OCR)";
+"skin.title" = "Temas de pelúcia";
+"skin.hint" = "Mude as cores dos ícones, do painel da barra de menus e da onda de gravação de uma só vez.";
+"skin.sky" = "Céu";
+"skin.mint" = "Menta";
+"skin.rose" = "Framboesa";
+"skin.lilac" = "Lilás";
+"skin.caramel" = "Caramelo";

@@ -148,7 +148,20 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     private var externalAccess: NSTextField?
     private var level: NSLevelIndicator?
     private var holdButton: HoldButton?
-    private var activationObserver:NSObjectProtocol?
+    private var activationObserver: NSObjectProtocol?
+    private let activationCenter: NotificationCenter
+    private let isFrontmost: () -> Bool
+
+    // Offscreen shortcut tests drive activation changes explicitly. A live window
+    // must still abandon an unfinished binding when another app takes focus.
+    init(activationCenter: NotificationCenter = NSWorkspace.shared.notificationCenter,
+         isFrontmost: @escaping () -> Bool = {
+             NSWorkspace.shared.frontmostApplication?.processIdentifier == ProcessInfo.processInfo.processIdentifier
+         }) {
+        self.activationCenter = activationCenter
+        self.isFrontmost = isFrontmost
+        super.init()
+    }
     private var retentionView:NSView?,retentionDetail:NSButton?,appleRow:NSView?
     private var asrConfigureButton:NSButton?,asrEntryFeedback:NSTextField?,providerLanguage:NSTextField?
     var asrCredentialWriter:ASRCredentialWriting=KeychainASRCredentialWriter()
@@ -184,7 +197,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
 
     deinit {
-        if let observer=activationObserver {NSWorkspace.shared.notificationCenter.removeObserver(observer)}
+        if let observer = activationObserver { activationCenter.removeObserver(observer) }
         if let observer=shortcutSleepObserver {NSWorkspace.shared.notificationCenter.removeObserver(observer)}
         if let monitor=shortcutMonitor {NSEvent.removeMonitor(monitor)}
     }
@@ -526,7 +539,12 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         let appearance=NSPopUpButton();appearance.addItems(withTitles:[L10n.tr("ui.217cfe7db1e3"),L10n.tr("ui.aa0819dfc4d8"),L10n.tr("ui.a6b75d068032")]);appearance.target=self;appearance.action=#selector(appearanceChanged(_:));appearancePopup=appearance;guardedControls.append(appearance)
         let links=group([row(L10n.tr("ui.86a63f23a076"),"",[appearance],height:48),row(L10n.tr("ui.df01e14ded47"),"",[button(L10n.tr("ui.c771248e511f"),#selector(showHelp))],height:44),row(L10n.tr("ui.9d06d61ee41f"),"",[button(L10n.tr("ui.db8db0530432"),#selector(showPrivacy))],height:44),row(L10n.tr("ui.31882138222f"),"",[button(L10n.tr("ui.c771248e511f"),#selector(showFeedback))],height:44),row(L10n.tr("ui.a6360eb15f7f"),"",[button(L10n.tr("ui.9f24062367f0"),#selector(reopenOnboarding))],height:44)])
         addPage([intro,links])
-        activationObserver=NSWorkspace.shared.notificationCenter.addObserver(forName:NSWorkspace.didActivateApplicationNotification,object:nil,queue:.main){[weak self] _ in guard let self=self,self.isVisible else{return};if self.shortcutRecording,NSWorkspace.shared.frontmostApplication?.processIdentifier != ProcessInfo.processInfo.processIdentifier {self.cancelShortcut()};self.refresh()}
+        activationObserver = activationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification,
+                                                        object: nil, queue: .main) { [weak self] _ in
+            guard let self, self.isVisible else { return }
+            if self.shortcutRecording && !self.isFrontmost() { self.cancelShortcut() }
+            self.refresh()
+        }
     }
     private func card(_ content:NSView,inset:CGFloat=14,vertical:CGFloat=12)->NSView {
         let box=CardView();box.wantsLayer=true;content.translatesAutoresizingMaskIntoConstraints=false

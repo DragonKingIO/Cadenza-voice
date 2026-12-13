@@ -48,10 +48,11 @@ enum AppearanceTransitionFixtures {
         let app = NSApplication.shared
         for contrast in [ColorSchemeContrast.standard, .increased] {
             let dark = SettingsSidebarColors(scheme: .dark, contrast: contrast)
-            for active in [true, false] {
-                check("dark sidebar: every menu label stays white, active=\(active) contrast=\(contrast)",
-                      dark.label(selected: true, active: active) == .white && dark.label(selected: false, active: active) == .white)
-            }
+            let light = SettingsSidebarColors(scheme: .light, contrast: contrast)
+            check("dark sidebar: every menu label stays white, contrast=\(contrast)",
+                  dark.label(selected: true) == .white && dark.label(selected: false) == .white)
+            check("light sidebar: selection stays legible on the dark yarn, contrast=\(contrast)",
+                  light.label(selected: true) == .white && light.label(selected: false) != .white)
         }
         let original = app.appearance
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("appearance-test-" + UUID().uuidString)
@@ -82,6 +83,26 @@ enum AppearanceTransitionFixtures {
             }
             RunLoop.main.run(until: Date().addingTimeInterval(0.15))
         }
+        // Reuse one hosted window to catch stale sidebar colours and incomplete redraws.
+        let originalSkin = PlushTheme.shared.skin
+        defer { PlushTheme.shared.select(originalSkin) }
+        var sidebarSamples = Set<Int>()
+        for skin in PlushSkin.allCases {
+            PlushTheme.shared.select(skin)
+            update()
+            let view = hosted.view
+            if let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                window.effectiveAppearance.performAsCurrentDrawingAppearance {
+                    view.cacheDisplay(in: view.bounds, to: bitmap)
+                }
+                if let sample = bitmap.colorAt(x: 6, y: bitmap.pixelsHigh / 2)?.usingColorSpace(.sRGB) {
+                    let rgb = [sample.redComponent, sample.greenComponent, sample.blueComponent]
+                    sidebarSamples.insert(rgb.reduce(0) { $0 * 256 + Int(($1 * 255).rounded()) })
+                }
+            }
+            check("changing \(skin.rawValue) keeps General open", model.tab == .general)
+        }
+        check("the open sidebar redraws each palette", sidebarSamples.count == PlushSkin.allCases.count)
         for mode in ["light", "system", "dark", "system", "light", "dark", "system"] {
             _ = store.mutate { $0.appearanceMode = mode }
             model.sync()

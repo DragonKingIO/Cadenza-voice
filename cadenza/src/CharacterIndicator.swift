@@ -286,7 +286,8 @@ private struct WaveformSurface<Content: View>: View {
         }
         .frame(width: includeMicrophone ? 144 : 128, height: includeMicrophone ? 40 : 36)
         .background(Capsule().fill(Color(nsColor: DesignTokens.hudBackground)))
-        .overlay(Capsule().strokeBorder(Color(nsColor: DesignTokens.hudOutline), lineWidth: contrast == .increased ? 1.5 : 1))
+        .overlay(Capsule().strokeBorder(contrast == .increased ? Color.primary : .clear, lineWidth: 1.5))
+        .shadow(color: .black.opacity(0.14), radius: 3, y: 2)
     }
 }
 
@@ -319,42 +320,51 @@ struct IndicatorStyleSection: View {
         if !assetsReady { CharacterAssets.prewarm() }
     }
 
+    @ViewBuilder private var preview: some View {
+        if style == .character {
+            if assetsReady { CharacterPreview(revision: 0).frame(width: 44, height: 44) }
+            else if assetsFailed {
+                VStack(spacing: 6) {
+                    Label(L10n.tr("indicator.preview.failed"), systemImage: "exclamationmark.triangle")
+                        .font(.callout).foregroundStyle(.secondary)
+                    Button(L10n.tr("indicator.preview.retry")) { loadCharacter() }.buttonStyle(.bordered)
+                }
+            } else { ProgressView().controlSize(.small).frame(width: 44, height: 44) }
+        } else {
+            WaveformSurface(includeMicrophone: true, plush: style == .plush) {
+                WaveformPreview(plush: style == .plush)
+            }.frame(height: 44)
+        }
+    }
+
     var body: some View {
         Section {
-            Picker(L10n.tr("indicator.title"), selection: $style) {
-                Text(L10n.tr("indicator.plush")).tag(IndicatorStyle.plush)
-                Text(L10n.tr("indicator.waveform")).tag(IndicatorStyle.waveform)
-                if hasCharacter || style == .character {
-                    Text(L10n.tr("indicator.character")).tag(IndicatorStyle.character).disabled(!hasCharacter)
+            PlushSkinPicker()
+            HStack(spacing: 10) {
+                Text(L10n.tr("indicator.header")).font(.body.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                preview
+                Spacer(minLength: 0)
+                Picker(L10n.tr("indicator.title"), selection: $style) {
+                    Text(L10n.tr("indicator.plush")).tag(IndicatorStyle.plush)
+                    Text(L10n.tr("indicator.waveform")).tag(IndicatorStyle.waveform)
+                    if hasCharacter || style == .character {
+                        Text(L10n.tr("indicator.character")).tag(IndicatorStyle.character).disabled(!hasCharacter)
+                    }
                 }
-            }
-            .neutralMenu()
-            .onChange(of: style) { _, value in
-                IndicatorStyle.current = value
-                if value == .character { loadCharacter() }
-            }
-            HStack {
-                Spacer()
-                if style == .character {
-                    if assetsReady { CharacterPreview(revision: 0).frame(width: 44, height: 44) }
-                    else if assetsFailed {
-                        VStack(spacing: 6) {
-                            Label(L10n.tr("indicator.preview.failed"), systemImage: "exclamationmark.triangle")
-                                .font(.callout).foregroundStyle(.secondary)
-                            Button(L10n.tr("indicator.preview.retry")) { loadCharacter() }.buttonStyle(.bordered)
-                        }
-                    } else { ProgressView().controlSize(.small).frame(width: 44, height: 44) }
-                } else {
-                    WaveformSurface(includeMicrophone: true, plush: style == .plush) {
-                        WaveformPreview(plush: style == .plush)
-                    }.frame(height: 44)
+                .labelsHidden()
+                .neutralMenu()
+                .fixedSize()
+                .onChange(of: style) { _, value in
+                    IndicatorStyle.current = value
+                    if value == .character { loadCharacter() }
                 }
-                Spacer()
             }
         } header: {
-            Text(L10n.tr("indicator.header"))
+            Text(L10n.tr("skin.title"))
         } footer: {
-            Text(L10n.tr("indicator.plush.hint")).font(.callout).foregroundStyle(.secondary)
+            Text(L10n.tr("skin.hint")).font(.callout).foregroundStyle(.secondary)
         }
         .onReceive(NotificationCenter.default.publisher(for: .characterAssetsReady)) { _ in
             assetsReady = CharacterAssets.ready

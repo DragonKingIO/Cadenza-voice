@@ -95,25 +95,33 @@ struct VisionOCREngine: OCREngine {
     let id = "vision"
     let uploadsImage = false
 
+    static func readLines(_ image: CGImage) throws -> [OCRLine] {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = true
+        request.automaticallyDetectsLanguage = true
+        try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+        return (request.results ?? []).compactMap { obs in
+            guard let candidate = obs.topCandidates(1).first else { return nil }
+            return OCRLine(text: candidate.string, box: obs.boundingBox)
+        }
+    }
+
     func recognize(_ image: CGImage) async throws -> OCRResult {
         try await withCheckedThrowingContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
-                let request = VNRecognizeTextRequest()
-                request.recognitionLevel = .accurate
-                request.usesLanguageCorrection = true
-                request.automaticallyDetectsLanguage = true      // 中英文混排、日韩等无需手动选择
-                let handler = VNImageRequestHandler(cgImage: image, options: [:])
+                // Running Vision inside Rosetta can fail even for a blank image.
+                // Prefer the native slice there, and fall back to the original request
+                // if the native process is unavailable. Never use fast Latin-only OCR.
+                let lines: [OCRLine]
                 do {
-                    try handler.perform([request])
-                    let lines: [OCRLine] = (request.results ?? []).compactMap { obs in
-                        guard let candidate = obs.topCandidates(1).first else { return nil }
-                        return OCRLine(text: candidate.string, box: obs.boundingBox)
-                    }
-                    let joined = OCRLayout.join(lines)
-                    continuation.resume(returning: OCRResult(text: joined.text, lines: joined.ordered, engine: "vision"))
+                    lines = try NativeVisionRetry.retry(image) ?? Self.readLines(image)
                 } catch {
                     continuation.resume(throwing: OCRError.failed(error.localizedDescription))
+                    return
                 }
+                let joined = OCRLayout.join(lines)
+                continuation.resume(returning: OCRResult(text: joined.text, lines: joined.ordered, engine: "vision"))
             }
         }
     }

@@ -1791,3 +1791,10 @@
 "ui37.library.clearSearch" = "検索条件をクリア";
 "ui37.library.noMatches" = "該当する結果がありません";
 "sidebar.ocr" = "テキスト認識";
+"skin.title" = "もこもこテーマ";
+"skin.hint" = "アイコン、メニューバーのパネル、録音波形の色が一緒に変わります。";
+"skin.sky" = "空色";
+"skin.mint" = "ミント";
+"skin.rose" = "ベリー";
+"skin.lilac" = "ライラック";
+"skin.caramel" = "キャラメル";

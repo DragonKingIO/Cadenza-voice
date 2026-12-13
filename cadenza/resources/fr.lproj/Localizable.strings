@@ -1791,3 +1791,10 @@
 "ui37.library.clearSearch" = "Effacer la recherche";
 "ui37.library.noMatches" = "Aucun résultat";
 "sidebar.ocr" = "Texte (OCR)";
+"skin.title" = "Thèmes peluche";
+"skin.hint" = "Les icônes, le panneau de la barre des menus et l’onde sonore changent de couleur ensemble.";
+"skin.sky" = "Ciel";
+"skin.mint" = "Menthe";
+"skin.rose" = "Framboise";
+"skin.lilac" = "Lilas";
+"skin.caramel" = "Caramel";

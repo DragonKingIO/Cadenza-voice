@@ -41,6 +41,64 @@ enum SettingsArtwork: Int, CaseIterable {
         return result
     }
 
+    /// Cache only the two display sizes. The full-resolution atlas remains the single
+    /// source of fibre detail, so switching back and forth never compounds a tint.
+    private struct Tile: Hashable {
+        let art: SettingsArtwork
+        let skin: PlushSkin
+        let compact: Bool
+    }
+    private static var tinted: [Tile: NSImage] = [:]
+
+    func image(for skin: PlushSkin, compact: Bool) -> NSImage? {
+        let original = (compact ? Self.compactImages[self] : nil) ?? Self.images[self]
+        guard skin != .sky, let original else { return original }
+        let key = Tile(art: self, skin: skin, compact: compact)
+        if let cached = Self.tinted[key] { return cached }
+        guard let tile = original.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return original }
+        let scale = min(1, (compact ? 84.0 : 156.0) / max(original.size.width, original.size.height))
+        let width = Int((original.size.width * scale).rounded()), height = Int((original.size.height * scale).rounded())
+        let layout = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                  bytesPerRow: width * 4, space: space, bitmapInfo: layout),
+              let pixels = ctx.data?.assumingMemoryBound(to: UInt8.self) else { return original }
+        ctx.interpolationQuality = .high
+        ctx.draw(tile, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let palette = skin.palette
+        // Distinguish the blue yarn from the ivory trim. Map their luminance separately
+        // while leaving neutral stitches and alpha (including fuzzy edges) intact.
+        for index in stride(from: 0, to: width * height * 4, by: 4) {
+            let a = Int(pixels[index + 3])
+            let r = Int(pixels[index]), g = Int(pixels[index + 1]), b = Int(pixels[index + 2])
+            guard a > 0, r != b else { continue }
+            let value = (r + 2 * g + b) * 255 / (4 * a)
+            let strength = min(a, abs(b - r) * (b > r ? 5 : 9))
+            let from: Int, to: Int, position: Int, length: Int
+            if b < r {
+                (from, to, position, length) = (0, palette.trim, min(value, 234), 234)
+            } else if value < 128 {
+                (from, to, position, length) = (0, palette.thread, value, 128)
+            } else if value < 180 {
+                (from, to, position, length) = (palette.thread, palette.soft, value - 128, 52)
+            } else {
+                (from, to, position, length) = (palette.soft, 0xFFFFFF, value - 180, 75)
+            }
+            for channel in 0..<3 {
+                let shift = (2 - channel) * 8
+                let low = (from >> shift) & 255, high = (to >> shift) & 255
+                let tone = low + (high - low) * position / length
+                let old = Int(pixels[index + channel])
+                pixels[index + channel] = UInt8(old + (tone * a / 255 - old) * strength / a)
+            }
+        }
+        guard let cg = ctx.makeImage() else { return original }
+        let image = NSImage(cgImage: cg, size: NSSize(width: width, height: height))
+        image.isTemplate = false
+        Self.tinted[key] = image
+        return image
+    }
+
     static func artwork(for symbol: String) -> SettingsArtwork? {
         switch symbol {
         case "mic.fill", "mic": .microphone
@@ -69,7 +127,7 @@ struct SettingsGlyph: View {
     var body: some View {
         Group {
             if let key = SettingsArtwork.artwork(for: symbol),
-               let image = (size <= 28 ? SettingsArtwork.compactImages[key] : nil) ?? SettingsArtwork.images[key] {
+               let image = key.image(for: PlushTheme.shared.skin, compact: size <= 28) {
                 Image(nsImage: image).renderingMode(.original).resizable().interpolation(.high)
                     .scaledToFit().shadow(color: .black.opacity(0.16), radius: size * 0.045, y: size * 0.045)
             } else {
@@ -89,7 +147,7 @@ struct SettingsSurface: View {
     @Environment(\.colorSchemeContrast) private var contrast
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        shape.fill(Color(nsColor: .controlBackgroundColor))
+        shape.fill(PlushTheme.shared.skin.card)
             .overlay(shape.fill(LinearGradient(colors: [.white.opacity(scheme == .dark ? 0.08 : 0.22), .black.opacity(0.012)], startPoint: .top, endPoint: .bottom)))
             .overlay(shape.strokeBorder(contrast == .increased ? Color.primary.opacity(0.55) : .clear, lineWidth: 1))
             .shadow(color: .black.opacity(scheme == .dark ? 0.17 : 0.065), radius: 6, y: 3)

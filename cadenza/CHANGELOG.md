@@ -5,6 +5,18 @@ What changed in each version, for people who use Cadenza. The format follows
 Each release is also published, with its package and checksum, on
 [GitHub Releases](https://github.com/DragonKingIO/Cadenza-voice/releases).
 
+## 1.3.10 — 2026-12-13
+
+### Added
+
+- Choose Sky, Mint, Berry, Lilac or Caramel in General. Each palette changes the settings icons, menu bar panel and recording waveform together. Your choice of recording indicator stays separate.
+
+### Fixed
+
+- Switching local models no longer waits on an in-progress load to clear the cache.
+- Releasing the dictation key stops new rolling previews while preserving the final audio.
+- When running under Rosetta, screenshot recognition can use the native Apple silicon component of the same app.
+
 ## 1.2.2 — 2026-10-12
 
 ### Fixed

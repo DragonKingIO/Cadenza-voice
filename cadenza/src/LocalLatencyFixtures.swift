@@ -75,6 +75,78 @@ enum LocalLatencyFixtures {
         try? FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true)
         try? Data([1]).write(to:dir.appendingPathComponent("model.int8.onnx"))
         center.testSetInstalled(entry.id,.init(version:entry.version,previous:nil,installedAt:Date()))
+        // Hold a synthetic cold load open. Invalidation must return before the loader
+        // is released, and the old result must not re-enter either model cache.
+        let cold = LocalTranscriberCache()
+        let loading = DispatchSemaphore(value: 0), allow = DispatchSemaphore(value: 0)
+        let completed = DispatchSemaphore(value: 0)
+        let stale = Counted(), fresh = Counted()
+        let modelID = entry.id
+        cold.loader = { _, _, _ in
+            loading.signal()
+            _ = allow.wait(timeout: .now() + 4)
+            return stale
+        }
+        DispatchQueue.global().async {
+            _ = try? cold.transcriber(for: modelID, center: center)
+            completed.signal()
+        }
+        var started = false
+        _ = LocalModelFixtures.wait(3) {
+            if !started { started = loading.wait(timeout: .now()) == .success }
+            return started
+        }
+        let invalidationStart = ProcessInfo.processInfo.systemUptime
+        cold.unload()
+        let cacheCleared = !cold.isLoaded
+        let elapsed = ProcessInfo.processInfo.systemUptime - invalidationStart
+        allow.signal()
+        var done = false
+        _ = LocalModelFixtures.wait(3) {
+            if !done { done = completed.wait(timeout: .now()) == .success }
+            return done
+        }
+        c("unload and readiness do not wait for an in-flight cold load", started && cacheCleared && elapsed < 1)
+        c("an invalidated load cannot repopulate the cache", done && !cold.isLoaded)
+        if done {
+            cold.loader = { _, _, _ in fresh }
+            let next = try? cold.transcriber(for: modelID, center: center)
+            c("first access after invalidation loads a fresh recognizer", next === fresh)
+            cold.unload()
+        }
+
+        do {
+            let store = ConfigStore()
+            let prior = store.config
+            defer { store.mutate { $0 = prior } }
+            store.mutate { $0.enabled = true; $0.mode = "hold"; $0.engine = "apple" }
+            let pipe = VoicePipeline(configStore: store, input: InputSourceController())
+            pipe.selfTestMode = true
+            pipe.snapshotFocus = { nil }
+            let mic = LocalModelFixtures.FakeCapture()
+            let model = Counted(), pool = LocalTranscriberCache()
+            pool.loader = { _, _, _ in model }
+            let local = LocalASRRecorder(modelID: modelID, center: center, cache: pool, capture: mic)
+            pipe.recorderFactory = { local }
+            pipe.holdStarted(source: .button)
+            mic.feed(12 * 16000)
+            pipe.releaseHoldExtraMs = 300
+            let queued = local.onPartial
+            queued?("obsolete preview")
+            pipe.holdEnded()
+            c("release detaches the local preview without stopping capture",
+              queued != nil && local.onPartial == nil && mic.stops == 0 && local.onFinal != nil)
+            mic.feed(3200)
+            mic.tailOnStop = Data(repeating: 1, count: 1600 * 2)
+            var latePreview = false
+            let delivered = LocalModelFixtures.wait(5) {
+                if pipe.lastTranscript == "obsolete preview" { latePreview = true }
+                return pipe.session == nil
+            }
+            c("queued preview stays hidden and one final decode retains the full tail",
+              delivered && !latePreview && model.seen == [12 * 16000 + 4800] && pipe.lastTranscript == "hello")
+        }
+
         let cache=LocalTranscriberCache(), blocking=PreviewBlock(), cap=LocalModelFixtures.FakeCapture()
         cache.loader={_,_,_ in blocking}
         let recorder=LocalASRRecorder(modelID:entry.id,center:center,cache:cache,capture:cap)

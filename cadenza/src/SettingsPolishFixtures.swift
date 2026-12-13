@@ -22,8 +22,68 @@ enum SettingsPolishFixtures {
         check("sidebar group titles are localized",MainTabGroup.allCases.allSatisfy{!$0.title.hasPrefix("sidebar.group.")})
         check("settings window opens at 900x640 and shrinks to 760x520",MainWindowLayout.defaultSize == NSSize(width:900,height:640) && MainWindowLayout.minimumSize == NSSize(width:760,height:520))
     }
+    private static func checkPlushSkins(_ check: (String, Bool) -> Void) {
+        let suite = "PlushSkinTests." + UUID().uuidString
+        guard let defaults = UserDefaults(suiteName: suite), TCC.isolated else {
+            check("isolated skin preferences", false)
+            return
+        }
+        let saved = PlushTheme.shared.skin
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            PlushTheme.shared.select(saved)
+        }
+        let originalStyle = IndicatorStyle.current
+        check("legacy installations keep sky without writing a preference",
+              PlushTheme(defaults: defaults).skin == .sky && defaults.object(forKey: PlushTheme.key) == nil)
+        defaults.set("unknown", forKey: PlushTheme.key)
+        let theme = PlushTheme(defaults: defaults)
+        check("unknown skin falls back to sky", theme.skin == .sky)
+        let meter = WaveformView(frame: NSRect(x: 0, y: 0, width: 90, height: 28))
+        meter.plush = true
+        meter.push(0.72)
+        let history = meter.levels
+        let hud = CapsuleWindowController()
+        hud.suppressPresentation = true
+        hud.showRecognize()
+        defer { hud.hide() }
+        let swatches = PlushSkinPicker.samples
+        check("each skin has one static 3x preview", swatches.count == PlushSkin.allCases.count &&
+              swatches.values.allSatisfy { $0.width == 141 && $0.height == 171 })
+        var texturesSeen = Set<Data>()
+        for skin in PlushSkin.allCases {
+            theme.select(skin)
+            PlushTheme.shared.select(skin)
+            let prefix = "skin " + skin.rawValue + " "
+            check(prefix + "persists after reopening", PlushTheme(defaults: defaults).skin == skin)
+            check(prefix + "keeps the indicator style and samples", IndicatorStyle.current == originalStyle && meter.levels == history)
+            check(prefix + "retains caption layout", hud.inspectRecognitionCaption())
+            let icons = SettingsArtwork.allCases.compactMap { $0.image(for: skin, compact: true) }
+            check(prefix + "has a complete non-template icon set",
+                  icons.count == SettingsArtwork.allCases.count && icons.allSatisfy { !$0.isTemplate })
+            check(prefix + "reuses its microphone", icons.first === SettingsArtwork.microphone.image(for: skin, compact: true))
+            let textures = PlushWaveform.textures(for: skin)
+            check(prefix + "has three textures", textures.count == 3)
+            guard let first = textures.first else { continue }
+            if let data = first.dataProvider?.data { texturesSeen.insert(data as Data) }
+            check(prefix + "reuses yarn", first === PlushWaveform.textures.first)
+            let bars = meter.layer?.sublayers ?? []
+            check(prefix + "updates an existing meter", AppearanceController.highContrast
+                ? bars.allSatisfy { $0.contents == nil }
+                : bars.contains { ($0.contents as AnyObject?) === first })
+        }
+        check("each skin supplies a different yarn", texturesSeen.count == PlushSkin.allCases.count)
+        for code in AppLanguage.bundled {
+            let keys = ["skin.title", "skin.hint"] + PlushSkin.allCases.map { "skin." + $0.rawValue }
+            let names = keys.map { L10n.tr($0, language: code) }
+            check("skin names and help are localized for " + code, Set(names).count == keys.count &&
+                  names.allSatisfy { !$0.isEmpty && !$0.hasPrefix("skin.") })
+        }
+    }
+
     static func run(_ check:(String,Bool)->Void) {
         runMenuBarAndSidebar(check)
+        checkPlushSkins(check)
         check("the bundled artwork contains every tile", SettingsArtwork.images.count == SettingsArtwork.allCases.count)
         let tabs = MainTab.allCases.compactMap { SettingsArtwork.artwork(for: $0.icon) }
         check("all sidebar tabs have distinct artwork", Set(tabs).count == MainTab.allCases.count)
@@ -41,7 +101,11 @@ enum SettingsPolishFixtures {
         let store=ConfigStore(fileURL:root.appendingPathComponent("config.json"));_=store.save()
         let pipeline=VoicePipeline(configStore:store,input:InputSourceController());pipeline.selfTestMode=true
         _=NSApplication.shared
-        let controller=SettingsWindowController();controller.configStore=store;controller.pipeline=pipeline
+        let activations = NotificationCenter()
+        var frontmost = true
+        let controller = SettingsWindowController(activationCenter: activations, isFrontmost: { frontmost })
+        controller.configStore = store
+        controller.pipeline = pipeline
         var physicalDown:Set<UInt32>=[]
         controller.shortcutDownKeys={physicalDown}
         var begins=0,ends=0,saves=0
@@ -159,6 +223,27 @@ enum SettingsPolishFixtures {
         controller.inspectShortcutCancellation()
         check("screenshot recorder refuses a translation binding regardless of recorded sides",ScreenshotShortcutValidation.problem(for:HotkeySpec(keyCode:9,modifiers:UInt32(cmdKey|optionKey),modifierKeyCodes:[55,58]),config:store.config,policy:{_ in nil}) != nil)
         check("shortcut rules: there are always suggestions to offer", ShortcutPolicy.suggestions(limit: 3) { ShortcutPolicy.basicReason($0, standardFunctionKeys: true, voiceOver: false) == nil }.count == 3)
+        // Simulate switching apps without taking focus from the user. Verify the
+        // actual observer, sheet and save callback, including a stale save attempt.
+        let priorEnds = ends, priorSaves = saves
+        let previous = try? Data(contentsOf: root.appendingPathComponent("config.json"))
+        controller.settingsModel?.onEditShortcut?("toggle")
+        controller.inspectActiveShortcutCandidate(key)
+        activations.post(name: NSWorkspace.didActivateApplicationNotification, object: nil)
+        check("activation while still frontmost preserves the shortcut candidate",
+              controller.shortcutEditorCanSave && controller.window?.attachedSheet != nil && ends == priorEnds)
+        frontmost = false
+        activations.post(name: NSWorkspace.didActivateApplicationNotification, object: nil)
+        controller.inspectSaveActiveShortcut()
+        check("leaving the app cancels once and a stale Save cannot write the shortcut",
+              controller.window?.attachedSheet == nil && !controller.shortcutEditorCanSave &&
+              ends == priorEnds + 1 && saves == priorSaves && previous != nil &&
+              (try? Data(contentsOf: root.appendingPathComponent("config.json"))) == previous)
+        frontmost = true
+        controller.settingsModel?.onEditShortcut?("toggle")
+        controller.inspectActiveShortcutCandidate(key)
+        check("shortcut editing resumes after returning to the app", controller.shortcutEditorCanSave)
+        controller.inspectShortcutCancellation()
         controller.window?.close()
     }
 }
