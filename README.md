@@ -24,7 +24,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="cadenza/docs/branding/readme/recording.png" width="180" alt="Plush recording indicator"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.9"><b>v1.3.9</b></a> · The plush waveform follows your voice. When you release the key, a label shows that recognition is in progress. Change the style in <b>General → Recording indicator</b>.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.10"><b>v1.3.10</b></a> · Choose one of five palettes in <b>General → Plush themes</b>. The icons, menu bar panel and recording waveform change together.
 </p>
 
 ## <img src="cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Your first dictation

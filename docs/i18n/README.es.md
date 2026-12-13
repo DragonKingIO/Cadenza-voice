@@ -24,7 +24,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Onda de peluche al grabar"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.9"><b>v1.3.9</b></a> · La onda de peluche sigue tu voz. Al soltar la tecla, aparece un aviso de reconocimiento en curso. Puedes cambiar el estilo en <b>General → Indicador de grabación</b>.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.10"><b>v1.3.10</b></a> · En <b>General → Temas de peluche</b>, elige entre cinco paletas para los iconos, el panel de la barra de menús y la onda de grabación.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Tu primer dictado

@@ -24,7 +24,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Onda de pelúcia durante a gravação"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.9"><b>v1.3.9</b></a> · A onda de pelúcia acompanha sua voz. Ao soltar a tecla, você vê que o reconhecimento está em andamento. Para mudar o estilo, acesse <b>Geral → Indicador de gravação</b>.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.10"><b>v1.3.10</b></a> · Em <b>Geral → Temas de pelúcia</b>, escolha uma das cinco paletas para os ícones, o painel da barra de menus e a onda de gravação.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Seu primeiro ditado

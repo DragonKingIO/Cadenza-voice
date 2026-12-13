@@ -24,7 +24,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Plüschwelle bei der Aufnahme"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.9"><b>v1.3.9</b></a> · Die Plüschwelle folgt deiner Stimme. Sobald du die Taste loslässt, erscheint ein Hinweis zur laufenden Erkennung. Den Stil änderst du unter <b>Allgemein → Aufnahmeanzeige</b>.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.10"><b>v1.3.10</b></a> · Unter <b>Allgemein → Plüschdesigns</b> stehen fünf Farbpaletten für Symbole, Menüleistenfenster und Aufnahmewelle zur Auswahl.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Dein erstes Diktat
