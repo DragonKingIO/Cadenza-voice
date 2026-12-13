@@ -229,8 +229,12 @@ final class LocalTranscriberCache {
                     }
                     if let hit { return hit }
                     // Release the previous model before constructing another heavyweight one.
-                    let previous = lock.withLock { generation == current.2 ? detach() : nil }
-                    withExtendedLifetime(previous) {}
+                    do {
+                        let previous = lock.withLock { generation == current.2 ? detach() : nil }
+                        // Keep destruction outside the state lock, but end this
+                        // strong reference before the replacement is allocated.
+                        withExtendedLifetime(previous) {}
+                    }
                     let t = try loader(dir, entry, options)
                     lock.withLock {
                         // An in-flight session may finish with its model, but an unload

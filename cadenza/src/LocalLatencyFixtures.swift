@@ -75,6 +75,29 @@ enum LocalLatencyFixtures {
         try? FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true)
         try? Data([1]).write(to:dir.appendingPathComponent("model.int8.onnx"))
         center.testSetInstalled(entry.id,.init(version:entry.version,previous:nil,installedAt:Date()))
+        // Change the cache key with no live session holding the old recognizer.
+        // Inspect its lifetime inside the replacement loader, not after it returns.
+        do {
+            let pool = LocalTranscriberCache()
+            weak var first: Counted?
+            var loads = 0, reclaimed = false
+            pool.loader = { _, _, _ in
+                loads += 1
+                if loads == 2 { reclaimed = first == nil }
+                let model = Counted()
+                if loads == 1 { first = model }
+                return model
+            }
+            _ = try? pool.transcriber(for: entry.id, center: center)
+            let cached = first != nil
+            var options = LocalRecognitionOptions()
+            options.threads = 1
+            let replacement = try? pool.transcriber(for: entry.id, center: center, options: options)
+            c("release the unreferenced model before constructing its replacement",
+              cached && loads == 2 && reclaimed && replacement != nil && pool.isLoaded)
+            pool.unload()
+        }
+
         // Hold a synthetic cold load open. Invalidation must return before the loader
         // is released, and the old result must not re-enter either model cache.
         let cold = LocalTranscriberCache()
