@@ -16,7 +16,8 @@
   <a href="https://dragonkingio.github.io/cadenza-site/zh-cn/getting-started/">安裝指南（簡中）</a> ·
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-zh.mp4">15 秒示範（簡中）</a>
   <br>
-  macOS 14+ · Apple silicon &amp; Intel · <a href="../../LICENSE">MIT</a>
+  macOS 14+ · Apple silicon &amp; Intel · <a href="../../LICENSE">MIT</a> ·
+  <a href="https://github.com/DragonKingIO/Cadenza-voice#start-of-content" title="回到儲存庫頂端，點選 Star 為隨言加星"><img src="https://img.shields.io/github/stars/DragonKingIO/Cadenza-voice?style=social&amp;label=Star" alt="為隨言加星" height="20" align="middle"></a>
 </p>
 
 **隨言會將你說的話轉成文字，插入游標所在位置。** 在筆記、訊息或電子郵件中按一下。按住左側的 <kbd>⌥ Option</kbd> 鍵，說完後放開。使用本機模型就能離線聽寫，無須帳號。

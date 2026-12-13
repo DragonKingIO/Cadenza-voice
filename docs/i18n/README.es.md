@@ -16,7 +16,8 @@
   <a href="https://dragonkingio.github.io/cadenza-site/getting-started/">Guía (EN)</a> ·
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4">Demo de 15 s (EN)</a>
   <br>
-  macOS 14+ · Apple silicon &amp; Intel · <a href="../../LICENSE">MIT</a>
+  macOS 14+ · Apple silicon &amp; Intel · <a href="../../LICENSE">MIT</a> ·
+  <a href="https://github.com/DragonKingIO/Cadenza-voice#start-of-content" title="Ve al inicio del repositorio y haz clic en Star"><img src="https://img.shields.io/github/stars/DragonKingIO/Cadenza-voice?style=social&amp;label=Star" alt="Dale una estrella a Cadenza en GitHub" height="20" align="middle"></a>
 </p>
 
 **Cadenza convierte tu voz en texto donde tengas el cursor.** Haz clic en una nota, un mensaje o un correo electrónico. Mantén pulsada la tecla <kbd>⌥ Opción</kbd> izquierda, habla y suéltala. Con un modelo local, puedes dictar sin conexión y sin necesidad de una cuenta.

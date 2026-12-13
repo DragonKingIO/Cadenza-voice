@@ -16,7 +16,8 @@
   <a href="https://dragonkingio.github.io/cadenza-site/getting-started/">Setup guide</a> ·
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4">15-second demo</a>
   <br>
-  macOS 14+ · Apple silicon &amp; Intel · <a href="LICENSE">MIT</a>
+  macOS 14+ · Apple silicon &amp; Intel · <a href="LICENSE">MIT</a> ·
+  <a href="https://github.com/DragonKingIO/Cadenza-voice#start-of-content" title="Go to the top of the repository and click Star"><img src="https://img.shields.io/github/stars/DragonKingIO/Cadenza-voice?style=social&amp;label=Star" alt="Star Cadenza on GitHub" height="20" align="middle"></a>
 </p>
 
 **Cadenza is an open-source dictation app for macOS.** Place your cursor in a note, message or email. Hold the left <kbd>⌥ Option</kbd> key, speak, then release to insert your words. Download a local model once and you can dictate offline without an account.
