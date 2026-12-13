@@ -16,7 +16,8 @@
   <a href="https://dragonkingio.github.io/cadenza-site/getting-started/">Guide (EN)</a> ·
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4">Démo de 15 s (EN)</a>
   <br>
-  macOS 14+ · Apple silicon &amp; Intel · <a href="../../LICENSE">MIT</a>
+  macOS 14+ · Apple silicon &amp; Intel · <a href="../../LICENSE">MIT</a> ·
+  <a href="https://github.com/DragonKingIO/Cadenza-voice#start-of-content" title="Revenez en haut du dépôt et cliquez sur Star"><img src="https://img.shields.io/github/stars/DragonKingIO/Cadenza-voice?style=social&amp;label=Star" alt="Ajouter une étoile à Cadenza sur GitHub" height="20" align="middle"></a>
 </p>
 
 **Cadenza transforme votre voix en texte à l’emplacement du curseur.** Cliquez dans une note, un message ou un e-mail. Maintenez la touche <kbd>⌥ Option</kbd> de gauche enfoncée, parlez, puis relâchez-la. Avec un modèle local, vous pouvez dicter hors ligne, sans compte.

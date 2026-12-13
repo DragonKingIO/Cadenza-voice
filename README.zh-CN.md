@@ -16,7 +16,8 @@
   <a href="https://dragonkingio.github.io/cadenza-site/zh-cn/getting-started/">安装指南</a> ·
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-zh.mp4">15 秒演示</a>
   <br>
-  macOS 14+ · Apple silicon &amp; Intel · <a href="LICENSE">MIT</a>
+  macOS 14+ · Apple silicon &amp; Intel · <a href="LICENSE">MIT</a> ·
+  <a href="https://github.com/DragonKingIO/Cadenza-voice#start-of-content" title="回到仓库顶部，点击 Star 给随言加星"><img src="https://img.shields.io/github/stars/DragonKingIO/Cadenza-voice?style=social&amp;label=Star" alt="给随言点个 Star" height="20" align="middle"></a>
 </p>
 
 **随言是 Mac 上的开源语音输入工具。** 在聊天框、备忘录或邮件里点一下，按住左侧 <kbd>⌥ Option</kbd> 说话，松开后，文字就写到光标处。下载好本地模型，断网也能用，无需注册。

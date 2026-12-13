@@ -16,7 +16,8 @@
   <a href="https://dragonkingio.github.io/cadenza-site/getting-started/">Anleitung (EN)</a> ·
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4">15-Sekunden-Demo (EN)</a>
   <br>
-  macOS 14+ · Apple silicon &amp; Intel · <a href="../../LICENSE">MIT</a>
+  macOS 14+ · Apple silicon &amp; Intel · <a href="../../LICENSE">MIT</a> ·
+  <a href="https://github.com/DragonKingIO/Cadenza-voice#start-of-content" title="Oben im Repository auf „Star“ klicken"><img src="https://img.shields.io/github/stars/DragonKingIO/Cadenza-voice?style=social&amp;label=Star" alt="Cadenza auf GitHub einen Stern geben" height="20" align="middle"></a>
 </p>
 
 **Cadenza wandelt Gesprochenes direkt an der Einfügemarke in Text um.** Klicke in eine Notiz, eine Nachricht oder eine E-Mail. Halte die linke Wahltaste <kbd>⌥ Option</kbd> gedrückt, sprich und lass die Taste dann los. Mit einem lokalen Modell kannst du offline und ohne Konto diktieren.

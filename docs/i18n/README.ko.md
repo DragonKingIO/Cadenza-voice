@@ -16,7 +16,8 @@
   <a href="https://dragonkingio.github.io/cadenza-site/getting-started/">설치 안내(영어)</a> ·
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4">15초 시연(영어)</a>
   <br>
-  macOS 14+ · Apple silicon &amp; Intel · <a href="../../LICENSE">MIT</a>
+  macOS 14+ · Apple silicon &amp; Intel · <a href="../../LICENSE">MIT</a> ·
+  <a href="https://github.com/DragonKingIO/Cadenza-voice#start-of-content" title="저장소 상단으로 돌아가 Star를 클릭하세요"><img src="https://img.shields.io/github/stars/DragonKingIO/Cadenza-voice?style=social&amp;label=Star" alt="GitHub에서 Cadenza에 별표 추가" height="20" align="middle"></a>
 </p>
 
 **Cadenza는 말한 내용을 텍스트로 변환해 커서 위치에 입력합니다.** 메모나 메시지, 이메일에서 텍스트를 입력할 곳을 클릭하세요. 왼쪽 <kbd>⌥ Option</kbd> 키를 누른 채로 말한 다음 키를 놓으세요. 로컬 모델을 사용하면 계정 없이 오프라인에서도 받아쓰기를 할 수 있습니다.

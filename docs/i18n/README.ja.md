@@ -16,7 +16,8 @@
   <a href="https://dragonkingio.github.io/cadenza-site/getting-started/">導入ガイド（英語）</a> ·
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4">15 秒の動画（英語）</a>
   <br>
-  macOS 14+ · Apple silicon &amp; Intel · <a href="../../LICENSE">MIT</a>
+  macOS 14+ · Apple silicon &amp; Intel · <a href="../../LICENSE">MIT</a> ·
+  <a href="https://github.com/DragonKingIO/Cadenza-voice#start-of-content" title="リポジトリの上部に戻り、Star をクリックしてください"><img src="https://img.shields.io/github/stars/DragonKingIO/Cadenza-voice?style=social&amp;label=Star" alt="GitHub で Cadenza にスターを付ける" height="20" align="middle"></a>
 </p>
 
 **Cadenzaは、話した内容をカーソルの位置にテキストとして入力します。** メモやメッセージ、メールの入力欄をクリックします。左の <kbd>⌥ Option</kbd> キーを押したまま話し、話し終えたらキーを放します。ローカルモデルを使えば、アカウントなしでオフラインでも音声入力できます。

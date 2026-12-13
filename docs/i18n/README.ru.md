@@ -16,7 +16,8 @@
   <a href="https://dragonkingio.github.io/cadenza-site/getting-started/">Руководство (EN)</a> ·
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4">Демо на 15 секунд (EN)</a>
   <br>
-  macOS 14+ · Apple silicon &amp; Intel · <a href="../../LICENSE">MIT</a>
+  macOS 14+ · Apple silicon &amp; Intel · <a href="../../LICENSE">MIT</a> ·
+  <a href="https://github.com/DragonKingIO/Cadenza-voice#start-of-content" title="Перейдите к началу страницы репозитория и нажмите Star"><img src="https://img.shields.io/github/stars/DragonKingIO/Cadenza-voice?style=social&amp;label=Star" alt="Поставить звезду Cadenza на GitHub" height="20" align="middle"></a>
 </p>
 
 **Cadenza преобразует речь в текст и вставляет его в позицию курсора.** Щёлкните в заметке, сообщении или письме. Удерживайте левую клавишу <kbd>⌥ Option</kbd>, продиктуйте текст и отпустите клавишу. С локальной моделью можно диктовать без подключения к интернету и без учётной записи.

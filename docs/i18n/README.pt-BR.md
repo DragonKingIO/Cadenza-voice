@@ -16,7 +16,8 @@
   <a href="https://dragonkingio.github.io/cadenza-site/getting-started/">Guia (EN)</a> ·
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4">Demonstração de 15 s (EN)</a>
   <br>
-  macOS 14+ · Apple silicon &amp; Intel · <a href="../../LICENSE">MIT</a>
+  macOS 14+ · Apple silicon &amp; Intel · <a href="../../LICENSE">MIT</a> ·
+  <a href="https://github.com/DragonKingIO/Cadenza-voice#start-of-content" title="Volte ao topo do repositório e clique em Star"><img src="https://img.shields.io/github/stars/DragonKingIO/Cadenza-voice?style=social&amp;label=Star" alt="Dê uma estrela ao Cadenza no GitHub" height="20" align="middle"></a>
 </p>
 
 **O Cadenza transforma sua fala em texto onde está o cursor.** Clique em uma nota, mensagem ou e-mail. Mantenha pressionada a tecla <kbd>⌥ Option</kbd> esquerda, fale e solte a tecla. Com um modelo local, você pode ditar offline sem precisar de uma conta.
