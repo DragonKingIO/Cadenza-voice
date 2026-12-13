@@ -314,6 +314,7 @@ final class VoicePipeline {
         recorder?.onPartial = { [weak self] full in
             DispatchQueue.main.async {
                 guard let self = self, self.session?.id == sid else { return }
+                if self.session?.state == .awaitingConfirm, self.recorder is LocalASRRecorder { return }
                 guard self.recorder?.capturedAudioHasSignal != false else{return}
                 self.lastPartial = full      // 超时兜底提交用
                 self.lastTranscript = full   // 流式部分结果实时显示
@@ -401,7 +402,9 @@ final class VoicePipeline {
         s.state = .awaitingConfirm
         recognizingSince = now()
         if releaseHoldExtraMs > 0, let held = recorder {
-            // Keep capturing a little longer, then end as usual. The session id guards against a cancel in between.
+            // Continue capturing the tail without queuing another rolling preview
+            // ahead of final recognition. The session guard handles cancellation.
+            (held as? LocalASRRecorder)?.onPartial = nil
             let sid = s.id
             DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(releaseHoldExtraMs)) { [weak self] in
                 guard let self, self.session?.id == sid, self.recorder === held else { return }

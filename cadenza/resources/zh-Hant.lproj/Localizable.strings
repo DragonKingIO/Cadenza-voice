@@ -1791,3 +1791,10 @@
 "ui37.library.clearSearch" = "清除搜尋條件";
 "ui37.library.noMatches" = "找不到相符的結果";
 "sidebar.ocr" = "文字辨識";
+"skin.title" = "毛絨主題";
+"skin.hint" = "圖示、選單列面板和錄音聲波會一起換色。";
+"skin.sky" = "雲朵藍";
+"skin.mint" = "薄荷綠";
+"skin.rose" = "莓果粉";
+"skin.lilac" = "芋頭紫";
+"skin.caramel" = "焦糖棕";

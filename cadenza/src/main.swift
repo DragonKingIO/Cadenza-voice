@@ -4,6 +4,13 @@ import AVFoundation
 import Carbon.HIToolbox
 import Speech
 
+// A translated copy can retry Vision locally in this executable's native slice.
+// Exit before permission probes, data directory setup, or application startup.
+if CommandLine.arguments.count == 2, CommandLine.arguments[1] == "--native-vision-stdin" {
+    DispatchQueue.global(qos: .userInitiated).async { exit(NativeVisionRetry.runChild()) }
+    dispatchMain()
+}
+
 if let code = TCC.statusExitCode(arguments: CommandLine.arguments) { exit(code) } // a copy started only to ask about a permission
 
 DataDirectory.setUp() // first: every later step reads AppPaths, and a --data-dir that cannot be used stops the app here

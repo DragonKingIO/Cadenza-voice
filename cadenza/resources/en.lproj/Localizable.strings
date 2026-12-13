@@ -1790,3 +1790,10 @@
 "ui37.library.clearSearch" = "Clear search";
 "ui37.library.noMatches" = "No matches";
 "sidebar.ocr" = "Text Recognition";
+"skin.title" = "Plush themes";
+"skin.hint" = "Change the colors of the icons, menu bar panel, and recording waveform together.";
+"skin.sky" = "Sky";
+"skin.mint" = "Mint";
+"skin.rose" = "Berry";
+"skin.lilac" = "Lilac";
+"skin.caramel" = "Caramel";

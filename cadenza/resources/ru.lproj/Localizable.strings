@@ -1791,3 +1791,10 @@
 "ui37.library.clearSearch" = "Очистить поиск";
 "ui37.library.noMatches" = "Совпадений нет";
 "sidebar.ocr" = "Распознавание текста";
+"skin.title" = "Плюшевые темы";
+"skin.hint" = "Значки, панель в строке меню и звуковая волна при записи меняют цвет вместе.";
+"skin.sky" = "Небо";
+"skin.mint" = "Мята";
+"skin.rose" = "Ягода";
+"skin.lilac" = "Сирень";
+"skin.caramel" = "Карамель";

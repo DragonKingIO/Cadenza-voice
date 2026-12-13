@@ -48,16 +48,21 @@ struct StatusMenuSnapshot {
 
 /// The Option-click menu retains native keyboard navigation, using the panel's artwork for matching actions.
 enum StatusMenuController {
-    private static let menuArtwork: [String: NSImage] = {
+    private static var cachedArtwork: (skin: PlushSkin, icons: [String: NSImage])?
+    private static var menuArtwork: [String: NSImage] {
+        let skin = PlushTheme.shared.skin
+        if let cachedArtwork, cachedArtwork.skin == skin { return cachedArtwork.icons }
         let icons: [String: SettingsArtwork] = ["engine": .wave, "mic": .microphone, "translate": .conversation,
             "screenshot.ocr": .scan, "hardware": .remote, "settings": .gear, "about": .information]
-        return icons.compactMapValues { art in
-            guard let icon = SettingsArtwork.compactImages[art]?.copy() as? NSImage else { return nil }
+        let rendered: [String: NSImage] = icons.compactMapValues { art in
+            guard let icon = art.image(for: skin, compact: true)?.copy() as? NSImage else { return nil }
             let scale = 17 / max(icon.size.width, icon.size.height)
             icon.size = NSSize(width: icon.size.width * scale, height: icon.size.height * scale)
             return icon
         }
-    }()
+        cachedArtwork = (skin, rendered)
+        return rendered
+    }
 
     static func image(_ s:StatusMenuSnapshot)->NSImage? {
         let config=NSImage.SymbolConfiguration(pointSize:17,weight:.semibold).applying(.init(paletteColors:[s.color]))
@@ -212,7 +217,7 @@ final class StatusMenuHeaderView:NSView {
         stack.addArrangedSubview(stateRow)
         // Line 3: how to start (keycaps) or what to do.
         if let hint=Self.hintRow(s,parts:parts) {stack.addArrangedSubview(hint)}
-        let glyph = NSImageView(image: SettingsArtwork.images[.microphone] ?? NSApp.applicationIconImage ?? NSImage())
+        let glyph = NSImageView(image: SettingsArtwork.microphone.image(for: PlushTheme.shared.skin, compact: false) ?? NSApp.applicationIconImage ?? NSImage())
         glyph.imageScaling = .scaleProportionallyUpOrDown;glyph.translatesAutoresizingMaskIntoConstraints=false
         addSubview(glyph);addSubview(stack)
         NSLayoutConstraint.activate([

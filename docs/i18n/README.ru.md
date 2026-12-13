@@ -24,7 +24,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Плюшевая волна во время записи"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.9"><b>v1.3.9</b></a> · Плюшевая волна движется в такт голосу. Когда вы отпускаете клавишу, появляется сообщение о распознавании речи. Стиль можно изменить в настройках. <b>Основные → Индикатор записи</b>
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.10"><b>v1.3.10</b></a> · В разделе <b>Основные → Плюшевые темы</b> выберите одну из пяти палитр для значков, панели в строке меню и звуковой волны при записи.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Первая диктовка

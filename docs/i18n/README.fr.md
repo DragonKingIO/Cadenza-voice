@@ -24,7 +24,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Onde en peluche pendant l’enregistrement"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.9"><b>v1.3.9</b></a> · L’onde en peluche suit votre voix. Lorsque vous relâchez la touche, un message indique que la reconnaissance est en cours. Pour changer de style, ouvrez <b>Général → Indicateur d’enregistrement</b>.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.10"><b>v1.3.10</b></a> · Dans <b>Général → Thèmes peluche</b>, choisissez parmi cinq palettes pour les icônes, le panneau de la barre des menus et l’onde sonore de l’enregistrement.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Votre première dictée

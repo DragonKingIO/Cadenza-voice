@@ -533,7 +533,6 @@ struct MainSettingsView: View {
     @Bindable var model: SettingsModel
     @State private var parentHeight:CGFloat=640
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.controlActiveState) private var activeState
 
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -544,20 +543,32 @@ struct MainSettingsView: View {
                 ForEach(MainTabSection.visible(showDeveloper: model.showDeveloper)) { section in
                     Section {
                         ForEach(section.tabs) { tab in
-                            // A dot inside the label, not .badge(): a badge on these rows stopped the sidebar from selecting anything when clicked.
-                            Label {
-                                HStack {
-                                    Text(tab == .ocr ? L10n.tr("sidebar.ocr") : tab.title)
-                                        .font(.system(size: 13, weight: model.tab == tab ? .bold : .semibold))
-                                        .lineLimit(1).allowsTightening(true).minimumScaleFactor(0.88)
-                                        .accessibilityLabel(tab.title).help(tab.title)
-                                        .foregroundStyle(colors.label(selected: model.tab == tab, active: activeState != .inactive))
-                                    if tab == .about, let update = UpdateChecker.shared.available {
-                                        Spacer()
-                                        Text("●").foregroundStyle(.tint).accessibilityLabel(L10n.format("update.available", update.version))
-                                    }
+                            let selected = model.tab == tab
+                            HStack(spacing: 6) {
+                                SidebarBadge(symbol: tab.icon, tint: tab.tint)
+                                Text(tab == .ocr ? L10n.tr("sidebar.ocr") : tab.title)
+                                    .font(.system(size: 13, weight: selected ? .bold : .semibold))
+                                    .lineLimit(1).allowsTightening(true).minimumScaleFactor(0.88)
+                                    .accessibilityLabel(tab.title).help(tab.title)
+                                    .foregroundStyle(colors.label(selected: selected))
+                                Spacer(minLength: 0)
+                                // A native list badge interferes with row selection.
+                                if tab == .about, let update = UpdateChecker.shared.available {
+                                    Text("●").foregroundStyle(selected ? Color.white : PlushTheme.shared.skin.accent)
+                                        .accessibilityLabel(L10n.format("update.available", update.version))
                                 }
-                            } icon: { SidebarBadge(symbol: tab.icon, tint: tab.tint) }.tag(tab)
+                            }
+                            .contentShape(Rectangle())
+                            .background {
+                                if selected {
+                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                        .fill(PlushTheme.shared.skin.selection)
+                                        .padding(.horizontal, -5).padding(.vertical, -3)
+                                        .background(SidebarSelectionStyle())
+                                        .allowsHitTesting(false)
+                                }
+                            }
+                            .tag(tab)
                         }
                     } header: {
                         Text(section.group.title).font(.callout.weight(.bold))
@@ -589,7 +600,8 @@ struct MainSettingsView: View {
             }
         }
         .onGeometryChange(for:CGFloat.self){$0.size.height} action:{parentHeight=$0}
-        .tint(Color(nsColor:.controlAccentColor))
+        .tint(PlushTheme.shared.skin.accent)
+        .accentColor(PlushTheme.shared.skin.accent)
         // AppKit owns the appearance for both chrome and hosted content.
         .id(model.languageRevision)
     }
@@ -632,7 +644,7 @@ struct VoiceInputPage: View {
             .padding(SettingsMetrics.pageMargin)
             .frame(maxWidth: .infinity)
         }
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(PlushTheme.shared.skin.ground)
         .font(.body.weight(.medium))
         .toggleStyle(.switch)
         .onExitCommand { if model.listening { model.cancelTry() } }
@@ -882,7 +894,7 @@ struct HoldToTalkButton: View {
         let active = model.listening || pressed
         SettingsGlyph(symbol: "mic.fill", size: 54)
             .frame(width: 72, height: 72)
-            .background(Circle().fill(active ? Color.red.opacity(0.17) : Color.accentColor.opacity(0.085)))
+            .background(Circle().fill(active ? Color.red.opacity(0.17) : PlushTheme.shared.skin.accent.opacity(0.105)))
             .background(Circle().fill(Color(nsColor: .controlBackgroundColor)).shadow(color: .black.opacity(0.15), radius: 4, y: 3))
             .overlay(Circle().strokeBorder(active ? Color.red : contrast == .increased ? .primary : .clear, lineWidth: 2))
             .scaleEffect(active && !reduceMotion ? 0.95 : 1)
@@ -914,7 +926,7 @@ struct HoldToTalkButton: View {
 
 struct VoiceLevelBar: View {
     var level: Float
-    var color: Color = Color(nsColor: .controlAccentColor)
+    var color: Color = PlushTheme.shared.skin.accent
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         HStack(spacing: 3) {

@@ -24,7 +24,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-zh.mp4"><img src="cadenza/docs/branding/readme/recording.png" width="180" alt="毛绒录音声波"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.9"><b>v1.3.9</b></a> · 录音时，毛绒声波跟着声音起伏。松开后，录音条会提示正在识别。更换样式请打开 <b>通用 → 录音指示</b>。
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.10"><b>v1.3.10</b></a> · 在<b>通用 → 毛绒皮肤</b>里选择五套配色之一，图标、菜单栏面板和录音声波会一起换色。
 </p>
 
 ## <img src="cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 第一次听写

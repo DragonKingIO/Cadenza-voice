@@ -17,18 +17,19 @@ enum DesignTokens {
     static let amber = NSColor(srgbRed: 0xD8 / 255.0, green: 0xA2 / 255.0, blue: 0x4A / 255.0, alpha: 1)         // 琥珀警告
     static let capsuleSize = NSSize(width: 320, height: 56)
     static let accent=adaptive((161,215,186),jade)
-    static let hudBackground = adaptive((35, 35, 37), .white)
+    static var hudBackground: NSColor {
+        AppearanceController.highContrast ? adaptive((35, 35, 37), .white) : PlushTheme.shared.skin.hud
+    }
     static let hudOutline = NSColor(name: nil) { appearance in
         let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         let ink: NSColor = dark ? .white : .black
         return ink.withAlphaComponent(AppearanceController.highContrast ? 0.72 : 0.17)
     }
-    /// Tint for the glass bar. Dark mode keeps a dark tint; light mode only a light white one, so the glass stays see-through
-    /// instead of turning into a grey or white slab.
-    static let hudBackgroundDark = NSColor(srgbRed: 35/255, green: 35/255, blue: 37/255, alpha: 1)
-    static let hudGlassTintDark=hudBackgroundDark
-    static let hudGlassTintLight=NSColor.white.withAlphaComponent(0.45)
-    static let hudGlassTint = adaptive((35, 35, 37), hudGlassTintLight)
+    static var hudGlassTint: NSColor {
+        let skin = PlushTheme.shared.skin
+        return adaptive((CGFloat(skin.palette.dusk >> 16), CGFloat(skin.palette.dusk >> 8 & 255),
+                         CGFloat(skin.palette.dusk & 255)), PlushSkin.rgb(skin.palette.paper).withAlphaComponent(0.46))
+    }
     static let outline=NSColor(name:nil){appearance in
         let dark=appearance.bestMatch(from:[.aqua,.darkAqua]) == .darkAqua
         if AppearanceController.highContrast {return dark ? NSColor(srgbRed:0.55,green:0.60,blue:0.56,alpha:1):NSColor(srgbRed:0.40,green:0.44,blue:0.41,alpha:1)}
@@ -264,16 +265,8 @@ enum WaveformAppearance {
     static let barCount = 21
     static let microphone = "mic.fill"
 
-    /// Resolve the user's accent against the actual HUD surface. Bright accents need more ink on light glass.
-    static let ink = NSColor(name: nil) { appearance in
-        let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        let foreground: NSColor = dark ? .white : .black
-        if AppearanceController.highContrast { return foreground }
-        var accent = foreground
-        appearance.performAsCurrentDrawingAppearance {
-            accent = NSColor.controlAccentColor.usingColorSpace(.sRGB) ?? foreground
-        }
-        return accent.blended(withFraction: dark ? 0.32 : 0.28, of: foreground) ?? foreground
+    static var ink: NSColor {
+        AppearanceController.highContrast ? .labelColor : PlushTheme.shared.skin.accentNS
     }
 
     /// Display-only soft noise floor. Capture and recognition keep the original audio.
@@ -288,7 +281,17 @@ enum WaveformAppearance {
 /// three colours. Only a few tiny textures are needed, regardless of the display scale.
 enum PlushWaveform {
     static let count = (WaveformAppearance.barCount + 1) / 2
-    static let textures: [CGImage] = {
+    private static var cache: [PlushSkin: [CGImage]] = [:]
+    static var textures: [CGImage] { textures(for: PlushTheme.shared.skin) }
+
+    static func textures(for skin: PlushSkin) -> [CGImage] {
+        if let cached = cache[skin] { return cached }
+        let images = makeTextures(for: skin)
+        cache[skin] = images
+        return images
+    }
+
+    private static func makeTextures(for skin: PlushSkin) -> [CGImage] {
         guard let art = SettingsArtwork.images[.wave]?.cgImage(forProposedRect: nil, context: nil, hints: nil),
               art.width == 317, art.height == 325,
               let stem = art.cropping(to: CGRect(x: 128, y: 50, width: 64, height: 243)) else { return [] }
@@ -302,8 +305,9 @@ enum PlushWaveform {
         context.draw(stem, in: CGRect(x: 0, y: 0, width: width, height: height))
         let source = Array(UnsafeBufferPointer(start: data, count: width * height * 4))
         // Preserve the fuzzy silhouette and boost the nap just enough to read at 7 points.
-        let palette = [[82, 124, 184], [144, 183, 225], [247, 234, 210]]
-        return palette.compactMap { tint in
+        let palette = skin.palette
+        return [palette.thread, palette.soft, palette.trim].compactMap { rgb in
+            let tint = [rgb >> 16, (rgb >> 8) & 255, rgb & 255]
             // Independent pixel buffers keep a later colour from overwriting an earlier image.
             var pixels = source
             for y in 0..<height {
@@ -325,7 +329,7 @@ enum PlushWaveform {
                            bytesPerRow: width * 4, space: space, bitmapInfo: CGBitmapInfo(rawValue: format),
                            provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
         }
-    }()
+    }
 
     static func height(level: CGFloat, index: Int, width: CGFloat, limit: CGFloat) -> CGFloat {
         // A soft taper gives sustained tones a natural silhouette. Silence remains still.
@@ -352,6 +356,8 @@ final class WaveformView: NSView {
     required init?(coder: NSCoder) { super.init(coder: coder); setup() }
 
     private func setup() {
+        NotificationCenter.default.addObserver(self, selector: #selector(skinChanged(_:)),
+                                               name: PlushTheme.changed, object: nil)
         wantsLayer = true
         bars = samples.map { _ in
             let bar = CALayer()
@@ -382,6 +388,7 @@ final class WaveformView: NSView {
         updateHeights(animated: animated)
     }
 
+    @objc private func skinChanged(_ notification: Notification) { refreshAppearance() }
     override func layout() { super.layout(); refreshAppearance() }
     override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); refreshAppearance() }
     override func viewDidChangeBackingProperties() { super.viewDidChangeBackingProperties(); refreshAppearance() }
@@ -390,7 +397,8 @@ final class WaveformView: NSView {
     func refreshAppearance() {
         guard !bars.isEmpty, bounds.width > 0 else { return }
         let contrast = AppearanceController.highContrast
-        let textured = plush && !contrast && PlushWaveform.textures.count == 3
+        let skin = PlushTheme.shared.skin
+        let textures = plush && !contrast ? PlushWaveform.textures(for: skin) : []
         let slot = bounds.width / CGFloat(visibleCount)
         let width = max(2.5, slot * (plush ? 0.90 : 0.55))
         let centre = CGFloat(visibleCount - 1) / 2
@@ -405,9 +413,9 @@ final class WaveformView: NSView {
                 let offset = abs(Int(centre) - i)
                 bar.bounds.size.width = width
                 bar.position = CGPoint(x: (CGFloat(i) + 0.5) * slot, y: bounds.midY)
-                if textured {
-                    let index = offset == 2 ? 2 : (offset % 2 == 0 ? 0 : 1)
-                    let texture = PlushWaveform.textures[index]
+                if textures.count == 3 {
+                    let index = skin.yarn(at: offset)
+                    let texture = textures[index]
                     bar.backgroundColor = nil
                     bar.cornerRadius = 0
                     bar.contents = texture
@@ -536,10 +544,10 @@ private final class CapsuleContentView:NSView {
         if glassHost != nil && !AppearanceController.highContrast && !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency {
             // The glass carries the background. In light mode a hairline white highlight gives it a defined, glassy edge.
             let dark=NSApp.effectiveAppearance.bestMatch(from:[.darkAqua,.aqua]) == .darkAqua
-            if #available(macOS 26.0, *), let glass=glassHost as? NSGlassEffectView { glass.tintColor=dark ? DesignTokens.hudGlassTintDark:DesignTokens.hudGlassTintLight }
+            if #available(macOS 26.0, *), let glass=glassHost as? NSGlassEffectView { glass.tintColor = DesignTokens.hudGlassTint }
             // Dark mode matches the preview in Settings: a dark bar with a legible accent wave. The glass alone turned bright over a light
             // desktop and hid the wave. Light mode stays see-through glass with a hairline highlight.
-            layer?.backgroundColor=dark ? DesignTokens.hudBackgroundDark.withAlphaComponent(0.92).cgColor:NSColor.clear.cgColor
+            layer?.backgroundColor = DesignTokens.hudBackground.withAlphaComponent(dark ? 0.94 : 0.68).cgColor
             layer?.borderColor=NSColor.white.withAlphaComponent(dark ? 0.12:0.6).cgColor;layer?.borderWidth=dark ? 1:0.5
         }
         else { layer?.backgroundColor=DesignTokens.hudBackground.cgColor;layer?.borderColor=DesignTokens.hudOutline.cgColor;layer?.borderWidth=AppearanceController.highContrast ? 1.5:1 }
@@ -588,6 +596,17 @@ final class CapsuleWindowController:NSObject {
     private var hideAt=Date.distantPast
     private let waveSize=NSSize(width:180,height:40)
     private var reduceMotion:Bool {AppearanceController.reduceMotion}
+
+    override init() {
+        super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshSkin(_:)),
+                                               name: PlushTheme.changed, object: nil)
+    }
+
+    @objc private func refreshSkin(_ notification: Notification) {
+        content?.needsDisplay = true
+        if mode == .record || mode == .recognize { layoutWave() }
+    }
 
     func showRecord(elapsed:TimeInterval?,manual:Bool=false,shortcut:String?=nil,retentionHint:String?=nil,toggled:Bool=false) {
         prepare(.record)
@@ -655,7 +674,7 @@ final class CapsuleWindowController:NSObject {
 
         wave.plush = plush
         let symbol: SettingsArtwork = recording ? .microphone : .wave
-        let art = plush && !AppearanceController.highContrast ? (SettingsArtwork.compactImages[symbol] ?? SettingsArtwork.images[symbol]) : nil
+        let art = plush && !AppearanceController.highContrast ? symbol.image(for: PlushTheme.shared.skin, compact: true) : nil
         icon.image = art ?? (recording ? listeningGlyph : recognizingGlyph)
         icon.contentTintColor = art == nil ? WaveformAppearance.ink : nil
         icon.imageScaling = .scaleProportionallyUpOrDown

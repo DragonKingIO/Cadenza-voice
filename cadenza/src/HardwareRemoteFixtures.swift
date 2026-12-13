@@ -90,24 +90,70 @@ enum HardwareRemoteFixtures {
         c("key gate: an event that cannot be read passes", !gate.swallowsSystemDefined(event, read: { _ in nil }))
         c("system event: the main thread reads it directly", SystemDefinedEvent.read(event) == SystemDefinedEvent.Facts(subtype: 1, data2: 7))
 
-        // From another thread, as the tap does: the conversion is handed to the main thread.
-        var convertedOnMain: Bool?, facts: SystemDefinedEvent.Facts?
-        let finished = DispatchSemaphore(value: 0)
-        Thread {
-            facts = SystemDefinedEvent.read(event, timeout: 2) { convertedOnMain = Thread.isMainThread; return SystemDefinedEvent.convert($0) }
-            finished.signal()
-        }.start()
-        let deadline = Date(timeIntervalSinceNow: 3)
-        var arrived = false
-        while !arrived, Date() < deadline { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.01)); arrived = finished.wait(timeout: .now()) == .success }
-        c("system event: another thread has the main thread convert it", arrived && convertedOnMain == true && facts?.subtype == 1)
+        func pump(until signal: DispatchSemaphore) -> Bool {
+            let deadline = DispatchTime.now() + 15
+            while DispatchTime.now() < deadline {
+                if signal.wait(timeout: .now()) == .success { return true }
+                _ = RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.01))
+            }
+            return false
+        }
+        func drainMainQueue() -> Bool {
+            let marker = DispatchSemaphore(value: 0)
+            DispatchQueue.main.async { marker.signal() }
+            return pump(until: marker)
+        }
 
-        // A main thread that does not answer: the reader gives up, and nothing is converted later.
-        var late = 0, stalled: SystemDefinedEvent.Facts? = SystemDefinedEvent.Facts(subtype: 0, data2: 0)
-        let gaveUp = DispatchSemaphore(value: 0)
-        Thread { stalled = SystemDefinedEvent.read(event, timeout: 0.05) { late += 1; return SystemDefinedEvent.convert($0) }; gaveUp.signal() }.start()
-        let returned = gaveUp.wait(timeout: .now() + 2) == .success
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
-        c("system event: a busy main thread lets the event through", returned && stalled == nil && late == 0)
+        // Finish previously queued work before starting the worker's test-only timeout.
+        guard drainMainQueue() else {
+            c("system event: main queue reached the preflight marker within 15 seconds", false)
+            return
+        }
+        let handoff = ReadProbe(event: event, timeout: 10)
+        let arrived = pump(until: handoff.finished)
+        c("system event: background reader finished within 15 seconds", arrived)
+        guard arrived else { return }
+        let result = handoff.snapshot
+        c("system event: background read converted once on the main thread", result.calls == 1 && result.onMain)
+        c("system event: background read returned subtype 1 and data2 7", result.facts == SystemDefinedEvent.Facts(subtype: 1, data2: 7))
+
+        // Block the main thread until the reader gives up, then drain its queued conversion.
+        let busy = ReadProbe(event: event, timeout: 0.05)
+        let returned = busy.finished.wait(timeout: .now() + 5) == .success
+        c("system event: reader finished while the main thread was blocked", returned)
+        guard returned else { return }
+        c("system event: a busy main thread lets the event through", busy.snapshot.facts == nil)
+        let drained = drainMainQueue()
+        c("system event: main queue reached the post-timeout marker within 15 seconds", drained)
+        c("system event: abandoned conversion never ran", drained && busy.snapshot.calls == 0)
+    }
+
+    private final class ReadProbe: @unchecked Sendable {
+        struct Result {
+            var calls = 0
+            var onMain = false
+            var facts: SystemDefinedEvent.Facts?
+        }
+
+        let finished = DispatchSemaphore(value: 0)
+        private let event: CGEvent
+        private let lock = NSLock()
+        private var result = Result()
+        var snapshot: Result { lock.withLock { result } }
+
+        init(event: CGEvent, timeout: TimeInterval) {
+            self.event = event
+            Thread { [self] in
+                let facts = SystemDefinedEvent.read(self.event, timeout: timeout) { input in
+                    self.lock.withLock {
+                        self.result.calls += 1
+                        self.result.onMain = Thread.isMainThread
+                    }
+                    return SystemDefinedEvent.convert(input)
+                }
+                self.lock.withLock { self.result.facts = facts }
+                self.finished.signal()
+            }.start()
+        }
     }
 }

@@ -127,12 +127,9 @@ private enum PanelColors {
     static func pair(_ light: NSColor, _ dark: NSColor) -> Color {
         Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light })
     }
-    static let ground = pair(NSColor(srgbRed: 0.952, green: 0.949, blue: 0.938, alpha: 0.97),
-                             NSColor(srgbRed: 0.109, green: 0.128, blue: 0.151, alpha: 0.98))
-    static let card = pair(NSColor(srgbRed: 1, green: 0.995, blue: 0.977, alpha: 1),
-                           NSColor(srgbRed: 0.173, green: 0.199, blue: 0.229, alpha: 1))
-    static let pill = pair(NSColor(srgbRed: 0.29, green: 0.38, blue: 0.46, alpha: 0.10),
-                           NSColor(srgbRed: 0.77, green: 0.85, blue: 0.95, alpha: 0.13))
+    static var ground: Color { PlushTheme.shared.skin.ground }
+    static var card: Color { PlushTheme.shared.skin.card }
+    static var pill: Color { PlushTheme.shared.skin.accent.opacity(0.105) }
     static let secondary = pair(NSColor(srgbRed: 0.32, green: 0.37, blue: 0.42, alpha: 1),
                                 NSColor(srgbRed: 0.79, green: 0.84, blue: 0.90, alpha: 1))
     static let ready = pair(NSColor(srgbRed: 0.13, green: 0.57, blue: 0.35, alpha: 1),
@@ -174,6 +171,8 @@ struct StatusPanelView: View {
         }
         .frame(width: Self.width)
         .background(PanelColors.ground)
+        .accentColor(PlushTheme.shared.skin.accent)
+        .tint(PlushTheme.shared.skin.accent)
         .focusEffectDisabled()
     }
 
@@ -436,7 +435,7 @@ private struct PanelSwitchStyle: ToggleStyle {
         @Environment(\.isEnabled) private var enabled
         var body: some View {
             Button { configuration.isOn.toggle() } label: {
-                Capsule().fill(configuration.isOn ? Color.accentColor : Color.primary.opacity(0.18))
+                Capsule().fill(configuration.isOn ? PlushTheme.shared.skin.selection : Color.primary.opacity(0.18))
                     .frame(width: 34, height: 20)
                     .overlay(alignment: configuration.isOn ? .trailing : .leading) { Circle().fill(Color.white).padding(2).shadow(color: .black.opacity(0.25), radius: 1, y: 0.5) }
                     .opacity(enabled ? 1 : 0.45)

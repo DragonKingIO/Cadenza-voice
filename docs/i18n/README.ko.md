@@ -24,7 +24,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="보송한 녹음 파형"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.9"><b>v1.3.9</b></a> · 녹음 중에는 목소리에 따라 파형이 움직이고 키를 놓으면 음성 인식 상태가 표시됩니다. 표시 방식은 설정에서 바꿀 수 있습니다. <b>일반 → 녹음 표시기</b>
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.10"><b>v1.3.10</b></a> · <b>일반 → 포근한 테마</b>에서 다섯 가지 색상 조합 중 하나를 선택하면 아이콘, 메뉴 막대 패널, 녹음 파형의 색상이 함께 바뀝니다.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 처음 받아쓰기

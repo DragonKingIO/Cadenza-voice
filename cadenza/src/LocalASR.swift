@@ -201,27 +201,51 @@ final class LocalTranscriberCache {
     static let shared = LocalTranscriberCache()
     var idleSeconds: TimeInterval = 300
     var loader: (URL, LocalModelEntry, LocalRecognitionOptions) throws -> LocalTranscriber = LocalTranscriberLoader.load
+    // Model construction can take seconds. Only readers serialize behind it, never
+    // invalidation from a main-thread model change or a preview readiness check.
+    private let loadLock = NSLock()
     private let lock = NSLock()
+    private var generation: UInt64 = 0
+    private var timerID: UInt64 = 0
     private var loaded: (key: String, transcriber: LocalTranscriber)?
     private var timer: DispatchSourceTimer?
 
-    /// 取（必要时加载）指定模型的识别器；同步，请在后台线程调用。当前版本加载失败时回滚到上一版再试一次。
+    /// Resolve metadata and roll back on the main thread without holding either lock.
     func transcriber(for id: String, center: LocalModelCenter = .shared, options: LocalRecognitionOptions = LocalRecognitionOptions()) throws -> LocalTranscriber {
         for attempt in 0..<2 {
-            // 先取条目与目录，再加锁：持锁时不能等主线程（安装完成回调会在主线程卸载缓存，二者会互相等待）
-            guard let entry = DispatchQueue.main.syncIfNeeded({ center.installedEntry(id) }), let dir = DispatchQueue.main.syncIfNeeded({ center.modelDir(id) }) else { throw LocalModelError.incomplete(id) }
-            let encoder=JSONEncoder();encoder.outputFormatting = [.sortedKeys]
-            let key=dir.path+"|"+String(decoding:try encoder.encode(options),as:UTF8.self)
-            lock.lock()
-            if let l = loaded, l.key == key { armIdle(); lock.unlock(); return l.transcriber }
-            loaded = nil
+            let current = DispatchQueue.main.syncIfNeeded {
+                (center.installedEntry(id), center.modelDir(id), self.lock.withLock { self.generation })
+            }
+            guard let entry = current.0, let dir = current.1 else { throw LocalModelError.incomplete(id) }
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            let key = dir.path + "|" + String(decoding: try encoder.encode(options), as: UTF8.self)
             do {
-                let t = try loader(dir, entry, options)
-                loaded = (key, t); armIdle(); lock.unlock(); return t
+                return try loadLock.withLock {
+                    let hit: LocalTranscriber? = lock.withLock {
+                        guard generation == current.2, let loaded, loaded.key == key else { return nil }
+                        armIdle()
+                        return loaded.transcriber
+                    }
+                    if let hit { return hit }
+                    // Release the previous model before constructing another heavyweight one.
+                    let previous = lock.withLock { generation == current.2 ? detach() : nil }
+                    withExtendedLifetime(previous) {}
+                    let t = try loader(dir, entry, options)
+                    lock.withLock {
+                        // An in-flight session may finish with its model, but an unload
+                        // during construction must not repopulate the invalidated cache.
+                        guard generation == current.2 else { return }
+                        loaded = (key, t)
+                        armIdle()
+                    }
+                    return t
+                }
             } catch {
-                lock.unlock()
                 Log.write("local-model load-failed id=\(id) attempt=\(attempt)")
-                let rolled = DispatchQueue.main.syncIfNeeded { center.rollback(id) }
+                let rolled = DispatchQueue.main.syncIfNeeded {
+                    self.lock.withLock { self.generation == current.2 } && center.modelDir(id) == dir && center.rollback(id)
+                }
                 if !rolled || attempt == 1 { throw error }
             }
         }
@@ -232,15 +256,38 @@ final class LocalTranscriberCache {
         DispatchQueue.global(qos: .userInitiated).async { _ = try? self.transcriber(for: id, center: center, options:options) }
     }
 
-    func unload() { lock.lock(); loaded = nil; timer?.cancel(); timer = nil; lock.unlock() }
-    var isLoaded: Bool { lock.lock(); defer { lock.unlock() }; return loaded != nil }
+    // Must hold lock. Return the reference so destruction happens after unlocking.
+    private func detach() -> LocalTranscriber? {
+        timerID &+= 1
+        timer?.cancel()
+        timer = nil
+        let previous = loaded?.transcriber
+        loaded = nil
+        return previous
+    }
+
+    func unload() {
+        let previous = lock.withLock { generation &+= 1; return detach() }
+        if let previous {
+            DispatchQueue.global(qos: .utility).async { withExtendedLifetime(previous) {} }
+        }
+    }
+
+    var isLoaded: Bool { lock.withLock { loaded != nil } }
 
     private func armIdle() {
         timer?.cancel()
+        timerID &+= 1
+        let token = timerID
         let t = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
         t.schedule(deadline: .now() + idleSeconds)
-        t.setEventHandler { [weak self] in self?.unload(); Log.write("local-model idle-unload") }
-        t.resume(); timer = t
+        t.setEventHandler { [weak self] in
+            guard let self else { return }
+            let expired = self.lock.withLock { self.timerID == token ? self.detach() : nil }
+            if expired != nil { Log.write("local-model idle-unload") }
+        }
+        timer = t
+        t.resume()
     }
 }
 
@@ -337,7 +384,7 @@ final class LocalASRRecorder: HoldRecordingSession {
         if pcm.count > LocalDecoder.directLimit {
             _ = LocalDecoder.transcribe(pcm, with: reused, completedOnly: true)
         }
-        guard recording else { return }
+        guard recording, onPartial != nil else { return }
         // A preview is display-only. The final continues to use every captured sample.
         let text = LocalDecoder.transcribe(Array(pcm.suffix(Self.previewLimit)), with: reused)
         guard !text.isEmpty, !ended, recording else { return }

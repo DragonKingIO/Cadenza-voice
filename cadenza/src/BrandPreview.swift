@@ -146,8 +146,6 @@ enum BrandPreview {
             }
             view.layoutSubtreeIfNeeded()
             if CommandLine.arguments.contains("--preview-sidebar-debug") {sidebarReport(view)}
-            let restore=paintSidebarSelection(view)
-            defer{restore()}
             if let bitmap=view.bitmapImageRepForCachingDisplay(in:view.bounds){
                 (controller.window?.attachedSheet ?? controller.window)?.effectiveAppearance.performAsCurrentDrawingAppearance{view.cacheDisplay(in:view.bounds,to:bitmap)}
                 if let bytes=bitmap.representation(using:.png,properties:[:]){try? bytes.write(to:URL(fileURLWithPath:output))}
@@ -158,26 +156,6 @@ enum BrandPreview {
         }
         app.run()
         return FileManager.default.fileExists(atPath:output) ? 0:3
-    }
-
-    /// An offscreen capture cannot draw the system selection material (NSVisualEffectView, material .selection), so it
-    /// comes out as a black bar. For the picture only, the selected row is shown as it looks in the key window: the accent
-    /// fill and an emphasized row. Returns a closure that puts everything back.
-    static func paintSidebarSelection(_ root:NSView)->()->Void {
-        func all(_ v:NSView)->[NSView]{[v]+v.subviews.flatMap(all)}
-        var undo:[()->Void]=[]
-        for row in all(root).compactMap({$0 as? NSTableRowView}) where row.isSelected {
-            let wasEmphasized=row.isEmphasized
-            row.isEmphasized=true
-            for effect in row.subviews.compactMap({$0 as? NSVisualEffectView}) where effect.material == .selection {
-                let fill=PreviewSelectionFill(frame:effect.frame);effect.isHidden=true
-                row.addSubview(fill,positioned:.above,relativeTo:effect)
-                undo.append{fill.removeFromSuperview();effect.isHidden=false}
-            }
-            row.layoutSubtreeIfNeeded()
-            undo.append{row.isEmphasized=wasEmphasized}
-        }
-        return {undo.forEach{$0()}}
     }
 
     /// Prints how the sidebar draws its selected row, to tell a drawing bug from what an offscreen capture cannot show.
@@ -339,13 +317,5 @@ enum BrandPreview {
         }
         app.run()
         return FileManager.default.fileExists(atPath:output) ? 0:3
-    }
-}
-
-/// The accent selection pill drawn in place of the selection material in offscreen previews.
-final class PreviewSelectionFill:NSView {
-    override func draw(_ dirtyRect:NSRect) {
-        NSColor.selectedContentBackgroundColor.setFill()
-        NSBezierPath(roundedRect:bounds,xRadius:6,yRadius:6).fill()
     }
 }

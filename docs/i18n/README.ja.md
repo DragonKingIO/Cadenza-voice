@@ -24,7 +24,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="録音中のふわふわの波形"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.9"><b>v1.3.9</b></a> · 録音中は声に合わせて波形が動き、キーを離すと認識中の表示に切り替わります。表示を変更するには設定を開きます。 <b>一般 → 録音インジケータ</b>
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.10"><b>v1.3.10</b></a> · <b>一般 → もこもこテーマ</b> で5種類の配色から選ぶと、アイコン、メニューバーのパネル、録音波形の色がまとめて変わります。
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 音声入力を試す

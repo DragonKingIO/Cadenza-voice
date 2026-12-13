@@ -24,7 +24,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-zh.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="絨毛錄音聲波"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.9"><b>v1.3.9</b></a> · 錄音時，絨毛聲波隨著音量起伏。放開按鍵後，畫面會顯示正在辨識。若要更換樣式，請開啟 <b>一般 → 錄音指示器</b>。
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.10"><b>v1.3.10</b></a> · 在<b>一般 → 毛絨主題</b>中選擇五種配色之一，圖示、選單列面板與錄音波形會一起換色。
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 第一次聽寫
