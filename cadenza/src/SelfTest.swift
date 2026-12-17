@@ -503,6 +503,21 @@ enum SelfTest {
     }
 
     static func testRapidSessions() {
+        // The recorder callbacks enqueue their work on the main queue. A fixed run-loop
+        // interval can expire processing an unrelated source before that work even starts.
+        func flushRecorderCallbacks(_ phase: String) {
+            let marker = DispatchSemaphore(value: 0)
+            DispatchQueue.main.async { marker.signal() }
+            let deadline = DispatchTime.now() + 15
+            while marker.wait(timeout: .now()) == .timedOut {
+                guard DispatchTime.now() < deadline else {
+                    check("快速会话：主队列未处理完" + phase, false)
+                    return
+                }
+                _ = RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.01))
+            }
+        }
+
         let store = ConfigStore()
         let saved = store.config
         defer { store.mutate { $0 = saved } }
@@ -526,20 +541,24 @@ enum SelfTest {
         let oldPartial = recorders[0].onPartial
         let oldFinal = recorders[0].onFinal
         recorders[0].onPartial?("上一轮文字")
-        pump()
+        flushRecorderCallbacks("首轮部分结果")
         pipeline.holdEnded()
         recorders[0].onFinal?("上一轮文字")
-        pump()
+        flushRecorderCallbacks("首轮最终结果")
         check("窗口试说有字只在软件展示并清理引擎", inserted.isEmpty && pipeline.lastTranscript == "上一轮文字" && pipeline.session == nil && recorders[0].aborts > 0)
 
         pipeline.holdStarted(source: .button)
+        let secondID = pipeline.session?.id
         oldPartial?("迟到旧文字")
         oldFinal?("迟到旧结果")
-        pump()
+        flushRecorderCallbacks("跨轮迟到回调")
+        check("迟到回调不结束第二轮录音", secondID != nil && pipeline.session?.id == secondID && pipeline.session?.state == .voiceStarted)
+        check("迟到回调不显示或写入旧文字", pipeline.lastTranscript == nil && inserted.isEmpty)
         pipeline.holdEnded()
         recorders[1].onFinal?(nil)
-        pump()
+        flushRecorderCallbacks("次轮空结果")
         check("下一轮空结果不复用旧文字且忽略旧回调", inserted.isEmpty && pipeline.lastTranscript == nil && pipeline.session == nil)
+        check("空结果释放录音资源且不写剪贴板", pipeline.resourcesIdle && recorders[1].aborts > 0 && copied.isEmpty)
 
         pipeline.holdStarted(source: .button)
         pipeline.holdEnded()
@@ -555,7 +574,7 @@ enum SelfTest {
         pipeline.holdStarted(source: .button)
         check("识别等待中再次按住立即建立新会话", pipeline.session?.id != waitingID && pipeline.session?.state == .voiceStarted && waitingRecorder.aborts > 0)
         lateFinal?("旧识别结果")
-        pump()
+        flushRecorderCallbacks("被替换会话的迟到回调")
         check("被替换会话结果不写入也不结束新录音", inserted.isEmpty && pipeline.session?.state == .voiceStarted)
         pipeline.forceEnd(reason: "selftest")
 
