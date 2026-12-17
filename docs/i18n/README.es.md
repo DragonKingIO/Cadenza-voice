@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Onda de peluche al grabar"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.10"><b>v1.3.10</b></a> · En <b>General → Temas de peluche</b>, elige entre cinco paletas para los iconos, el panel de la barra de menús y la onda de grabación.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.11"><b>v1.3.11</b></a> · Selecciona un área de la pantalla y haz clic en <b>Traducir</b>. La traducción se realiza en tu Mac con macOS 14.4 o posterior. Es posible que debas descargar los idiomas la primera vez.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Tu primer dictado

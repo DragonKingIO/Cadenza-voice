@@ -53,7 +53,7 @@ enum StatusMenuController {
         let skin = PlushTheme.shared.skin
         if let cachedArtwork, cachedArtwork.skin == skin { return cachedArtwork.icons }
         let icons: [String: SettingsArtwork] = ["engine": .wave, "mic": .microphone, "translate": .conversation,
-            "screenshot.ocr": .scan, "hardware": .remote, "settings": .gear, "about": .information]
+            "screenshot.ocr": .scan, "screenshot.translate": .conversation, "hardware": .remote, "settings": .gear, "about": .information]
         let rendered: [String: NSImage] = icons.compactMapValues { art in
             guard let icon = art.image(for: skin, compact: true)?.copy() as? NSImage else { return nil }
             let scale = 17 / max(icon.size.width, icon.size.height)
@@ -146,6 +146,7 @@ enum StatusMenuController {
         let direct=item("screenshot.ocr",L10n.tr("menu.screenshot.ocr"),"startDirectOCR",enabled:!s.busy,symbol:"text.viewfinder")
         if !s.ocrShortcut.isEmpty {direct.valueText=s.ocrShortcut;alignValues([(direct,s.ocrShortcut)])}
         moreMenu.addItem(direct)
+        moreMenu.addItem(item("screenshot.translate", L10n.tr("menu.screenshot.translate"), "startScreenshotTranslation", enabled: !s.busy, symbol: "character.bubble"))
         more.submenu=moreMenu;menu.addItem(more)
         if s.pinCount>0 {
             let pins=item("pins",L10n.format("menu.pins",s.pinCount),symbol:"pin"),pinMenu=NSMenu();pinMenu.autoenablesItems=false

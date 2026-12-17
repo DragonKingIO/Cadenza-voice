@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="録音中のふわふわの波形"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.10"><b>v1.3.10</b></a> · <b>一般 → もこもこテーマ</b> で5種類の配色から選ぶと、アイコン、メニューバーのパネル、録音波形の色がまとめて変わります。
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.11"><b>v1.3.11</b></a> · 画面の範囲を選んで<b>翻訳</b>をクリックすると、Mac 上で翻訳できます。macOS 14.4 以降が必要です。初回は言語のダウンロードが必要な場合があります。
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 音声入力を試す

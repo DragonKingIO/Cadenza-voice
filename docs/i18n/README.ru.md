@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Плюшевая волна во время записи"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.10"><b>v1.3.10</b></a> · В разделе <b>Основные → Плюшевые темы</b> выберите одну из пяти палитр для значков, панели в строке меню и звуковой волны при записи.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.11"><b>v1.3.11</b></a> · Выделите область экрана и нажмите <b>Перевести</b>. Перевод выполняется на вашем Mac с macOS 14.4 или новее. При первом использовании может потребоваться загрузка языковых пакетов.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Первая диктовка

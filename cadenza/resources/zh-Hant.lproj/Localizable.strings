@@ -1798,3 +1798,16 @@
 "skin.rose" = "莓果粉";
 "skin.lilac" = "芋頭紫";
 "skin.caramel" = "焦糖棕";
+
+"menu.screenshot.translate" = "截圖並翻譯";
+"screenshot.translate" = "翻譯";
+"screenshot.translate.selected" = "翻譯所選文字";
+"screenshot.translate.source" = "原文";
+"screenshot.translate.output" = "譯文";
+"screenshot.translate.target" = "目標語言";
+"screenshot.translate.working" = "正在翻譯…";
+"screenshot.translate.failed" = "無法完成翻譯。請檢查語言包，或選擇與原文不同的目標語言後再試一次。";
+"screenshot.translate.hint" = "可先修改左側辨識出的文字，再按「翻譯」。";
+"screenshot.translate.copy" = "複製譯文";
+"screenshot.translate.local" = "使用 Apple 裝置端翻譯。首次使用可能需要下載語言包。";
+"screenshot.translate.requirement" = "裝置端翻譯需要 macOS 14.4 或以上版本。";

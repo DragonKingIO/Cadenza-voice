@@ -132,6 +132,9 @@ if let flag=CommandLine.arguments.first(where:{$0.hasPrefix("--preview-screensho
 if let flag=CommandLine.arguments.first(where:{$0.hasPrefix("--preview-screenshot-icons=")}) {
     exit(ScreenshotPreview.renderIcons(output:String(flag.dropFirst("--preview-screenshot-icons=".count)),dark:CommandLine.arguments.contains("--preview-screenshot-dark")))
 }
+if let flag = CommandLine.arguments.first(where: { $0.hasPrefix("--preview-screenshot-result=") }) {
+    exit(ScreenshotPreview.renderResult(output: String(flag.dropFirst("--preview-screenshot-result=".count)), dark: CommandLine.arguments.contains("--preview-screenshot-dark")))
+}
 if let flag=CommandLine.arguments.first(where:{$0.hasPrefix("--preview-screenshot-output=")}) {
     let tool=CommandLine.arguments.first(where:{$0.hasPrefix("--preview-screenshot-tool=")}).flatMap{ScreenshotTool(rawValue:String($0.dropFirst("--preview-screenshot-tool=".count)))}
     exit(ScreenshotPreview.render(output:String(flag.dropFirst("--preview-screenshot-output=".count)),dark:CommandLine.arguments.contains("--preview-screenshot-dark"),tool:tool,recognizing:CommandLine.arguments.contains("--preview-screenshot-recognizing"),recognition:CommandLine.arguments.contains("--preview-screenshot-recognition")))
@@ -493,6 +496,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     @objc func startFullScreenshot() { screenshot.start(.fullScreen) }
     @objc func startDelayedScreenshot(_ sender: NSMenuItem) { screenshot.start(.interactive, delay: TimeInterval(sender.tag)) }
     @objc func repeatScreenshot() { screenshot.start(.repeatLast) }
+    @objc func startScreenshotTranslation() { screenshot.start(.translate) }
     @objc func startDirectOCR() { screenshot.start(.directOCR) }
     @objc func closeAllPins() { PinManager.shared.closeAll(); refreshStatus() }
     @objc func togglePinsHidden() { PinManager.shared.setHidden(!PinManager.shared.hidden); refreshStatus() }

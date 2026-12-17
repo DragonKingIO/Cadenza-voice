@@ -4,18 +4,18 @@ import Observation
 // MARK: - 截图工具栏
 // 三个部件，各自贴在选区旁边：
 //   · 标注工具条（两列，贴选区左/右侧）：十种标注工具、撤销/重做/删除，选中工具后在同一张卡片里展开颜色、粗细和该工具特有的选项
-//   · 操作胶囊条（横向，贴选区下方）：带文字的“识别文字 / 贴图 / 保存”，以及主操作“复制”和关闭
+//   · 操作胶囊条（横向，贴选区下方）：带文字的“识别文字 / 翻译 / 贴图 / 保存”，以及主操作“复制”和关闭
 //   · 识别胶囊条：识别完成后替换操作条，选择文字、复制、在窗口中查看、二维码结果
-// 图标均为本项目原创（resources/shot-*.svg）。
+// 彩色图标由 ScreenshotArtwork 绘制，保留 SVG 高对比度模板。
 
 /// 原创图标加载：SVG 以模板图方式着色，跟随选中/悬停/深浅色；加载失败时退回系统符号，保证按钮不会空白
 enum ScreenshotIcon {
     static let names = ["frame", "ring", "swoosh", "marker", "highlight", "blocks", "blur", "type", "badge", "eraser",
                         "scan", "rewind", "forward", "tray", "float", "clip", "close", "trash",
-                        "qr", "selecttext", "copytext", "openwindow", "back", "link",
+                        "qr", "selecttext", "copytext", "openwindow", "back", "link", "translate",
                         "rotate", "opacity", "ghost", "hide", "show", "zoomin", "zoomout",
                         "solid", "outline", "arrow1", "arrow2", "arrow0", "textplain", "textfilled", "textoutline"]
-    private static let fallbacks = ["frame": "square", "ring": "circle", "swoosh": "arrow.up.right", "marker": "pencil", "highlight": "highlighter", "blocks": "squareshape.split.3x3",
+    private static let fallbacks = ["translate": "character.bubble", "frame": "square", "ring": "circle", "swoosh": "arrow.up.right", "marker": "pencil", "highlight": "highlighter", "blocks": "squareshape.split.3x3",
                                     "blur": "aqi.medium", "type": "textformat", "badge": "1.circle", "eraser": "eraser", "scan": "text.viewfinder", "rewind": "arrow.uturn.backward",
                                     "forward": "arrow.uturn.forward", "tray": "square.and.arrow.down", "float": "rectangle.on.rectangle", "clip": "doc.on.clipboard", "close": "xmark", "trash": "trash",
                                     "qr": "qrcode", "selecttext": "text.cursor", "copytext": "doc.on.doc", "openwindow": "macwindow", "back": "chevron.left", "link": "arrow.up.right.square",
@@ -79,6 +79,7 @@ final class ScreenshotToolbarModel {
     @ObservationIgnored var onDelete: () -> Void = {}
     @ObservationIgnored var onSave: () -> Void = {}
     @ObservationIgnored var onPin: () -> Void = {}
+    @ObservationIgnored var onTranslate: () -> Void = {}
     @ObservationIgnored var onOCR: () -> Void = {}
     @ObservationIgnored var onCancel: () -> Void = {}
     @ObservationIgnored var onConfirm: () -> Void = {}
@@ -94,34 +95,42 @@ final class ScreenshotToolbarModel {
     func chooseColor(_ color: ScreenshotColor) { style.color = color; onStyleChanged() }
 }
 
-private struct IconView: View {
+struct ShotGlyph: View {
     let name: String
-    var size: CGFloat = 19
-    var body: some View { Image(nsImage: ScreenshotIcon.image(name)).renderingMode(.template).resizable().scaledToFit().frame(width: size, height: size) }
+    var size: CGFloat = 23
+    @Environment(\.colorSchemeContrast) private var contrast
+    var body: some View {
+        Group {
+            if contrast == .increased {
+                Image(nsImage: ScreenshotIcon.image(name)).renderingMode(.template).resizable()
+            } else {
+                Image(nsImage: ScreenshotArtwork.image(name, skin: PlushTheme.shared.skin)).renderingMode(.original).resizable()
+            }
+        }.scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
+    }
 }
 
-/// 通透的卡片：材质 + 顶部高光 + 渐变描边 + 双层柔和阴影
+/// Opaque enough for contrast on a bright or patterned capture.
 private struct GlassCard: ViewModifier {
     var radius: CGFloat
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
+            .background(PlushTheme.shared.skin.ground.opacity(0.94), in: shape)
             .background(.regularMaterial, in: shape)
-            .overlay(shape.fill(LinearGradient(colors: [Color.white.opacity(0.20), Color.white.opacity(0)], startPoint: .top, endPoint: .center)).allowsHitTesting(false))
-            .overlay(shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(0.55), Color.primary.opacity(0.10)], startPoint: .top, endPoint: .bottom), lineWidth: 0.8))
             .shadow(color: .black.opacity(0.22), radius: 14, y: 6)
             .shadow(color: .black.opacity(0.10), radius: 1.5, y: 0.5)
     }
 }
 private extension View { func glass(_ radius: CGFloat) -> some View { modifier(GlassCard(radius: radius)) } }
 
-/// 选中态：强调色渐变 + 柔和光晕
+/// 选中态沿用毛绒皮肤的主色。
 private struct SelectedGlow: View {
     var radius: CGFloat = 10
     var body: some View {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .fill(LinearGradient(colors: [Color.accentColor, Color.accentColor.opacity(0.78)], startPoint: .top, endPoint: .bottom))
-            .shadow(color: Color.accentColor.opacity(0.45), radius: 6, y: 2)
+            .fill(LinearGradient(colors: [PlushTheme.shared.skin.selection, PlushTheme.shared.skin.selection.opacity(0.78)], startPoint: .top, endPoint: .bottom))
+            .shadow(color: PlushTheme.shared.skin.selection.opacity(0.45), radius: 6, y: 2)
     }
 }
 
@@ -215,7 +224,7 @@ private struct LevelPicker: View {
             ForEach(0..<3, id: \.self) { level in
                 Button { model.style.level = level; model.onStyleChanged() } label: {
                     glyph(level).frame(width: 28, height: 28)
-                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(model.style.level == level ? Color.accentColor.opacity(0.18) : .clear))
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(model.style.level == level ? PlushTheme.shared.skin.selection.opacity(0.18) : .clear))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).accessibilityLabel(L10n.tr(["screenshot.size.small", "screenshot.size.medium", "screenshot.size.large"][level]))
@@ -265,12 +274,12 @@ private struct PaletteButton: View {
     let icon: String, label: String
     var selected = false, disabled = false, compact = false
     var tint: Color?
-    var iconSize: CGFloat = 19
+    var iconSize: CGFloat = 25
     let action: () -> Void
     @State private var hovering = false
     var body: some View {
         Button(action: action) {
-            IconView(name: icon, size: iconSize)
+            ShotGlyph(name: icon, size: compact ? min(iconSize, 21) : iconSize)
                 .frame(width: compact ? 26 : 36, height: compact ? 28 : 34)
                 .foregroundStyle(selected ? Color.white : (tint ?? Color.primary))
                 .background {
@@ -312,13 +321,14 @@ struct ScreenshotActionBarView: View {
     private var actionBar: some View {
         HStack(spacing: 2) {
             ActionButton(icon: "scan", title: L10n.tr("screenshot.ocr.short"), disabled: model.recognizing) { model.onOCR() }
+            ActionButton(icon: "translate", title: L10n.tr("screenshot.translate"), disabled: model.recognizing) { model.onTranslate() }.help(L10n.tr("screenshot.translate.local"))
             ActionButton(icon: "float", title: L10n.tr("screenshot.pin.short")) { model.onPin() }
             ActionButton(icon: "tray", title: L10n.tr("screenshot.save.short")) { model.onSave() }
             PrimaryButton(icon: "clip", title: L10n.tr("screenshot.copy.short"), help: L10n.tr("screenshot.confirm"), action: model.onConfirm)
             closeButton
         }
-        .padding(.horizontal, 6).frame(height: 42)
-        .glass(21)
+        .padding(.horizontal, 6).frame(height: 46)
+        .glass(23)
     }
 
     private func recognitionBar(_ s: RecognitionSummary) -> some View {
@@ -326,28 +336,29 @@ struct ScreenshotActionBarView: View {
             HStack(spacing: 2) {
                 ActionButton(icon: "back", title: L10n.tr("screenshot.recog.back")) { model.onBackToAnnotate() }
                 if s.hasOverlay { ActionButton(icon: "selecttext", title: L10n.tr("screenshot.recog.selectAll")) { model.onSelectAllText() } }
+                ActionButton(icon: "translate", title: L10n.tr(s.selectedCount > 0 ? "screenshot.translate.selected" : "screenshot.translate"), disabled: s.lineCount == 0) { model.onTranslate() }
                 ActionButton(icon: "openwindow", title: L10n.tr("screenshot.recog.window")) { model.onOpenResultWindow() }
                 PrimaryButton(icon: "copytext", title: s.selectedCount > 0 ? L10n.format("screenshot.recog.copySelected", s.selectedCount) : L10n.tr("screenshot.recog.copyAll"), help: L10n.tr("screenshot.ocr.copy"), action: model.onCopyText)
                 closeButton
             }
-            .padding(.horizontal, 6).frame(height: 42).glass(21)
+            .padding(.horizontal, 6).frame(height: 46).glass(23)
             Text(s.lineCount == 0 ? L10n.tr("screenshot.ocr.empty") : L10n.format("screenshot.ocr.lines", s.lineCount) + (s.engineNote.isEmpty ? "" : " · " + s.engineNote))
                 .font(.caption).padding(.horizontal, 10).frame(height: 24).glass(12)
             ForEach(Array(s.codes.prefix(3).enumerated()), id: \.offset) { _, code in
                 HStack(spacing: 6) {
-                    IconView(name: "qr", size: 16)
+                    ShotGlyph(name: "qr", size: 16)
                     Text(code.payload).font(.system(size: 12)).lineLimit(1).truncationMode(.middle).frame(maxWidth: 220, alignment: .leading)
                     Button(L10n.tr("screenshot.code.copy")) { model.onCopyCode(code) }.buttonStyle(.borderless)
                     if code.isURL { Button(L10n.tr("screenshot.code.open")) { model.onOpenCode(code) }.buttonStyle(.borderless) }
                 }
-                .padding(.horizontal, 10).frame(height: 28).glass(14)
+                .tint(PlushTheme.shared.skin.accent).padding(.horizontal, 10).frame(height: 28).glass(14)
             }
         }
     }
 
     private var closeButton: some View {
         Button(action: model.onCancel) {
-            IconView(name: "close", size: 15).frame(width: 28, height: 30).foregroundStyle(Color.secondary).contentShape(Rectangle())
+            ShotGlyph(name: "close", size: 20).frame(width: 28, height: 34).foregroundStyle(Color.secondary).contentShape(Rectangle())
         }
         .buttonStyle(.plain).help(L10n.tr("screenshot.cancel")).accessibilityLabel(L10n.tr("screenshot.cancel"))
     }
@@ -359,10 +370,10 @@ private struct PrimaryButton: View {
     @State private var hovering = false
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 5) { IconView(name: icon, size: 17); Text(title).font(.system(size: 13, weight: .semibold)) }
-                .padding(.horizontal, 13).frame(height: 30)
+            HStack(spacing: 5) { ShotGlyph(name: icon, size: 21); Text(title).font(.system(size: 13, weight: .semibold)) }
+                .padding(.horizontal, 13).frame(height: 34)
                 .foregroundStyle(Color.white)
-                .background(Capsule().fill(LinearGradient(colors: [Color.accentColor, Color.accentColor.opacity(0.8)], startPoint: .top, endPoint: .bottom)).shadow(color: Color.accentColor.opacity(hovering ? 0.55 : 0.4), radius: hovering ? 7 : 5, y: 2))
+                .background(Capsule().fill(LinearGradient(colors: [PlushTheme.shared.skin.selection, PlushTheme.shared.skin.selection.opacity(0.8)], startPoint: .top, endPoint: .bottom)).shadow(color: PlushTheme.shared.skin.selection.opacity(hovering ? 0.55 : 0.4), radius: hovering ? 7 : 5, y: 2))
                 .scaleEffect(hovering ? 1.04 : 1)
                 .animation(.spring(response: 0.25, dampingFraction: 0.65), value: hovering)
         }
@@ -377,8 +388,8 @@ private struct ActionButton: View {
     @State private var hovering = false
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 5) { IconView(name: icon, size: 17); Text(title).font(.system(size: 13)) }
-                .padding(.horizontal, 9).frame(height: 30)
+            HStack(spacing: 5) { ShotGlyph(name: icon, size: 22); Text(title).font(.system(size: 13, weight: .semibold)) }
+                .padding(.horizontal, 8).frame(height: 34)
                 .foregroundStyle(Color.primary)
                 .background(Capsule().fill(hovering && !disabled ? Color.primary.opacity(0.09) : .clear))
                 .scaleEffect(hovering && !disabled ? 1.04 : 1)

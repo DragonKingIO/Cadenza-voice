@@ -1798,3 +1798,16 @@
 "skin.rose" = "베리";
 "skin.lilac" = "라일락";
 "skin.caramel" = "캐러멜";
+
+"menu.screenshot.translate" = "화면 캡처 및 번역";
+"screenshot.translate" = "번역";
+"screenshot.translate.selected" = "선택 항목 번역";
+"screenshot.translate.source" = "원문";
+"screenshot.translate.output" = "번역문";
+"screenshot.translate.target" = "대상 언어";
+"screenshot.translate.working" = "번역 중…";
+"screenshot.translate.failed" = "번역하지 못했습니다. 언어 다운로드를 확인하거나 원문과 다른 대상 언어를 선택한 후 다시 시도하세요.";
+"screenshot.translate.hint" = "왼쪽에서 인식된 텍스트를 수정한 후 번역을 클릭하세요.";
+"screenshot.translate.copy" = "번역문 복사";
+"screenshot.translate.local" = "이 Mac에서 Apple 번역을 사용합니다. 처음에는 언어를 다운로드해야 할 수 있습니다.";
+"screenshot.translate.requirement" = "기기에서 번역하려면 macOS 14.4 이상이 필요합니다.";

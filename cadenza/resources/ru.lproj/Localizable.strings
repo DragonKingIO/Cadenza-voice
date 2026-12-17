@@ -1798,3 +1798,16 @@
 "skin.rose" = "Ягода";
 "skin.lilac" = "Сирень";
 "skin.caramel" = "Карамель";
+
+"menu.screenshot.translate" = "Снимок с переводом";
+"screenshot.translate" = "Перевести";
+"screenshot.translate.selected" = "Перевести выделенное";
+"screenshot.translate.source" = "Оригинал";
+"screenshot.translate.output" = "Перевод";
+"screenshot.translate.target" = "Язык перевода";
+"screenshot.translate.working" = "Переводим…";
+"screenshot.translate.failed" = "Не удалось перевести. Проверьте загруженные языки или выберите другой язык перевода и повторите попытку.";
+"screenshot.translate.hint" = "Исправьте текст слева и нажмите «Перевести».";
+"screenshot.translate.copy" = "Копировать перевод";
+"screenshot.translate.local" = "Перевод Apple выполняется на этом Mac. При первом использовании может потребоваться загрузка языков.";
+"screenshot.translate.requirement" = "Для локального перевода нужна macOS 14.4 или новее.";

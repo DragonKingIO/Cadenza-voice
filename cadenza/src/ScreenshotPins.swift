@@ -74,7 +74,8 @@ final class PinnedImageWindow: NSPanel {
     }
     override var canBecomeKey: Bool { true }
     override func cancelOperation(_ sender: Any?) { dismiss() }
-    func dismiss() { orderOut(nil); onClose?() }
+    private var reading: Task<Void, Never>?
+    func dismiss() { reading?.cancel(); reading = nil; orderOut(nil); onClose?() }
 
     // MARK: 缩放 / 透明度 / 旋转 / 穿透
 
@@ -87,6 +88,7 @@ final class PinnedImageWindow: NSPanel {
     func zoomBy(scroll delta: CGFloat) { setZoom(PinGeometry.nextZoom(zoom, scrollDelta: delta)) }
     func adjustOpacity(by delta: CGFloat) { alphaValue = PinGeometry.clampOpacity(alphaValue + delta) }
     func rotate() {
+        reading?.cancel()
         quarterTurns = (quarterTurns + 1) % 4
         if let rotated = PinGeometry.rotate(original, quarterTurns: quarterTurns) { content.image = ScreenshotRenderer.nsImage(rotated, scale: scale) }
         setZoom(zoom)
@@ -103,11 +105,18 @@ final class PinnedImageWindow: NSPanel {
     private var currentImage: CGImage { PinGeometry.rotate(original, quarterTurns: quarterTurns) ?? original }
     func copyImage() { ScreenshotOutputs.copy(currentImage, scale: scale) }
     func saveImage() { do { _ = try ScreenshotOutputs.saveWithPanel(currentImage) } catch { ScreenshotOutputs.alert(title: L10n.tr("screenshot.save.failed"), message: error.localizedDescription) } }
-    func recognizeText() {
-        let image = original, router = router(), thumb = ScreenshotRenderer.nsImage(original, scale: scale), anchor = frame
-        Task { @MainActor in
-            do { OCRResultWindow.show(try await router.recognize(image), thumbnail: thumb, near: anchor) }
-            catch { ScreenshotOutputs.alert(title: L10n.tr("screenshot.ocr.title"), message: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription) }
+    func recognizeText(translate: Bool = false) {
+        let image = currentImage, router = router(), thumb = ScreenshotRenderer.nsImage(image, scale: scale)
+        reading?.cancel()
+        reading = Task { @MainActor [weak self] in
+            do {
+                let result = try await router.recognizeForAction(image, translate: translate)
+                guard !Task.isCancelled, let self else { return }
+                OCRResultWindow.show(result, thumbnail: thumb, near: self.frame, translate: translate)
+            } catch {
+                guard !Task.isCancelled else { return }
+                ScreenshotOutputs.alert(title: L10n.tr("screenshot.ocr.title"), message: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
+            }
         }
     }
 
@@ -143,13 +152,13 @@ private final class PinnedImageView: NSView {
     override var mouseDownCanMoveWindow: Bool { true }
     override func draw(_ dirtyRect: NSRect) {
         image.draw(in: bounds)
-        NSColor.controlAccentColor.withAlphaComponent(0.9).setStroke()
+        PlushTheme.shared.skin.accentNS.withAlphaComponent(0.9).setStroke()
         let border = NSBezierPath(rect: bounds.insetBy(dx: 0.5, dy: 0.5)); border.lineWidth = 1; border.stroke()
     }
     override func mouseDown(with event: NSEvent) { if event.clickCount == 2 { owner?.dismiss() } else { super.mouseDown(with: event) } }
     override func mouseEntered(with event: NSEvent) {
         guard strip == nil, let owner else { return }
-        let view = NSHostingView(rootView: PinControlStrip(copy: { owner.copyImage() }, save: { owner.saveImage() }, ocr: { owner.recognizeText() }, rotate: { owner.rotate() },
+        let view = NSHostingView(rootView: PinControlStrip(copy: { owner.copyImage() }, save: { owner.saveImage() }, ocr: { owner.recognizeText() }, translate: { owner.recognizeText(translate: true) }, rotate: { owner.rotate() },
                                                            fainter: { owner.adjustOpacity(by: -0.1) }, bolder: { owner.adjustOpacity(by: 0.1) },
                                                            through: { owner.setClickThrough(true) }, close: { owner.dismiss() }))
         view.frame.size = view.fittingSize
@@ -161,7 +170,7 @@ private final class PinnedImageView: NSView {
     override func menu(for event: NSEvent) -> NSMenu? {
         guard let owner else { return nil }
         let menu = NSMenu()
-        for (key, action) in [("screenshot.copy", #selector(copyAction)), ("screenshot.save", #selector(saveAction)), ("screenshot.ocr.short", #selector(ocrAction)), ("screenshot.pin.rotate", #selector(rotateAction)), ("screenshot.pin.through", #selector(throughAction)), ("screenshot.pin.close", #selector(closeAction))] {
+        for (key, action) in [("screenshot.copy", #selector(copyAction)), ("screenshot.save", #selector(saveAction)), ("screenshot.ocr.short", #selector(ocrAction)), ("screenshot.translate", #selector(translateAction)), ("screenshot.pin.rotate", #selector(rotateAction)), ("screenshot.pin.through", #selector(throughAction)), ("screenshot.pin.close", #selector(closeAction))] {
             let item = NSMenuItem(title: L10n.tr(key), action: action, keyEquivalent: ""); item.target = self; menu.addItem(item)
         }
         _ = owner
@@ -170,26 +179,28 @@ private final class PinnedImageView: NSView {
     @objc private func copyAction() { owner?.copyImage() }
     @objc private func saveAction() { owner?.saveImage() }
     @objc private func ocrAction() { owner?.recognizeText() }
+    @objc private func translateAction() { owner?.recognizeText(translate: true) }
     @objc private func rotateAction() { owner?.rotate() }
     @objc private func throughAction() { owner?.setClickThrough(true) }
     @objc private func closeAction() { owner?.dismiss() }
 }
 
 private struct PinControlStrip: View {
-    let copy: () -> Void, save: () -> Void, ocr: () -> Void, rotate: () -> Void, fainter: () -> Void, bolder: () -> Void, through: () -> Void, close: () -> Void
+    let copy: () -> Void, save: () -> Void, ocr: () -> Void, translate: () -> Void, rotate: () -> Void, fainter: () -> Void, bolder: () -> Void, through: () -> Void, close: () -> Void
     var body: some View {
         HStack(spacing: 0) {
             item("clip", "screenshot.copy", copy); item("tray", "screenshot.save", save); item("scan", "screenshot.ocr.short", ocr)
+            item("translate", "screenshot.translate", translate)
             item("rotate", "screenshot.pin.rotate", rotate); item("opacity", "screenshot.pin.fainter", fainter, tilt: true); item("opacity", "screenshot.pin.bolder", bolder)
             item("ghost", "screenshot.pin.through", through); item("close", "screenshot.pin.close", close)
         }
         .padding(.horizontal, 4).frame(height: 30)
-        .background(.regularMaterial, in: Capsule()).overlay(Capsule().strokeBorder(Color.primary.opacity(0.14)))
+        .background(PlushTheme.shared.skin.ground, in: Capsule())
         .fixedSize()
     }
     private func item(_ icon: String, _ key: String, _ action: @escaping () -> Void, tilt: Bool = false) -> some View {
         Button(action: action) {
-            Image(nsImage: ScreenshotIcon.image(icon)).renderingMode(.template).resizable().scaledToFit().frame(width: 15, height: 15)
+            ShotGlyph(name: icon, size: 21)
                 .rotationEffect(.degrees(tilt ? 180 : 0)).frame(width: 26, height: 26).contentShape(Rectangle())
         }.buttonStyle(.plain).help(L10n.tr(key)).accessibilityLabel(L10n.tr(key))
     }

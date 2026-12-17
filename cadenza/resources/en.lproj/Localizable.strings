@@ -1797,3 +1797,16 @@
 "skin.rose" = "Berry";
 "skin.lilac" = "Lilac";
 "skin.caramel" = "Caramel";
+
+"menu.screenshot.translate" = "Capture and Translate";
+"screenshot.translate" = "Translate";
+"screenshot.translate.selected" = "Translate Selection";
+"screenshot.translate.source" = "Original";
+"screenshot.translate.output" = "Translation";
+"screenshot.translate.target" = "Target language";
+"screenshot.translate.working" = "Translating…";
+"screenshot.translate.failed" = "Translation failed. Check your language downloads or choose a different target language and try again.";
+"screenshot.translate.hint" = "Edit the recognized text on the left, then click Translate.";
+"screenshot.translate.copy" = "Copy Translation";
+"screenshot.translate.local" = "Apple translates on this Mac. You may need to download languages the first time.";
+"screenshot.translate.requirement" = "On-device translation requires macOS 14.4 or later.";

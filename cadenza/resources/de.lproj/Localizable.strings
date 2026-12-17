@@ -1798,3 +1798,16 @@
 "skin.rose" = "Beere";
 "skin.lilac" = "Flieder";
 "skin.caramel" = "Karamell";
+
+"menu.screenshot.translate" = "Aufnehmen und übersetzen";
+"screenshot.translate" = "Übersetzen";
+"screenshot.translate.selected" = "Auswahl übersetzen";
+"screenshot.translate.source" = "Original";
+"screenshot.translate.output" = "Übersetzung";
+"screenshot.translate.target" = "Zielsprache";
+"screenshot.translate.working" = "Übersetzung läuft…";
+"screenshot.translate.failed" = "Übersetzung fehlgeschlagen. Prüfe die geladenen Sprachen oder wähle eine andere Zielsprache und versuche es erneut.";
+"screenshot.translate.hint" = "Bearbeite links den erkannten Text und klicke auf „Übersetzen“.";
+"screenshot.translate.copy" = "Übersetzung kopieren";
+"screenshot.translate.local" = "Apple übersetzt auf diesem Mac. Beim ersten Mal musst du eventuell Sprachen laden.";
+"screenshot.translate.requirement" = "Die lokale Übersetzung erfordert macOS 14.4 oder neuer.";

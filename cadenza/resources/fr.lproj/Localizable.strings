@@ -1798,3 +1798,16 @@
 "skin.rose" = "Framboise";
 "skin.lilac" = "Lilas";
 "skin.caramel" = "Caramel";
+
+"menu.screenshot.translate" = "Capturer et traduire";
+"screenshot.translate" = "Traduire";
+"screenshot.translate.selected" = "Traduire la sélection";
+"screenshot.translate.source" = "Original";
+"screenshot.translate.output" = "Traduction";
+"screenshot.translate.target" = "Langue cible";
+"screenshot.translate.working" = "Traduction en cours…";
+"screenshot.translate.failed" = "Échec de la traduction. Vérifiez les langues téléchargées ou choisissez une autre langue cible et réessayez.";
+"screenshot.translate.hint" = "Modifiez le texte reconnu à gauche, puis cliquez sur Traduire.";
+"screenshot.translate.copy" = "Copier la traduction";
+"screenshot.translate.local" = "Apple traduit sur ce Mac. Le téléchargement de langues peut être nécessaire à la première utilisation.";
+"screenshot.translate.requirement" = "La traduction locale nécessite macOS 14.4 ou une version ultérieure.";
