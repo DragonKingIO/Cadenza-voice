@@ -15,6 +15,9 @@ Each release is also published, with its package and checksum, on
 
 ### Fixed
 
+- The Close button stays within pinned screenshots as you zoom or rotate them. Esc and ⌘W close the focused pin.
+- Opening a result immediately after copying text preserves the crop for the Back button.
+- Automatic translation skips unsupported pairs such as English and British English.
 - Moving or resizing a selection discards pending recognition results for the old area.
 
 ## 1.3.10 — 2026-12-13

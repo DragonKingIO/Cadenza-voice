@@ -810,6 +810,51 @@ enum ScreenshotFixtures {
         c("贴图：旋转 4 圈等于原图，负数圈数按逆时针（红块到左下）", P.rotate(base, quarterTurns: 4).map { isRed(pixel($0, 2, 2)) } == true && P.rotate(base, quarterTurns: -1).map { isRed(pixel($0, 2, 57)) } == true)
         let manager = PinManager()
         c("贴图管理：初始为空", manager.count == 0 && !manager.anyClickThrough && !manager.hidden)
+        let sizes = [24, 30, 40, 80, 100, 160, 200, 240, 260, 400, 900]
+        c("贴图：横竖和极小窗口的关闭按钮均在图内", sizes.allSatisfy { w in sizes.allSatisfy { h in
+            let bounds = NSRect(x: 0, y: 0, width: w, height: h)
+            let button = P.closeFrame(in: bounds)
+            return bounds.contains(button) && button.width >= 16 && button.height >= 16
+        } })
+        let makeRouter = { OCRRouter(settings: ScreenshotSettings(), credentials: { _ in nil }, online: { false }) }
+        manager.pin(image: base, scale: 1, at: NSRect(x: 100, y: 100, width: 200, height: 80), router: makeRouter)
+        manager.pin(image: base, scale: 1, at: NSRect(x: 100, y: 200, width: 320, height: 128), router: makeRouter)
+        defer { manager.closeAll() }
+        guard let first = manager.windows.first, let pin = manager.windows.last, let view = pin.contentView,
+              let enter = NSEvent.enterExitEvent(with: .mouseEntered, location: .zero, modifierFlags: [], timestamp: 0,
+                   windowNumber: pin.windowNumber, context: nil, eventNumber: 0, trackingNumber: 0, userData: nil) else {
+            c("贴图：窗口就绪", false)
+            return
+        }
+        func visibleClose() -> NSButton? {
+            view.layoutSubtreeIfNeeded()
+            return view.subviews.compactMap { $0 as? NSButton }.first { !$0.isHidden }
+        }
+        func usable() -> Bool {
+            guard let b = visibleClose(), view.bounds.contains(b.frame), b.acceptsFirstMouse(for: nil),
+                  !b.mouseDownCanMoveWindow, view.hitTest(NSPoint(x: b.frame.midX, y: b.frame.midY)) === b else { return false }
+            return view.subviews.filter { $0 !== b }.allSatisfy { !$0.frame.intersects(b.frame) }
+        }
+        view.mouseEntered(with: enter)
+        c("贴图：首次点击可直接命中关闭按钮", usable())
+        pin.setZoom(0.6)
+        c("贴图：缩窄后工具栏不挤掉关闭按钮", usable())
+        pin.rotate()
+        c("贴图：悬停时旋转后仍可关闭", usable())
+        pin.setZoom(0.1)
+        c("贴图：缩至最小时仍能关闭", usable())
+        pin.setClickThrough(true)
+        c("贴图：穿透时隐藏不可点击的控件", manager.anyClickThrough && visibleClose() == nil)
+        manager.restoreInteraction()
+        view.mouseEntered(with: enter)
+        c("贴图：恢复交互后关闭按钮可用", !manager.anyClickThrough && usable())
+        visibleClose()?.performClick(nil)
+        c("贴图：关闭当前窗口不影响其他贴图", manager.count == 1 && manager.windows.first === first && !pin.isVisible)
+        if let esc = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                windowNumber: first.windowNumber, context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53) {
+            first.keyDown(with: esc)
+        }
+        c("贴图：Esc 关闭焦点窗口并移出列表", manager.count == 0 && !first.isVisible)
     }
 
     // MARK: 输出（复制 / 文件名 / 剪贴板隔离）

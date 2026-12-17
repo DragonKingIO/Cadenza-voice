@@ -29,7 +29,9 @@ On macOS 15 and later, compare the original and translation side by side. Edit a
 
 ### Pins
 
-Pin floats the picture above other windows. Scroll zooms, ⌥+scroll changes opacity, rotate by 90°, click-through, and a hover strip offers close and recognition on the pin. The menu can close all pins or hide / show them.
+Pin floats the picture above other windows. Hover over the image and click **Close** in its upper-right corner, double-click the picture, or right-click and choose **Close**. With the pin focused, Esc or ⌘W closes that pin. On narrow images, use the context menu to reach tools that no longer fit.
+
+Scroll to zoom, hold ⌥ while scrolling to change opacity, or rotate the picture in 90° steps. Click-through sends mouse clicks to the app underneath. To turn it off, open the menu bar panel and choose **Pinned Images → Make Clickable Again**. The same submenu can hide, show or close all pins.
 
 ## Recognition engines
 
