@@ -102,7 +102,7 @@ enum ScreenshotFixtures {
 
     static func run(_ check: (String, Bool) -> Void) {
         func c(_ name: String, _ ok: Bool) { check("Screenshot " + name, ok) }
-        geometry(c); objects(c); colors(c); renderer(c); canvas(c); ocrCore(c); providers(c); router(c); ocrPage(c); pins(c); outputs(c); settings(c); icons(c)
+        geometry(c); objects(c); colors(c); renderer(c); canvas(c); ocrCore(c); translation(c); providers(c); router(c); ocrPage(c); pins(c); outputs(c); settings(c); icons(c)
     }
 
     // MARK: 选区几何
@@ -483,6 +483,61 @@ enum ScreenshotFixtures {
 
     // MARK: OCR：阅读顺序、二维码
 
+    static func translation(_ c: (String, Bool) -> Void) {
+        let image = textImage("Meeting at 9 AM", size: 52)
+        var settings = ScreenshotSettings()
+        settings.ocrEngine = "baidu"; settings.ocrConsent["baidu"] = true; settings.ocrFallback = false
+        let transport = FakeTransport()
+        let router = OCRRouter(settings: settings, credentials: { _ in ["apikey":"a","secretkey":"b"] }, online: { true }, transport: transport)
+        let result = try? waitFor(30) { try await router.recognizeForAction(image, translate: true) }?.get()
+        c("截图翻译：即使已允许云端 OCR 也只在本机识别原图", result?.engine == "vision" && result?.text.lowercased().contains("meeting") == true && result?.text.contains("9") == true && transport.requests.isEmpty)
+        c("截图翻译：保留普通 OCR 的引擎设置", router.settings == settings)
+        var state = ScreenshotTranslation()
+        state.start("  ", target: "en")
+        c("空白截图不触发翻译", state.request == nil)
+        state.start(result?.text ?? "", target: "zh")
+        let first = state.request
+        c("翻译只接收识别文字和目标语言", first != nil && first?.source == result?.text && first?.target == "zh")
+        state.start("Edited", target: "fr")
+        let next = state.request
+        state.complete(first?.id ?? UUID(), text: "stale")
+        c("切换语言和编辑原文后不显示旧译文", state.output.isEmpty && next?.id == state.request?.id && next != nil)
+        state.complete(next?.id ?? UUID(), text: "Modifié")
+        c("当前译文可复制且不覆盖原文", state.output == "Modifié" && !state.failed && state.request == nil && next?.source == "Edited")
+        state.start("Retry", target: "ja")
+        state.complete(state.request?.id ?? UUID(), text: nil)
+        c("翻译失败清空旧译文并保留重试入口", state.failed && state.output.isEmpty && state.request == nil)
+        state.start("Cancelled", target: "en")
+        let cancelled = state.request
+        state.reset(); state.complete(cancelled?.id ?? UUID(), text: "late")
+        c("取消后丢弃迟到的翻译", !state.failed && state.output.isEmpty && state.request == nil)
+        let langs = ["en", "zh", "zh-TW", "ja"]
+        c("截图目标语言按界面匹配简繁体", ScreenshotTranslation.preferredTarget(for: "This is an English example.", ui: "zh-Hans", supported: langs) == "zh" && ScreenshotTranslation.preferredTarget(for: "This is an English example.", ui: "zh-Hant", supported: langs) == "zh-TW")
+        let english = "The meeting starts at nine tomorrow morning. Please bring the blue folder."
+        let variants = ["en", "en-GB", "zh", "zh-TW"]
+        c("英语原文不会自动翻译为英国英语", ScreenshotTranslation.preferredTarget(for: english, ui: "en", supported: variants, preferredLanguages: ["en-GB", "zh"]) == "zh")
+        c("英国英语界面不会给英文选中另一英语变体", ScreenshotTranslation.preferredTarget(for: english, ui: "en-GB", supported: variants, preferredLanguages: ["en"]) == "zh")
+        c("中文原文不会自动在简繁体之间翻译", ScreenshotTranslation.preferredTarget(for: "明天上午九点开会。请带上蓝色文件夹。", ui: "zh-Hant", supported: variants, preferredLanguages: ["zh-Hans"]) == "en")
+        c("系统没有可用语言时不启动翻译", ScreenshotTranslation.preferredTarget(for: "Hello", ui: "ja", supported: []).isEmpty)
+        guard let rig = CanvasRig() else { return }
+        let cv = rig.canvas
+        cv.testSetSelection(CGRect(x: 100,y: 100,width: 200,height: 100))
+        let lines = [OCRLine(text: "left",box: CGRect(x: 0.05,y: 0.7,width: 0.3,height: 0.2)),
+                     OCRLine(text: "right",box: CGRect(x: 0.6,y: 0.7,width: 0.3,height: 0.2)),
+                     OCRLine(text: "bottom",box: CGRect(x: 0.05,y: 0.2,width: 0.4,height: 0.2))]
+        let original = OCRResult(text: "left right\nbottom", lines: lines, engine: "vision")
+        var changes = 0
+        cv.onRecognizedSelectionChanged = { changes += 1 }
+        cv.showRecognition(lines)
+        c("OCR 未选择时翻译整张，保留同行间隔", original.forSelection(on: cv) == original)
+        rig.click(CGPoint(x: 130,y: 120))
+        c("点选后只翻译一项并刷新计数", original.forSelection(on: cv).text == "left" && changes == 1)
+        rig.click(CGPoint(x: 235,y: 120))
+        c("同行两项翻译时仍用空格连接", original.forSelection(on: cv).text == "left right" && changes == 2)
+        cv.hideRecognition()
+        c("关闭叠加后不复用旧选区", original.forSelection(on: cv) == original)
+    }
+
     static func ocrCore(_ c: (String, Bool) -> Void) {
         let lines = [OCRLine(text: "second", box: CGRect(x: 0.1, y: 0.40, width: 0.3, height: 0.1)),
                      OCRLine(text: "first-right", box: CGRect(x: 0.6, y: 0.81, width: 0.3, height: 0.1)),
@@ -755,6 +810,51 @@ enum ScreenshotFixtures {
         c("贴图：旋转 4 圈等于原图，负数圈数按逆时针（红块到左下）", P.rotate(base, quarterTurns: 4).map { isRed(pixel($0, 2, 2)) } == true && P.rotate(base, quarterTurns: -1).map { isRed(pixel($0, 2, 57)) } == true)
         let manager = PinManager()
         c("贴图管理：初始为空", manager.count == 0 && !manager.anyClickThrough && !manager.hidden)
+        let sizes = [24, 30, 40, 80, 100, 160, 200, 240, 260, 400, 900]
+        c("贴图：横竖和极小窗口的关闭按钮均在图内", sizes.allSatisfy { w in sizes.allSatisfy { h in
+            let bounds = NSRect(x: 0, y: 0, width: w, height: h)
+            let button = P.closeFrame(in: bounds)
+            return bounds.contains(button) && button.width >= 16 && button.height >= 16
+        } })
+        let makeRouter = { OCRRouter(settings: ScreenshotSettings(), credentials: { _ in nil }, online: { false }) }
+        manager.pin(image: base, scale: 1, at: NSRect(x: 100, y: 100, width: 200, height: 80), router: makeRouter)
+        manager.pin(image: base, scale: 1, at: NSRect(x: 100, y: 200, width: 320, height: 128), router: makeRouter)
+        defer { manager.closeAll() }
+        guard let first = manager.windows.first, let pin = manager.windows.last, let view = pin.contentView,
+              let enter = NSEvent.enterExitEvent(with: .mouseEntered, location: .zero, modifierFlags: [], timestamp: 0,
+                   windowNumber: pin.windowNumber, context: nil, eventNumber: 0, trackingNumber: 0, userData: nil) else {
+            c("贴图：窗口就绪", false)
+            return
+        }
+        func visibleClose() -> NSButton? {
+            view.layoutSubtreeIfNeeded()
+            return view.subviews.compactMap { $0 as? NSButton }.first { !$0.isHidden }
+        }
+        func usable() -> Bool {
+            guard let b = visibleClose(), view.bounds.contains(b.frame), b.acceptsFirstMouse(for: nil),
+                  !b.mouseDownCanMoveWindow, view.hitTest(NSPoint(x: b.frame.midX, y: b.frame.midY)) === b else { return false }
+            return view.subviews.filter { $0 !== b }.allSatisfy { !$0.frame.intersects(b.frame) }
+        }
+        view.mouseEntered(with: enter)
+        c("贴图：首次点击可直接命中关闭按钮", usable())
+        pin.setZoom(0.6)
+        c("贴图：缩窄后工具栏不挤掉关闭按钮", usable())
+        pin.rotate()
+        c("贴图：悬停时旋转后仍可关闭", usable())
+        pin.setZoom(0.1)
+        c("贴图：缩至最小时仍能关闭", usable())
+        pin.setClickThrough(true)
+        c("贴图：穿透时隐藏不可点击的控件", manager.anyClickThrough && visibleClose() == nil)
+        manager.restoreInteraction()
+        view.mouseEntered(with: enter)
+        c("贴图：恢复交互后关闭按钮可用", !manager.anyClickThrough && usable())
+        visibleClose()?.performClick(nil)
+        c("贴图：关闭当前窗口不影响其他贴图", manager.count == 1 && manager.windows.first === first && !pin.isVisible)
+        if let esc = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                windowNumber: first.windowNumber, context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53) {
+            first.keyDown(with: esc)
+        }
+        c("贴图：Esc 关闭焦点窗口并移出列表", manager.count == 0 && !first.isVisible)
     }
 
     // MARK: 输出（复制 / 文件名 / 剪贴板隔离）
@@ -821,6 +921,7 @@ enum ScreenshotFixtures {
         c("状态栏菜单：有截图项并显示快捷键", item != nil && item?.subtitleText == "⌃⇧A" && item?.isEnabled == true)
         let more = menu.items.first { $0.identifier?.rawValue == "screenshot.more" }?.submenu
         c("状态栏菜单：更多截图方式含全屏、延时 3/5/10 秒、重复上次区域、直接识字", more?.items.contains { $0.identifier?.rawValue == "screenshot.full" } == true && more?.items.first { $0.identifier?.rawValue == "screenshot.delay" }?.submenu?.items.map(\.tag) == [3, 5, 10] && more?.items.contains { $0.identifier?.rawValue == "screenshot.repeat" } == true && more?.items.first { $0.identifier?.rawValue == "screenshot.ocr" }?.subtitleText == "⌃⇧S")
+        c("状态栏菜单：截图并翻译可直达框选", more?.items.first { $0.identifier?.rawValue == "screenshot.translate" }?.action == NSSelectorFromString("startScreenshotTranslation"))
         c("状态栏菜单：没有贴图时不显示贴图菜单", !menu.items.contains { $0.identifier?.rawValue == "pins" })
         snapshot.pinCount = 2; snapshot.pinsClickThrough = true
         let pinMenu = NSMenu(); StatusMenuController.rebuild(pinMenu, s: snapshot, target: NSObject())
@@ -835,11 +936,32 @@ enum ScreenshotFixtures {
 
     static func icons(_ c: (String, Bool) -> Void) {
         let names = ScreenshotIcon.names
-        c("原创 SVG 图标全部打包进应用", names.count == 39 && names.allSatisfy { ScreenshotIcon.isOriginal($0) })
+        c("原创 SVG 图标全部打包进应用", names.count == 40 && names.allSatisfy { ScreenshotIcon.isOriginal($0) })
         c("图标可加载为模板图且有尺寸", names.allSatisfy { let i = ScreenshotIcon.image($0); return i.isTemplate && i.size.width > 0 && i.size.height > 0 })
         let sources = names.compactMap { n in Bundle.main.url(forResource: "shot-" + n, withExtension: "svg").flatMap { try? String(contentsOf: $0, encoding: .utf8) } }
         c("图标源文件：24×24 视图框，无文字、脚本或外部引用", sources.count == names.count && sources.allSatisfy { $0.contains("viewBox=\"0 0 24 24\"") && !$0.contains("<text") && !$0.contains("<script") && !$0.contains("href") && !$0.contains("<image") })
         c("图标彼此不同", Set(sources).count == names.count)
+        let yarn = names.map { ScreenshotArtwork.image($0, skin: .sky) }
+        c("截图彩色图标覆盖全部工具且复用缓存", zip(names, yarn).allSatisfy { name, icon in !icon.isTemplate && icon.size.width == 32 && icon === ScreenshotArtwork.image(name, skin: .sky) })
+        // A translucent white stroke outside the felt silhouette shows up on dark backgrounds.
+        c("五套截图图标均无半透明纯白描边", PlushSkin.allCases.allSatisfy { skin in
+            names.allSatisfy { name in
+                let icon = ScreenshotArtwork.image(name, skin: skin)
+                guard let image = icon.cgImage(forProposedRect: nil, context: nil, hints: nil),
+                      image.bitsPerPixel == 32, image.alphaInfo == .premultipliedLast,
+                      let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else { return false }
+                for y in 0..<image.height {
+                    for x in 0..<image.width {
+                        let i = y * image.bytesPerRow + x * 4
+                        let a = bytes[i+3]
+                        if (90...217).contains(a), bytes[i] == a, bytes[i+1] == a, bytes[i+2] == a { return false }
+                    }
+                }
+                return true
+            }
+        })
+        c("五套皮肤独立着色", Set(PlushSkin.allCases.compactMap { ScreenshotArtwork.image("translate", skin: $0).tiffRepresentation }).count == 5)
+        c("图标在工具栏内可区分", Set(ScreenshotIcon.toolOrder.compactMap { ScreenshotArtwork.image(ScreenshotIcon.toolIcon($0),skin: .sky).tiffRepresentation }).count == ScreenshotTool.allCases.count)
         c("每个工具都有图标、本地化名称和字母快捷键", ScreenshotTool.allCases.allSatisfy { ScreenshotIcon.names.contains(ScreenshotIcon.toolIcon($0)) && ScreenshotIcon.toolShortcuts[$0] != nil && L10n.tr(ScreenshotIcon.toolLabelKey($0)) != ScreenshotIcon.toolLabelKey($0) } && Set(ScreenshotIcon.toolOrder) == Set(ScreenshotTool.allCases))
         c("字母快捷键互不重复", Set(ScreenshotIcon.toolShortcuts.values).count == ScreenshotTool.allCases.count)
         c("标注形状与工具一一对应", ScreenshotIcon.tool(for: .mosaic(.zero)) == .mosaic && ScreenshotIcon.tool(for: .marker(.zero, 1)) == .marker && ScreenshotIcon.tool(for: .line(.zero, .zero)) == .arrow && ScreenshotIcon.tool(for: .highlighter([])) == .highlighter)
@@ -924,6 +1046,28 @@ enum ScreenshotPreview {
         print("text-styles written \(output)"); return 0
     }
 
+    /// A synthetic crop only. Opening the reader must never prompt for language downloads.
+    static func renderResult(output: String, dark: Bool) -> Int32 {
+        NSApplication.shared.setActivationPolicy(.prohibited)
+        let source = "The meeting starts at 9 AM."
+        let image = ScreenshotFixtures.textImage(source)
+        guard let result = try? ScreenshotFixtures.waitFor(30, { try await VisionOCREngine().recognize(image) })?.get(), !result.isEmpty else { return 2 }
+        let frame = NSRect(x: 0, y: 0, width: 760, height: 454)
+        let window = NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        let host = NSHostingView(rootView: OCRResultView(result: result, thumbnail: ScreenshotRenderer.nsImage(image, scale: 1), back: {}, close: {}))
+        window.contentView = host
+        window.setContentSize(frame.size)
+        host.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 1.2))
+        host.layoutSubtreeIfNeeded()
+        guard let rep = host.bitmapImageRepForCachingDisplay(in: frame) else { return 3 }
+        host.cacheDisplay(in: frame, to: rep)
+        guard let data = rep.representation(using: .png, properties: [:]) else { return 4 }
+        do { try data.write(to: URL(fileURLWithPath: output)) } catch { return 5 }
+        return 0
+    }
+
     /// 所有图标的图样表（按网格排列，放大显示，便于检查造型）
     static func renderIcons(output: String, dark: Bool) -> Int32 {
         NSApplication.shared.setActivationPolicy(.prohibited)
@@ -936,8 +1080,7 @@ enum ScreenshotPreview {
         for (i, name) in names.enumerated() {
             let col = i % columns, row = i / columns
             let x = CGFloat(col) * cell, y = size.height - CGFloat(row + 1) * (cell + 18)
-            let icon = ScreenshotIcon.image(name).copy() as! NSImage
-            icon.lockFocus(); tint.set(); NSRect(origin: .zero, size: icon.size).fill(using: .sourceAtop); icon.unlockFocus()
+            let icon = ScreenshotArtwork.image(name, skin: PlushTheme.shared.skin)
             icon.draw(in: NSRect(x: x + 22, y: y + 30, width: 86, height: 86))
             (name as NSString).draw(at: NSPoint(x: x + 22, y: y + 6), withAttributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: tint.withAlphaComponent(0.6)])
         }

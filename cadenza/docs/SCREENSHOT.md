@@ -10,18 +10,28 @@ Naming: **Settings → Speech** is the voice-input engine (speech to text). **Se
 2. Drag an area, or click a window to select it. Corner marks and edge bars resize it; dragging inside moves it. Shift keeps a square / locks the aspect ratio. A loupe shows pixel colour: **C** copies it (Shift switches HEX / RGB).
 3. **Tool strip** (vertical, beside the selection, two columns): rectangle `R`, ellipse `O`, arrow `A`, pen `P`, highlighter `H`, number marker `N`, text `T`, mosaic `M`, blur `B`, eraser `E`; undo / redo; delete when a mark is selected. Marks stay editable: select, move, resize, restyle, delete. Up to 100 undo steps.
 4. **Options capsule** (below the action bar, appears for the chosen tool): fill or outline, arrow style, text style, three thickness steps drawn as glyphs, and **eight colour swatches** (red, orange, yellow, green, blue, purple, black, white). It only shows the options that tool uses.
-5. **Action capsule** (below the selection, with words): *Recognize Text*, *Pin*, *Save*, and the main action *Copy*, plus close.
+5. **Action capsule** (below the selection, with words): *Recognize Text*, *Translate*, *Pin*, *Save*, and the main action *Copy*, plus close.
 6. Esc leaves; Return or ⌘C copies; ⌘S saves; ⌘Z / ⇧⌘Z undo / redo; right-click clears the selection.
 
 More ways, from the menu: full screen, delayed (3 / 5 / 10 s), repeat last area, and *Screenshot and copy text* (optional second shortcut, no selection UI beyond the area).
 
 ### Recognition
 
-*Recognize Text* shows each recognized line over the picture like selectable text: click lines, ⌘A selects all, *Copy* copies the selection. QR and bar codes found in the area are listed with Copy / Open. *Open window* shows the full result.
+*Recognize Text* shows each recognized line over the picture like selectable text: click lines, ⌘A selects all, *Copy* copies the selection. QR and bar codes found in the area are listed with Copy / Open. *Open window* shows the selected lines, or the full result if no lines are selected.
+
+### Translate a screenshot
+
+Select an area and click **Translate**, or choose **Capture and Translate** from the menu bar and drag over the text. You can also translate a pinned image. Direct translation reads the image locally with Apple Vision or your selected PP-OCR model.
+
+For individual lines, click **Recognize Text**, select the lines, then choose **Translate Selection**. This first recognition step uses your configured OCR engine, including a cloud provider if you have enabled uploads.
+
+On macOS 15 and later, compare the original and translation side by side. Edit any OCR mistakes and click **Translate** again, change the target language or copy the translation. macOS 14.4 through 14.x uses the system translation panel. Earlier systems still support OCR. Apple may ask to download languages on first use. Available languages depend on macOS. Screenshot translation needs no API key and leaves voice translation settings unchanged.
 
 ### Pins
 
-Pin floats the picture above other windows. Scroll zooms, ⌥+scroll changes opacity, rotate by 90°, click-through, and a hover strip offers close and recognition on the pin. The menu can close all pins or hide / show them.
+Pin floats the picture above other windows. Hover over the image and click **Close** in its upper-right corner, double-click the picture, or right-click and choose **Close**. With the pin focused, Esc or ⌘W closes that pin. On narrow images, use the context menu to reach tools that no longer fit.
+
+Scroll to zoom, hold ⌥ while scrolling to change opacity, or rotate the picture in 90° steps. Click-through sends mouse clicks to the app underneath. To turn it off, open the menu bar panel and choose **Pinned Images → Make Clickable Again**. The same submenu can hide, show or close all pins.
 
 ## Recognition engines
 

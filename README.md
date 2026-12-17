@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="cadenza/docs/branding/readme/recording.png" width="180" alt="Plush recording indicator"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.10"><b>v1.3.10</b></a> · Choose one of five palettes in <b>General → Plush themes</b>. The icons, menu bar panel and recording waveform change together.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.11"><b>v1.3.11</b></a> · Select a screenshot area and click <b>Translate</b>. Apple translates on your Mac with macOS 14.4 or later. You may need to download languages first.
 </p>
 
 ## <img src="cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Your first dictation

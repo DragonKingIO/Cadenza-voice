@@ -5,6 +5,21 @@ What changed in each version, for people who use Cadenza. The format follows
 Each release is also published, with its package and checksum, on
 [GitHub Releases](https://github.com/DragonKingIO/Cadenza-voice/releases).
 
+## 1.3.11 — 2026-12-17
+
+### Added
+
+- Translate a screenshot, a pinned image or selected lines with Apple’s on-device translation on macOS 14.4 or later. The first use may require language downloads.
+- On macOS 15 and later, compare the original with the translation, correct OCR mistakes, choose another target language and copy the translation.
+- Screenshot tools now use felt icons in all five theme colours, with clean edges on light and dark backgrounds.
+
+### Fixed
+
+- The Close button stays within pinned screenshots as you zoom or rotate them. Esc and ⌘W close the focused pin.
+- Opening a result immediately after copying text preserves the crop for the Back button.
+- Automatic translation skips unsupported pairs such as English and British English.
+- Moving or resizing a selection discards pending recognition results for the old area.
+
 ## 1.3.10 — 2026-12-13
 
 ### Added

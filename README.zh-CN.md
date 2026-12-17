@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-zh.mp4"><img src="cadenza/docs/branding/readme/recording.png" width="180" alt="毛绒录音声波"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.10"><b>v1.3.10</b></a> · 在<b>通用 → 毛绒皮肤</b>里选择五套配色之一，图标、菜单栏面板和录音声波会一起换色。
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.11"><b>v1.3.11</b></a> · 框选截图，点<b>翻译</b>，即可使用苹果本机翻译。需要 macOS 14.4 或更高版本，首次使用可能需要下载语言包。
 </p>
 
 ## <img src="cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 第一次听写

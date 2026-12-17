@@ -63,6 +63,7 @@ final class ScreenshotCanvasView: NSView, NSTextFieldDelegate {
     var onSelectionBegan: ((ScreenshotCanvasView) -> Void)?
     /// finished == false 表示正在拖动
     var onSelectionChanged: ((ScreenshotCanvasView, Bool) -> Void)?
+    var onRecognizedSelectionChanged: (() -> Void)?
     var onObjectsChanged: (() -> Void)?
     /// 选中（或取消选中）某个标注：控制器据此把调色板同步成它的样式
     var onObjectSelected: ((AnnotationObject?) -> Void)?
@@ -215,7 +216,7 @@ final class ScreenshotCanvasView: NSView, NSTextFieldDelegate {
     }
 
     /// 跟随系统强调色（用户可在系统设置里更改）
-    private var accent: CGColor { NSColor.controlAccentColor.usingColorSpace(.sRGB)?.cgColor ?? CGColor(srgbRed: 0.0, green: 0.48, blue: 1, alpha: 1) }
+    private var accent: CGColor { PlushSkin.rgb(PlushTheme.shared.skin.palette.thread).cgColor }
     private func stroke(_ r: CGRect, _ ctx: CGContext, width: CGFloat) {
         ctx.setStrokeColor(accent); ctx.setLineWidth(width); ctx.stroke(r)
     }
@@ -263,7 +264,7 @@ final class ScreenshotCanvasView: NSView, NSTextFieldDelegate {
     private func drawRecognition(_ ctx: CGContext) {
         guard let boxes = recognition else { return }
         for b in boxes {
-            ctx.setFillColor(NSColor.controlAccentColor.withAlphaComponent(b.selected ? 0.42 : 0.16).cgColor)
+            ctx.setFillColor(accent.copy(alpha: b.selected ? 0.34 : 0.13) ?? accent)
             ctx.addPath(CGPath(roundedRect: b.rect.insetBy(dx: -2, dy: -1), cornerWidth: 3, cornerHeight: 3, transform: nil)); ctx.fillPath()
             if b.selected { ctx.setStrokeColor(accent); ctx.setLineWidth(1.2); ctx.stroke(b.rect.insetBy(dx: -2, dy: -1)) }
         }
@@ -692,7 +693,8 @@ final class ScreenshotCanvasView: NSView, NSTextFieldDelegate {
 
     private func recognitionToggle(at p: CGPoint, extendOnly: Bool = false) {
         guard var boxes = recognition, let index = boxes.firstIndex(where: { $0.rect.insetBy(dx: -3, dy: -2).contains(p) }) else { return }
-        if extendOnly { boxes[index].selected = true } else { boxes[index].selected.toggle() }
-        recognition = boxes; needsDisplay = true
+        if extendOnly && boxes[index].selected { return }
+        boxes[index].selected.toggle()
+        recognition = boxes; needsDisplay = true; onRecognizedSelectionChanged?()
     }
 }

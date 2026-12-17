@@ -6,6 +6,7 @@ enum ScreenshotLaunch: Equatable {
     case interactive          // 框选区域（默认）
     case fullScreen           // 鼠标所在屏幕整屏
     case repeatLast           // 再次框住上一次的区域
+    case translate
     case directOCR            // 框选后不出工具栏，直接识别文字并复制
 }
 
@@ -30,8 +31,14 @@ final class ScreenshotController {
     private var actionBar: NSHostingView<ScreenshotActionBarView>?
     private var launch: ScreenshotLaunch = .interactive
     private var layoutScheduled = false
+    private weak var review: NSPanel?
+    // Only a copy that is still the last action may dismiss the capture.
+    private var pendingCopyFinish: DispatchWorkItem? {
+        willSet { pendingCopyFinish?.cancel() }
+    }
     private var lastResult: OCRResult?
     private var lastImage: CGImage?
+    private var recognizedRegion: CGRect?
     private var lastRegion: (displayID: CGDirectDisplayID, rect: CGRect)?
     private var recognitionTask: Task<Void, Never>?
     /// 工具栏视图四周为阴影预留的空白（点）
@@ -42,7 +49,9 @@ final class ScreenshotController {
     // MARK: 开始
 
     func start(_ mode: ScreenshotLaunch = .interactive, delay: TimeInterval = 0) {
-        guard !isActive, !counting, canStart() else { return }
+        guard !counting, canStart() else { return }
+        if let review, isActive { review.makeKeyAndOrderFront(nil); return }
+        guard !isActive else { return }
         guard ScreenCapturePermission.granted else {
             ScreenCapturePermission.request()
             ScreenshotOutputs.alert(title: L10n.tr("screenshot.perm.title"), message: L10n.format("screenshot.perm.message", Brand.name), openSettings: true)
@@ -82,6 +91,7 @@ final class ScreenshotController {
             canvas.directMode = launch == .directOCR
             canvas.onSelectionBegan = { [weak self] c in self?.selectionBegan(on: c) }
             canvas.onSelectionChanged = { [weak self] c, finished in self?.selectionChanged(c, finished: finished) }
+            canvas.onRecognizedSelectionChanged = { [weak self] in self?.refreshRecognitionSummary() }
             canvas.onObjectsChanged = { [weak self] in self?.syncHistoryState() }
             canvas.onObjectSelected = { [weak self] object in self?.objectSelected(object) }
             canvas.onKeyCommand = { [weak self] command in self?.handle(command) }
@@ -106,7 +116,7 @@ final class ScreenshotController {
         case .repeatLast:
             if let last = lastRegion, let canvas = canvases.first(where: { ScreenshotCapture.displayID(of: $0.display.screen) == last.displayID }) { canvas.presetSelection(last.rect) }
             else { CountdownHUD.toast(L10n.tr("screenshot.repeat.none")); finish() }
-        case .interactive, .directOCR: break
+        case .interactive, .directOCR, .translate: break
         }
     }
 
@@ -119,12 +129,24 @@ final class ScreenshotController {
     }
 
     private func selectionChanged(_ canvas: ScreenshotCanvasView, finished: Bool) {
+        pendingCopyFinish = nil
+        // A crop can change while Vision is running. Never reuse its old text at new coordinates.
+        if !finished || recognizedRegion != canvas.selection {
+            recognitionTask?.cancel(); recognitionTask = nil
+            model.recognizing = false; model.message = ""; model.recognition = nil
+            lastResult = nil; lastImage = nil; recognizedRegion = nil
+            canvas.hideRecognition()
+        }
         guard finished else { palette?.isHidden = true; actionBar?.isHidden = true; return }
         guard let sel = canvas.selection else {          // 选区被取消：恢复所有屏幕
             canvases.forEach { $0.locked = false }; active = nil; removeToolbars(); model.canUndo = false; model.canRedo = false; model.recognition = nil; return
         }
         if let id = ScreenshotCapture.displayID(of: canvas.display.screen) { lastRegion = (id, sel) }
         if launch == .directOCR { runDirectOCR(on: canvas); return }
+        if launch == .translate {
+            launch = .interactive
+            recognize(translate: true)
+        }
         showToolbar(on: canvas)
     }
 
@@ -176,6 +198,11 @@ final class ScreenshotController {
         model.onDelete = { [weak self] in self?.active?.deleteSelected() }
         model.onSave = { [weak self] in self?.save() }
         model.onPin = { [weak self] in self?.pin() }
+        model.onTranslate = { [weak self] in
+            guard let self else { return }
+            if self.model.recognition != nil { self.openResultWindow(translate: true) }
+            else { self.recognize(translate: true) }
+        }
         model.onOCR = { [weak self] in self?.recognize() }
         model.onCancel = { [weak self] in self?.finish() }
         model.onConfirm = { [weak self] in self?.confirm() }
@@ -261,28 +288,29 @@ final class ScreenshotController {
 
     // MARK: 文字识别
 
-    func recognize() {
+    func recognize(translate: Bool = false) {
         guard let canvas = active, !model.recognizing, let image = canvas.cleanImage() else { return }
         canvas.commitEditor()
+        recognizedRegion = canvas.selection
         model.recognizing = true; model.message = ""
         scheduleLayout()
         let router = makeRouter(settings())
         recognitionTask = Task { @MainActor [weak self] in
             do {
-                let result = try await router.recognize(image)
-                guard let self, self.isActive, self.active === canvas else { return }
+                let result = try await router.recognizeForAction(image, translate: translate)
+                guard !Task.isCancelled, let self, self.isActive, self.active === canvas, self.recognizedRegion == canvas.selection else { return }
                 self.model.recognizing = false
                 self.lastResult = result; self.lastImage = image
                 if result.hasBoxes {
                     canvas.showRecognition(result.lines)
                     self.refreshRecognitionSummary(result)
                 } else {
-                    self.openResultWindow()
-                    self.model.recognition = RecognitionSummary(lineCount: result.lines.count, engineNote: Self.engineNote(result), codes: result.codes, hasOverlay: false)
+                    self.model.recognition = RecognitionSummary(lineCount: result.isEmpty ? 0 : max(1, result.lines.count), engineNote: Self.engineNote(result), codes: result.codes, hasOverlay: false)
                 }
                 self.scheduleLayout()
+                if translate || !result.hasBoxes { self.openResultWindow(translate: translate) }
             } catch {
-                guard let self, self.isActive else { return }
+                guard !Task.isCancelled, let self, self.isActive, self.active === canvas else { return }
                 self.model.recognizing = false
                 self.model.message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 self.scheduleLayout()
@@ -304,32 +332,54 @@ final class ScreenshotController {
     }
 
     private func leaveRecognition() {
+        pendingCopyFinish = nil
+        lastResult = nil; lastImage = nil; recognizedRegion = nil
         active?.hideRecognition(); model.recognition = nil; model.message = ""; scheduleLayout()
     }
 
     private func copyRecognizedText() {
         guard let canvas = active else { return }
-        let text = canvas.recognitionActive ? canvas.recognizedText() : (lastResult?.text ?? "")
+        let text = lastResult?.forSelection(on: canvas).text ?? ""
         guard !text.isEmpty else { return }
         NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string)     // 用户点击“复制文字”
         canvas.showToast(L10n.tr("screenshot.ocr.copied"))
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in self?.finish() }
+        let dismiss = DispatchWorkItem { [weak self, weak canvas] in
+            guard let self, let canvas, self.active === canvas else { return }
+            self.finish()
+        }
+        pendingCopyFinish = dismiss
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7, execute: dismiss)
     }
 
-    private func openResultWindow() {
+    private func openResultWindow(translate: Bool = false) {
         guard let canvas = active, let result = lastResult, let image = lastImage, let frame = screenFrame(of: canvas) else { return }
-        OCRResultWindow.show(result, thumbnail: ScreenshotRenderer.nsImage(image, scale: canvas.display.scale), near: frame)
+        pendingCopyFinish = nil
+        // The capture panels sit above normal windows. Hide them while reviewing text.
+        panels.forEach { $0.orderOut(nil) }
+        NSCursor.arrow.set()
+        let selected = result.forSelection(on: canvas)
+        review = OCRResultWindow.show(selected, thumbnail: ScreenshotRenderer.nsImage(image, scale: canvas.display.scale),
+                             near: frame, translate: translate, onReturn: { [weak self, weak canvas] in
+            guard let self, let canvas, self.active === canvas else { return }
+            self.review = nil
+            self.panels.forEach { $0.orderFrontRegardless() }
+            canvas.window?.makeKey(); canvas.window?.makeFirstResponder(canvas)
+        }, onFinish: { [weak self, weak canvas] in
+            if let canvas, self?.active === canvas { self?.finish() }
+        })
     }
 
     /// “截图并直接识字”：框选完成后不出工具栏，识别完把文字放进剪贴板
     private func runDirectOCR(on canvas: ScreenshotCanvasView) {
         guard let image = canvas.cleanImage() else { finish(); return }
+        recognitionTask?.cancel()
         let router = makeRouter(settings())
         canvas.showToast(L10n.tr("screenshot.ocr.running"), seconds: 30)
-        Task { @MainActor [weak self] in
+        recognitionTask = Task { @MainActor [weak self] in
             var message: String
             do {
                 let result = try await router.recognize(image)
+                guard !Task.isCancelled, self?.active === canvas else { return }
                 let text = result.isEmpty ? (result.codes.first?.payload ?? "") : result.text
                 if text.isEmpty { message = L10n.tr("screenshot.ocr.empty") }
                 else {
@@ -338,9 +388,10 @@ final class ScreenshotController {
                     if result.fallbackReason != nil { message += " · " + L10n.tr("screenshot.ocr.usedLocal") }
                 }
             } catch { message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
-            guard let self, self.isActive else { return }
+            guard !Task.isCancelled, let self, self.isActive, self.active === canvas else { return }
             canvas.showToast(message, seconds: 1.4)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { [weak self] in self?.finish() }
+            try? await Task.sleep(nanoseconds: 1_400_000_000)
+            if !Task.isCancelled && self.active === canvas { self.finish() }
         }
     }
 
@@ -349,10 +400,13 @@ final class ScreenshotController {
     func finish() {
         guard isActive else { return }
         isActive = false
+        pendingCopyFinish = nil
+        review = nil
         recognitionTask?.cancel(); recognitionTask = nil
         removeToolbars()
         panels.forEach { $0.contentView = nil; $0.orderOut(nil) }
         panels.removeAll(); canvases.removeAll(); active = nil
+        lastResult = nil; lastImage = nil; recognizedRegion = nil
         model.tool = nil; model.recognizing = false; model.message = ""; model.recognition = nil; model.selectedTool = nil
         NSCursor.arrow.set()
     }

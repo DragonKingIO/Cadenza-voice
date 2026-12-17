@@ -576,3 +576,22 @@ enum OCRTestImage {
         return ctx.makeImage()
     }
 }
+
+extension OCRRouter {
+    /// Direct translation uses a local OCR engine even if ordinary OCR has a cloud provider.
+    func recognizeForAction(_ image: CGImage, translate: Bool) async throws -> OCRResult {
+        guard translate else { return try await recognize(image) }
+        var device = self
+        if device.settings.ocrEngine != PaddleOCREngine.engineID { device.settings.ocrEngine = "vision" }
+        return try await device.recognize(image)
+    }
+}
+
+extension OCRResult {
+    func forSelection(on canvas: ScreenshotCanvasView) -> OCRResult {
+        guard let boxes = canvas.recognition, boxes.count == lines.count, boxes.contains(where: \.selected) else { return self }
+        let picked = zip(lines, boxes).compactMap { $1.selected ? $0 : nil }
+        let layout = OCRLayout.join(picked)
+        return OCRResult(text: layout.text, lines: layout.ordered, engine: engine, codes: [], fallbackReason: fallbackReason)
+    }
+}
