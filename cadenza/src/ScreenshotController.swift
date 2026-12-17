@@ -32,6 +32,10 @@ final class ScreenshotController {
     private var launch: ScreenshotLaunch = .interactive
     private var layoutScheduled = false
     private weak var review: NSPanel?
+    // Only a copy that is still the last action may dismiss the capture.
+    private var pendingCopyFinish: DispatchWorkItem? {
+        willSet { pendingCopyFinish?.cancel() }
+    }
     private var lastResult: OCRResult?
     private var lastImage: CGImage?
     private var recognizedRegion: CGRect?
@@ -125,6 +129,7 @@ final class ScreenshotController {
     }
 
     private func selectionChanged(_ canvas: ScreenshotCanvasView, finished: Bool) {
+        pendingCopyFinish = nil
         // A crop can change while Vision is running. Never reuse its old text at new coordinates.
         if !finished || recognizedRegion != canvas.selection {
             recognitionTask?.cancel(); recognitionTask = nil
@@ -327,6 +332,7 @@ final class ScreenshotController {
     }
 
     private func leaveRecognition() {
+        pendingCopyFinish = nil
         lastResult = nil; lastImage = nil; recognizedRegion = nil
         active?.hideRecognition(); model.recognition = nil; model.message = ""; scheduleLayout()
     }
@@ -337,11 +343,17 @@ final class ScreenshotController {
         guard !text.isEmpty else { return }
         NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string)     // 用户点击“复制文字”
         canvas.showToast(L10n.tr("screenshot.ocr.copied"))
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in if self?.active === canvas { self?.finish() } }
+        let dismiss = DispatchWorkItem { [weak self, weak canvas] in
+            guard let self, let canvas, self.active === canvas else { return }
+            self.finish()
+        }
+        pendingCopyFinish = dismiss
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7, execute: dismiss)
     }
 
     private func openResultWindow(translate: Bool = false) {
         guard let canvas = active, let result = lastResult, let image = lastImage, let frame = screenFrame(of: canvas) else { return }
+        pendingCopyFinish = nil
         // The capture panels sit above normal windows. Hide them while reviewing text.
         panels.forEach { $0.orderOut(nil) }
         NSCursor.arrow.set()
@@ -388,6 +400,7 @@ final class ScreenshotController {
     func finish() {
         guard isActive else { return }
         isActive = false
+        pendingCopyFinish = nil
         review = nil
         recognitionTask?.cancel(); recognitionTask = nil
         removeToolbars()

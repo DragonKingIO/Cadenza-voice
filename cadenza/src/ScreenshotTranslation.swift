@@ -29,7 +29,8 @@ struct ScreenshotTranslation {
         failed = output.isEmpty
     }
 
-    static func preferredTarget(for text: String, ui: String, supported: [String]) -> String {
+    static func preferredTarget(for text: String, ui: String, supported: [String],
+                                preferredLanguages: [String] = Locale.preferredLanguages) -> String {
         func match(_ code: String) -> String? {
             let language = Locale.Language(identifier: code)
             return supported.first { $0 == language.minimalIdentifier }
@@ -41,8 +42,11 @@ struct ScreenshotTranslation {
         detector.processString(text)
         guard let source = detector.dominantLanguage,
               (detector.languageHypotheses(withMaximum: 1)[source] ?? 0) > 0.8,
-              let detected = match(source.rawValue), detected == preferred else { return preferred }
-        return (["en"] + Locale.preferredLanguages + ["zh-Hans"]).compactMap(match).first { $0 != detected } ?? preferred
+              let detected = Locale.Language(identifier: source.rawValue).languageCode,
+              detected == Locale.Language(identifier: preferred).languageCode else { return preferred }
+        // Apple cannot translate between variants of one language, e.g. en and en-GB.
+        let choices = (["en"] + preferredLanguages + ["zh-Hans"]).compactMap(match) + supported
+        return choices.first { Locale.Language(identifier: $0).languageCode != detected } ?? preferred
     }
 }
 

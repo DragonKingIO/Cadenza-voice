@@ -513,6 +513,11 @@ enum ScreenshotFixtures {
         c("取消后丢弃迟到的翻译", !state.failed && state.output.isEmpty && state.request == nil)
         let langs = ["en", "zh", "zh-TW", "ja"]
         c("截图目标语言按界面匹配简繁体", ScreenshotTranslation.preferredTarget(for: "This is an English example.", ui: "zh-Hans", supported: langs) == "zh" && ScreenshotTranslation.preferredTarget(for: "This is an English example.", ui: "zh-Hant", supported: langs) == "zh-TW")
+        let english = "The meeting starts at nine tomorrow morning. Please bring the blue folder."
+        let variants = ["en", "en-GB", "zh", "zh-TW"]
+        c("英语原文不会自动翻译为英国英语", ScreenshotTranslation.preferredTarget(for: english, ui: "en", supported: variants, preferredLanguages: ["en-GB", "zh"]) == "zh")
+        c("英国英语界面不会给英文选中另一英语变体", ScreenshotTranslation.preferredTarget(for: english, ui: "en-GB", supported: variants, preferredLanguages: ["en"]) == "zh")
+        c("中文原文不会自动在简繁体之间翻译", ScreenshotTranslation.preferredTarget(for: "明天上午九点开会。请带上蓝色文件夹。", ui: "zh-Hant", supported: variants, preferredLanguages: ["zh-Hans"]) == "en")
         c("系统没有可用语言时不启动翻译", ScreenshotTranslation.preferredTarget(for: "Hello", ui: "ja", supported: []).isEmpty)
         guard let rig = CanvasRig() else { return }
         let cv = rig.canvas
