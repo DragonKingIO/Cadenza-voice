@@ -40,8 +40,14 @@ enum SpeechEnhancerFixtures {
         let noisy = zip(bursts(seconds: 4, amplitude: 0.02), noise(count: clean.count, sigma: 0.012, seed: 6)).map { $0 + $1 }
         c("estimated SNR: clean is high, a noisy room is low", SpeechEnhancer.estimatedSNR(mild) > 30 && SpeechEnhancer.estimatedSNR(noisy) < 12)
 
-        // A clean recording is only high-passed
-        c("a clean recording is left alone apart from the high-pass", SpeechEnhancer.enhance(mild).count == mild.count && { let e = SpeechEnhancer.enhance(mild); var d: Float = 0; for i in 2000..<(mild.count - 2000) { d = max(d, abs(e[i] - SpeechEnhancer.highPass(mild)[i])) }; return d < 1e-6 }())
+        // Compare every interior sample, filtering the reference signal only once.
+        let reference = SpeechEnhancer.highPass(mild)
+        let cleanOutput = SpeechEnhancer.enhance(mild)
+        let lengthsMatch = cleanOutput.count == mild.count && reference.count == mild.count
+        let matchesReference = lengthsMatch && (2000..<(mild.count - 2000)).allSatisfy { i in
+            abs(cleanOutput[i] - reference[i]) < 1e-6
+        }
+        c("a clean recording is left alone apart from the high-pass", matchesReference)
 
         // A noisy recording: the room gets quieter, the speech stays
         let enhanced = SpeechEnhancer.subtract(noisy)

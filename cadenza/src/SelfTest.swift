@@ -8,8 +8,15 @@ import Carbon.HIToolbox
 enum SelfTest {
     private static var failures = 0
     private static var checks = 0
+    private static var lastCheck = DispatchTime.now()
 
     private static func check(_ name: String, _ cond: Bool) {
+        let now = DispatchTime.now()
+        if now >= lastCheck + 5 {
+            let seconds = (now.uptimeNanoseconds - lastCheck.uptimeNanoseconds) / 1_000_000_000
+            print("[selftest] slow interval before check \(checks + 1): \(seconds)s")
+        }
+        lastCheck = now
         checks += 1
         print("[selftest] \(cond ? "PASS" : "FAIL"): \(name)")
         if !cond { failures += 1 }
@@ -21,9 +28,14 @@ enum SelfTest {
 
     static func run() -> Int32 {
         print("[selftest] start")
-        // The remote event probe pumps the main run loop under a deadline.
-        // Run it before unrelated fixtures can enqueue work on that same queue.
+        lastCheck = .now()
+        // These event and recorder probes drive the main run loop under deadlines.
+        // Keep them together before unrelated fixtures can enqueue UI work.
         HardwareRemoteFixtures.run(check)
+        testRapidSessions()
+        testHotkeyReleaseInsertion()
+        testSilenceAndOwnTargets()
+        testRemainingLifecycle()
         ASRFixtures.run(check)
         DeepgramFixtures.run(check)
         ASRSettingsFixtures.run(check)
@@ -74,10 +86,6 @@ enum SelfTest {
         check("无效选区拒绝写入", TextInserter.expectedValue(before:"abc",selection:CFRange(location:4,length:0),inserted:"x") == nil)
         testHotkeyRegister()
         testSessionFlow()
-        testRapidSessions()
-        testHotkeyReleaseInsertion()
-        testSilenceAndOwnTargets()
-        testRemainingLifecycle()
         testIllustrationSignal()
         testAppearanceConfiguration()
         testDualShortcuts()
