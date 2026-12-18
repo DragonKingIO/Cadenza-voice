@@ -5,7 +5,7 @@ What changed in each version, for people who use Cadenza. The format follows
 Each release is also published, with its package and checksum, on
 [GitHub Releases](https://github.com/DragonKingIO/Cadenza-voice/releases).
 
-## 1.3.11 — 2026-12-17
+## 1.3.11 — 2026-12-18
 
 ### Added
 
