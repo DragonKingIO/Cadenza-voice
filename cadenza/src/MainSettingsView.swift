@@ -1230,6 +1230,11 @@ struct PrivacyView: View {
     /// 文字识别：用本机，或会把所选区域上传到哪个服务
     var ocrUploadText: String {
         let s = model.screenshotSettings
+        if s.ocrEngine == ShotService.visionID, !s.translation.imagePermission.isEmpty,
+           s.translation.permission(model.llmProfiles, image: true) == s.translation.imagePermission,
+           let p = model.llmProfiles.first(where: { $0.id == s.translation.visionProfile }), !p.isLocal {
+            return L10n.format("ocr.privacy.row.cloud", p.name)
+        }
         if let provider = OCRProvider(rawValue: s.ocrEngine), s.ocrConsent[provider.rawValue] == true, OCRCredentialStore.has(provider) { return L10n.format("ocr.privacy.row.cloud", provider.title) }
         return L10n.tr("ocr.privacy.row.local")
     }

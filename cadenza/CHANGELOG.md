@@ -5,6 +5,19 @@ What changed in each version, for people who use Cadenza. The format follows
 Each release is also published, with its package and checksum, on
 [GitHub Releases](https://github.com/DragonKingIO/Cadenza-voice/releases).
 
+## 1.3.12 — 2026-12-20
+
+### Added
+
+- Read translations directly on screenshots and pinned images, compare with the original and copy or save the result. Choose the target language and font in Text Recognition settings.
+- Keep Apple translation as the default, or choose DeepL or a compatible AI model. Text translation and image OCR have separate permissions.
+- Open recognized text in an editable window. A custom vision model can read the selected area when you allow image sharing.
+
+### Improved
+
+- Longer translations wrap into available space around text. The layout checks for nearby labels, icons and column dividers.
+- Translated images follow local gradients and repeated textures. Rendering runs away from the main UI thread.
+
 ## 1.3.11 — 2026-12-18
 
 ### Added

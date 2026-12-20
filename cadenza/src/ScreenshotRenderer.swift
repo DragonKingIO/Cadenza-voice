@@ -161,7 +161,7 @@ enum ScreenshotRenderer {
     // MARK: 导出
 
     /// 导出：把整屏图片按选区裁剪并叠加标注，输出像素与屏幕物理像素一一对应
-    static func render(display: CGImage, effects: ScreenshotEffects?, selection: CGRect, scale: CGFloat, objects: [AnnotationObject]) -> CGImage? {
+    static func render(display: CGImage, effects: ScreenshotEffects?, selection: CGRect, scale: CGFloat, objects: [AnnotationObject], translatedCrop: CGImage? = nil) -> CGImage? {
         let snapped = ScreenshotGeometry.snapped(selection, scale: scale)
         let size = ScreenshotGeometry.pixelSize(of: snapped, scale: scale)
         guard size.w > 0, size.h > 0, scale > 0,
@@ -173,7 +173,8 @@ enum ScreenshotRenderer {
         ctx.translateBy(x: 0, y: CGFloat(size.h)); ctx.scaleBy(x: scale, y: -scale)
         ctx.translateBy(x: -snapped.minX, y: -snapped.minY)
         let displayRect = CGRect(x: 0, y: 0, width: CGFloat(display.width) / scale, height: CGFloat(display.height) / scale)
-        drawUpright(ctx, display, in: displayRect)
+        if let translatedCrop { drawUpright(ctx, translatedCrop, in: snapped) }
+        else { drawUpright(ctx, display, in: displayRect) }
         draw(objects, in: ctx, effects: effects, displayRect: displayRect)
         return ctx.makeImage()
     }

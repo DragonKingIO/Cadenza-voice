@@ -83,9 +83,11 @@ final class PinnedImageWindow: NSPanel {
     }
     override var canBecomeKey: Bool { true }
     override func cancelOperation(_ sender: Any?) { dismiss() }
+    private let overlayJob = ShotOverlayJob()
+    private var translated: CGImage?
     private var reading: Task<Void, Never>?
     func dismiss() {
-        reading?.cancel(); reading = nil
+        overlayJob.cancel(); reading?.cancel(); reading = nil
         content.hideControls()
         orderOut(nil)
         let notify = onClose
@@ -112,7 +114,7 @@ final class PinnedImageWindow: NSPanel {
     func zoomBy(scroll delta: CGFloat) { setZoom(PinGeometry.nextZoom(zoom, scrollDelta: delta)) }
     func adjustOpacity(by delta: CGFloat) { alphaValue = PinGeometry.clampOpacity(alphaValue + delta) }
     func rotate() {
-        reading?.cancel()
+        overlayJob.cancel(); translated = nil; reading?.cancel()
         quarterTurns = (quarterTurns + 1) % 4
         if let rotated = PinGeometry.rotate(original, quarterTurns: quarterTurns) { content.image = ScreenshotRenderer.nsImage(rotated, scale: scale) }
         setZoom(zoom)
@@ -127,17 +129,32 @@ final class PinnedImageWindow: NSPanel {
 
     // MARK: 动作
 
-    private var currentImage: CGImage { PinGeometry.rotate(original, quarterTurns: quarterTurns) ?? original }
+    private var currentImage: CGImage { translated ?? PinGeometry.rotate(original, quarterTurns: quarterTurns) ?? original }
     func copyImage() { ScreenshotOutputs.copy(currentImage, scale: scale) }
     func saveImage() { do { _ = try ScreenshotOutputs.saveWithPanel(currentImage) } catch { ScreenshotOutputs.alert(title: L10n.tr("screenshot.save.failed"), message: error.localizedDescription) } }
     func recognizeText(translate: Bool = false) {
+        overlayJob.cancel(); reading?.cancel()
+        if translate && translated != nil {
+            translated = nil; content.image = ScreenshotRenderer.nsImage(currentImage, scale: scale)
+            return
+        }
         let image = currentImage, router = router(), thumb = ScreenshotRenderer.nsImage(image, scale: scale)
         reading?.cancel()
         reading = Task { @MainActor [weak self] in
             do {
                 let result = try await router.recognizeForAction(image, translate: translate)
                 guard !Task.isCancelled, let self else { return }
-                OCRResultWindow.show(result, thumbnail: thumb, near: self.frame, translate: translate)
+                if #unavailable(macOS 15), translate, router.settings.translation.engine == .device {
+                    OCRResultWindow.show(result, thumbnail: thumb, near: self.frame, translate: true)
+                } else if translate {
+                    self.overlayJob.start(on: self.content, image: image, lines: result.lines, service: router.shotService, protected: result.codes.map(\.box)) { [weak self] output, error in
+                        guard let self else { return }
+                        if let output {
+                            self.translated = output.image
+                            self.content.image = ScreenshotRenderer.nsImage(output.image, scale: self.scale)
+                        } else { CountdownHUD.toast(error) }
+                    }
+                } else { OCRResultWindow.show(result, thumbnail: thumb, near: self.frame) }
             } catch {
                 guard !Task.isCancelled else { return }
                 ScreenshotOutputs.alert(title: L10n.tr("screenshot.ocr.title"), message: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription)

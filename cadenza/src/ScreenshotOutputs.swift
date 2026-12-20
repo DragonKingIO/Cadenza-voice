@@ -117,11 +117,11 @@ struct OCRResultView: View {
                             }
                         }.frame(height: 30)
                     }.frame(maxWidth: .infinity)
-                    if #available(macOS 15, *) {
+                    if translate, #available(macOS 15, *) {
                         ScreenshotTranslationPane(source: $text, automatic: translate).frame(maxWidth: .infinity)
                     }
                 }
-                if #available(macOS 14.4, *) {
+                if !translate { EmptyView() } else if #available(macOS 14.4, *) {
                     Text(L10n.tr("screenshot.translate.local")).font(.caption).foregroundStyle(.secondary)
                 } else {
                     Text(L10n.tr("screenshot.translate.requirement")).font(.caption).foregroundStyle(.secondary)

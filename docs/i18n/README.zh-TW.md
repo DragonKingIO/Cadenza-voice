@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-zh.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="絨毛錄音聲波"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.11"><b>v1.3.11</b></a> · 框選截圖範圍後按一下<b>翻譯</b>，即可在 Mac 上翻譯。需要 macOS 14.4 或以上版本，首次使用時可能需要下載語言套件。
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.12"><b>v1.3.12</b></a> · 在截圖和貼圖上直接顯示譯文。macOS 15 以上版本預設使用 Apple 本機翻譯，也可選擇 DeepL 或自訂相容模型。
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 第一次聽寫

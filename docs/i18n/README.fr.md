@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Onde en peluche pendant l’enregistrement"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.11"><b>v1.3.11</b></a> · Sélectionnez une zone de l’écran, puis cliquez sur <b>Traduire</b>. La traduction se fait sur votre Mac à partir de macOS 14.4. Il faudra peut-être télécharger les langues au premier usage.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.12"><b>v1.3.12</b></a> · Traduisez directement dans les captures et les images épinglées. Choisissez la traduction locale d’Apple sous macOS 15 ou ultérieur, DeepL ou un modèle compatible.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Votre première dictée

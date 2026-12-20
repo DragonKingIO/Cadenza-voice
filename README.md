@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="cadenza/docs/branding/readme/recording.png" width="180" alt="Plush recording indicator"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.11"><b>v1.3.11</b></a> · Select a screenshot area and click <b>Translate</b>. Apple translates on your Mac with macOS 14.4 or later. You may need to download languages first.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.12"><b>v1.3.12</b></a> · Translate text in place on screenshots and pins. Apple translation runs locally on macOS 15 or later. You can also choose DeepL or your own compatible model.
 </p>
 
 ## <img src="cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Your first dictation

@@ -17,7 +17,7 @@ More ways, from the menu: full screen, delayed (3 / 5 / 10 s), repeat last area,
 
 ### Recognition
 
-*Recognize Text* shows each recognized line over the picture like selectable text: click lines, ⌘A selects all, *Copy* copies the selection. QR and bar codes found in the area are listed with Copy / Open. *Open window* shows the selected lines, or the full result if no lines are selected.
+*Recognize Text* opens an editable text window. Use **Back** to select lines on the image when positions are available. Click lines, ⌘A selects all, *Copy* copies the selection. QR and bar codes found in the area are listed with Copy / Open. *Open window* shows the selected lines, or the full result if no lines are selected.
 
 ### Translate a screenshot
 
@@ -25,7 +25,11 @@ Select an area and click **Translate**, or choose **Capture and Translate** from
 
 For individual lines, click **Recognize Text**, select the lines, then choose **Translate Selection**. This first recognition step uses your configured OCR engine, including a cloud provider if you have enabled uploads.
 
-On macOS 15 and later, compare the original and translation side by side. Edit any OCR mistakes and click **Translate** again, change the target language or copy the translation. macOS 14.4 through 14.x uses the system translation panel. Earlier systems still support OCR. Apple may ask to download languages on first use. Available languages depend on macOS. Screenshot translation needs no API key and leaves voice translation settings unchanged.
+The translation appears over the original words. Switch between original and translated images, copy the text, or copy, save or pin the displayed image. On an existing pin, choose Translate again to restore the original. The app uses nearby colours to fill text areas and wraps longer translations into available space. Busy photographs or dense columns can still affect readability. Use **Copy Translation** for the complete text.
+
+In **Settings → Text Recognition**, choose the target language, font and translation service. Apple translates in place on macOS 15 and later and may ask to download languages. macOS 14.4 through 14.x uses the system panel for Apple translation. For DeepL, save your API key and enable text sharing. For a custom service, add a Chat Completions profile in **AI Models**, then select it and allow text sharing for translation. Screenshot settings are independent of dictation.
+
+For OCR with a custom model, pick a vision profile supporting image input, allow image sharing and turn on its OCR switch. Text-only OCR results open in the editor. Direct translation still uses local OCR to find the line positions. See [privacy details](../PRIVACY.md#screenshots-and-text-recognition).
 
 ### Pins
 

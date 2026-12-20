@@ -500,6 +500,7 @@ final class GoogleOCREngine: OCREngine {
 
 struct OCRRouter {
     var settings: ScreenshotSettings
+    var profiles: [LLMProfile] = []
     var credentials: (OCRProvider) -> [String: String]? = OCRCredentialStore.values
     var online: () -> Bool? = { NetworkReachability.shared.isOnline }
     var transport: OCRTransport = NativeOCRTransport()
@@ -529,7 +530,16 @@ struct OCRRouter {
 
     func recognize(_ image: CGImage) async throws -> OCRResult {
         var result: OCRResult
-        if settings.ocrEngine == PaddleOCREngine.engineID {
+        if settings.ocrEngine == ShotService.visionID {
+            do {
+                result = try await shotService.readImage(image)
+            } catch {
+                try Task.checkCancellation()
+                guard settings.ocrFallback else { throw error }
+                result = try await local.recognize(image)
+                result.fallbackReason = L10n.tr("shot.service.error")
+            }
+        } else if settings.ocrEngine == PaddleOCREngine.engineID {
             do {
                 guard let directory = localModelDirectory(settings.ocrLocalModel) else { throw OCRError.localModel(L10n.tr("ppocr.err.notInstalled")) }
                 result = try await localModelEngine(directory).recognize(image)

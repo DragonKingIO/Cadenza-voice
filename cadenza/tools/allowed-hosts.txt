@@ -4,7 +4,9 @@
 \(p).api.cognitive.microsoft.com
 \(p).stt.speech.microsoft.com
 aip.baidubce.com
+api-free.deepl.com
 api.anthropic.com
+api.deepl.com
 api.assemblyai.com
 api.cohere.ai
 api.deepgram.com

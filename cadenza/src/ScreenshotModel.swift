@@ -24,8 +24,9 @@ struct ScreenshotSettings: Codable, Equatable {
     var ocrLocalModel = ""
     /// 选区外按下 C 复制取色值的格式：0 = RGB，1 = HEX
     var colorFormat = 1
+    var translation = ShotPreferences()
 
-    enum CodingKeys: String, CodingKey { case trigger, ocrTrigger, ocrEngine, ocrFallback, ocrConsent, ocrAccurate, ocrTencentRegion, ocrAzurePlace, ocrLocalModel, colorFormat }
+    enum CodingKeys: String, CodingKey { case trigger, ocrTrigger, ocrEngine, ocrFallback, ocrConsent, ocrAccurate, ocrTencentRegion, ocrAzurePlace, ocrLocalModel, colorFormat, translation }
     init() {}
     init(from decoder: Decoder) throws {
         let d = try decoder.container(keyedBy: CodingKeys.self)
@@ -38,6 +39,7 @@ struct ScreenshotSettings: Codable, Equatable {
         ocrTencentRegion = try d.decodeIfPresent(String.self, forKey: .ocrTencentRegion) ?? "ap-guangzhou"
         ocrAzurePlace = try d.decodeIfPresent(String.self, forKey: .ocrAzurePlace) ?? "eastus"
         ocrLocalModel = try d.decodeIfPresent(String.self, forKey: .ocrLocalModel) ?? ""
+        translation = (try? d.decode(ShotPreferences.self, forKey: .translation)) ?? ShotPreferences()
         colorFormat = try d.decodeIfPresent(Int.self, forKey: .colorFormat) ?? 1
     }
 }

@@ -126,6 +126,8 @@ struct OCRSettingsView: View {
                 }
             } header: { Text(L10n.tr("ocr.engines.header")) } footer: { FooterNote(L10n.tr("ocr.engines.footer")) }
 
+            ShotSettings(model: model)
+
             if !localModels.isEmpty {
                 Section {
                     ForEach(localModels) { entry in OCRLocalModelRow(entry: entry, center: center, model: model, askDelete: { deleting = entry }) }
@@ -162,7 +164,11 @@ struct OCRSettingsView: View {
 
     private var cloudSummary: String {
         let allowed = OCRProvider.allCases.filter { settings.ocrConsent[$0.rawValue] == true && OCRCredentialStore.has($0) }
-        return allowed.isEmpty ? L10n.tr("ocr.privacy.noneAllowed") : allowed.map(\.title).joined(separator: "、")
+        var names = allowed.map(\.title)
+        let t = settings.translation
+        if !t.imagePermission.isEmpty, t.permission(model.llmProfiles, image: true) == t.imagePermission,
+           let p = model.llmProfiles.first(where: { $0.id == t.visionProfile }), !p.isLocal { names.append(p.name) }
+        return names.isEmpty ? L10n.tr("ocr.privacy.noneAllowed") : names.joined(separator: "、")
     }
 }
 

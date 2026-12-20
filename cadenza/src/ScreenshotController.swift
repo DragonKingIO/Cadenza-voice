@@ -36,6 +36,8 @@ final class ScreenshotController {
     private var pendingCopyFinish: DispatchWorkItem? {
         willSet { pendingCopyFinish?.cancel() }
     }
+    private let overlayJob = ShotOverlayJob()
+    private var overlay: ShotOverlay?
     private var lastResult: OCRResult?
     private var lastImage: CGImage?
     private var recognizedRegion: CGRect?
@@ -91,7 +93,11 @@ final class ScreenshotController {
             canvas.directMode = launch == .directOCR
             canvas.onSelectionBegan = { [weak self] c in self?.selectionBegan(on: c) }
             canvas.onSelectionChanged = { [weak self] c, finished in self?.selectionChanged(c, finished: finished) }
-            canvas.onRecognizedSelectionChanged = { [weak self] in self?.refreshRecognitionSummary() }
+            canvas.onRecognizedSelectionChanged = { [weak self] in
+                guard let self else { return }
+                if self.model.translating || self.overlay != nil { self.clearTranslation(); self.model.recognizing = false }
+                self.refreshRecognitionSummary()
+            }
             canvas.onObjectsChanged = { [weak self] in self?.syncHistoryState() }
             canvas.onObjectSelected = { [weak self] object in self?.objectSelected(object) }
             canvas.onKeyCommand = { [weak self] command in self?.handle(command) }
@@ -132,6 +138,7 @@ final class ScreenshotController {
         pendingCopyFinish = nil
         // A crop can change while Vision is running. Never reuse its old text at new coordinates.
         if !finished || recognizedRegion != canvas.selection {
+            clearTranslation()
             recognitionTask?.cancel(); recognitionTask = nil
             model.recognizing = false; model.message = ""; model.recognition = nil
             lastResult = nil; lastImage = nil; recognizedRegion = nil
@@ -200,8 +207,14 @@ final class ScreenshotController {
         model.onPin = { [weak self] in self?.pin() }
         model.onTranslate = { [weak self] in
             guard let self else { return }
-            if self.model.recognition != nil { self.openResultWindow(translate: true) }
+            if self.model.recognition != nil, self.lastResult?.hasBoxes == true { self.translateInPlace() }
             else { self.recognize(translate: true) }
+        }
+        model.onToggleOriginal = { [weak self] in
+            guard let self, let canvas = self.active, let overlay = self.overlay else { return }
+            self.model.showingTranslation.toggle()
+            canvas.translatedCrop = self.model.showingTranslation ? overlay.image : nil
+            self.scheduleLayout()
         }
         model.onOCR = { [weak self] in self?.recognize() }
         model.onCancel = { [weak self] in self?.finish() }
@@ -247,7 +260,7 @@ final class ScreenshotController {
         case .save: if active?.selection != nil { save() }
         case .tool(let tool): model.tool = model.tool == tool ? nil : tool; applyTool(model.tool)
         case .exitRecognition: leaveRecognition()
-        case .selectAllText: active?.selectAllRecognized(); refreshRecognitionSummary()
+        case .selectAllText: if !model.recognizing { active?.selectAllRecognized(); refreshRecognitionSummary() }
         case .copySelectedText: copyRecognizedText()
         }
     }
@@ -281,8 +294,7 @@ final class ScreenshotController {
 
     func pin() {
         guard let canvas = active, let image = canvas.renderedImage(), let frame = screenFrame(of: canvas) else { return }
-        let configuration = settings()
-        PinManager.shared.pin(image: image, scale: canvas.display.scale, at: frame, router: { [makeRouter] in makeRouter(configuration) })
+        PinManager.shared.pin(image: image, scale: canvas.display.scale, at: frame, router: { [makeRouter, settings] in makeRouter(settings()) })
         finish()
     }
 
@@ -308,7 +320,7 @@ final class ScreenshotController {
                     self.model.recognition = RecognitionSummary(lineCount: result.isEmpty ? 0 : max(1, result.lines.count), engineNote: Self.engineNote(result), codes: result.codes, hasOverlay: false)
                 }
                 self.scheduleLayout()
-                if translate || !result.hasBoxes { self.openResultWindow(translate: translate) }
+                if translate { self.translateInPlace() } else { self.openResultWindow() }
             } catch {
                 guard !Task.isCancelled, let self, self.isActive, self.active === canvas else { return }
                 self.model.recognizing = false
@@ -320,6 +332,7 @@ final class ScreenshotController {
 
     static func engineNote(_ result: OCRResult) -> String {
         if let reason = result.fallbackReason { return L10n.format("screenshot.ocr.fellBack", reason) }
+        if result.engine == ShotService.visionID { return L10n.tr("shot.vision") }
         if let provider = OCRProvider(rawValue: result.engine) { return L10n.format("screenshot.ocr.by", provider.title) }
         if result.engine == PaddleOCREngine.engineID { return L10n.format("screenshot.ocr.byLocal", "PP-OCR") }
         return L10n.tr("screenshot.ocr.local")
@@ -331,15 +344,45 @@ final class ScreenshotController {
         scheduleLayout()
     }
 
+    private func clearTranslation() {
+        overlayJob.cancel(); overlay = nil
+        active?.translatedCrop = nil
+        model.hasTranslation = false; model.showingTranslation = false; model.translating = false
+    }
+
+    private func translateInPlace() {
+        guard let canvas = active, let image = lastImage, let result = lastResult else { return }
+        pendingCopyFinish = nil
+        guard result.hasBoxes else {
+            model.message = L10n.tr(result.isEmpty ? "screenshot.ocr.empty" : "shot.boxes")
+            scheduleLayout(); return
+        }
+        let service = makeRouter(settings()).shotService
+        if #unavailable(macOS 15), service.options.engine == .device {
+            openResultWindow(translate: true)
+            return
+        }
+        let lines = result.forSelection(on: canvas).lines
+        model.recognizing = true; model.translating = true; model.message = ""; scheduleLayout()
+        overlayJob.start(on: canvas, image: image, lines: lines, service: service, protected: result.lines.map(\.box) + result.codes.map(\.box)) { [weak self, weak canvas] value, message in
+            guard let self, let canvas, self.active === canvas, self.recognizedRegion == canvas.selection else { return }
+            self.model.recognizing = false; self.model.translating = false; self.model.message = message
+            self.overlay = value; canvas.translatedCrop = value?.image
+            self.model.hasTranslation = value != nil; self.model.showingTranslation = value != nil
+            self.scheduleLayout()
+        }
+    }
+
     private func leaveRecognition() {
+        clearTranslation(); recognitionTask?.cancel(); recognitionTask = nil; model.recognizing = false
         pendingCopyFinish = nil
         lastResult = nil; lastImage = nil; recognizedRegion = nil
         active?.hideRecognition(); model.recognition = nil; model.message = ""; scheduleLayout()
     }
 
     private func copyRecognizedText() {
-        guard let canvas = active else { return }
-        let text = lastResult?.forSelection(on: canvas).text ?? ""
+        guard let canvas = active, !model.recognizing else { return }
+        let text = overlay?.text ?? lastResult?.forSelection(on: canvas).text ?? ""
         guard !text.isEmpty else { return }
         NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string)     // 用户点击“复制文字”
         canvas.showToast(L10n.tr("screenshot.ocr.copied"))
@@ -352,6 +395,7 @@ final class ScreenshotController {
     }
 
     private func openResultWindow(translate: Bool = false) {
+        guard !model.recognizing else { return }
         guard let canvas = active, let result = lastResult, let image = lastImage, let frame = screenFrame(of: canvas) else { return }
         pendingCopyFinish = nil
         // The capture panels sit above normal windows. Hide them while reviewing text.
@@ -400,6 +444,7 @@ final class ScreenshotController {
     func finish() {
         guard isActive else { return }
         isActive = false
+        clearTranslation()
         pendingCopyFinish = nil
         review = nil
         recognitionTask?.cancel(); recognitionTask = nil

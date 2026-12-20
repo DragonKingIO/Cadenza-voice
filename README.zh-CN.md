@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-zh.mp4"><img src="cadenza/docs/branding/readme/recording.png" width="180" alt="毛绒录音声波"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.11"><b>v1.3.11</b></a> · 框选截图，点<b>翻译</b>，即可使用苹果本机翻译。需要 macOS 14.4 或更高版本，首次使用可能需要下载语言包。
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.12"><b>v1.3.12</b></a> · 截图和贴图可直接在原位置显示译文。macOS 15 及以上版本默认使用苹果本机翻译，也可选择 DeepL 或自定义兼容模型。
 </p>
 
 ## <img src="cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 第一次听写

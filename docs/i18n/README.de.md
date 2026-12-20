@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Plüschwelle bei der Aufnahme"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.11"><b>v1.3.11</b></a> · Wähle einen Bildschirmbereich aus und klicke auf <b>Übersetzen</b>. Ab macOS 14.4 übersetzt dein Mac den Text lokal. Beim ersten Mal musst du eventuell Sprachen laden.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.12"><b>v1.3.12</b></a> · Übersetzungen erscheinen direkt in Screenshots und angehefteten Bildern. Wähle Apple auf dem Mac ab macOS 15, DeepL oder ein eigenes kompatibles Modell.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Dein erstes Diktat

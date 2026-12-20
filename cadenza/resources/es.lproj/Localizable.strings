@@ -1811,3 +1811,15 @@
 "screenshot.translate.copy" = "Copiar traducción";
 "screenshot.translate.local" = "Apple traduce en este Mac. La primera vez puede que tengas que descargar idiomas.";
 "screenshot.translate.requirement" = "La traducción local requiere macOS 14.4 o posterior.";
+
+"shot.model" = "Modelo de IA";
+"shot.vision" = "OCR con modelo visual";
+"shot.font" = "Fuente de la traducción";
+"shot.permission.image" = "Permitir enviar la imagen seleccionada a este modelo";
+"shot.permission.text" = "Permitir enviar el texto reconocido a este servicio";
+"shot.useVision" = "Usar este modelo para leer capturas";
+"shot.description" = "Solo se envía el texto reconocido para traducir. Añade y autoriza servicios personalizados en Modelos de IA.";
+"shot.vision.hint" = "Elige un modelo compatible con imágenes. Para traducir, el Mac localiza primero el texto.";
+"shot.service.error" = "Revisa la URL, el modelo, la clave y los permisos.";
+"shot.boxes" = "No se pudo ubicar el texto. Vuelve a seleccionar el área.";
+"shot.device.version" = "Para traducir en la imagen de forma local, usa macOS 15 o posterior, o elige otro servicio.";

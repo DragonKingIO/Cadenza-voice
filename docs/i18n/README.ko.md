@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="보송한 녹음 파형"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.11"><b>v1.3.11</b></a> · 화면에서 영역을 선택한 뒤 <b>번역</b>을 클릭하면 Mac에서 바로 번역할 수 있습니다. macOS 14.4 이상이 필요하며 처음에는 언어를 다운로드해야 할 수 있습니다.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.12"><b>v1.3.12</b></a> · 스크린샷과 고정 이미지에 번역을 바로 표시합니다. macOS 15 이상에서 Apple 기기 내 번역, DeepL 또는 호환 모델을 선택하세요.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 처음 받아쓰기

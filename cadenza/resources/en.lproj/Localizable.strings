@@ -1810,3 +1810,15 @@
 "screenshot.translate.copy" = "Copy Translation";
 "screenshot.translate.local" = "Apple translates on this Mac. You may need to download languages the first time.";
 "screenshot.translate.requirement" = "On-device translation requires macOS 14.4 or later.";
+
+"shot.model" = "AI model";
+"shot.vision" = "Vision model OCR";
+"shot.font" = "Translation font";
+"shot.permission.image" = "Allow this vision model to receive the selected image";
+"shot.permission.text" = "Allow this service to receive recognized text";
+"shot.useVision" = "Use this model for screenshot OCR";
+"shot.description" = "Only recognized text is sent for translation. Add and authorize custom services in AI Models.";
+"shot.vision.hint" = "Choose a compatible model with image input. Screenshot translation always locates text on this Mac first.";
+"shot.service.error" = "Check the service URL, model, key and permissions.";
+"shot.boxes" = "No text positions found. Select the area again.";
+"shot.device.version" = "Use macOS 15 or later for on-device overlays, or choose another service.";

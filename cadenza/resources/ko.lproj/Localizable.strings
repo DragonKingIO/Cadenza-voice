@@ -1811,3 +1811,15 @@
 "screenshot.translate.copy" = "번역문 복사";
 "screenshot.translate.local" = "이 Mac에서 Apple 번역을 사용합니다. 처음에는 언어를 다운로드해야 할 수 있습니다.";
 "screenshot.translate.requirement" = "기기에서 번역하려면 macOS 14.4 이상이 필요합니다.";
+
+"shot.model" = "AI 모델";
+"shot.vision" = "비전 모델 OCR";
+"shot.font" = "번역 글꼴";
+"shot.permission.image" = "이 비전 모델에 선택한 이미지 전송 허용";
+"shot.permission.text" = "이 번역 서비스에 인식한 텍스트 전송 허용";
+"shot.useVision" = "이 모델로 스크린샷 텍스트 인식";
+"shot.description" = "번역에는 인식된 텍스트만 전송합니다. AI 모델에서 사용자 지정 서비스를 추가하고 허용하세요.";
+"shot.vision.hint" = "이미지 입력을 지원하는 호환 모델을 선택하세요. 스크린샷 번역 시 이 Mac에서 먼저 텍스트 위치를 찾습니다.";
+"shot.service.error" = "서비스 주소, 모델, 키 및 권한을 확인하세요.";
+"shot.boxes" = "텍스트 위치를 찾지 못했습니다. 영역을 다시 선택하세요.";
+"shot.device.version" = "기기에서 이미지에 번역을 표시하려면 macOS 15 이상이 필요합니다. 다른 서비스를 선택할 수도 있습니다.";

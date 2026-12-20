@@ -1,0 +1,105 @@
+import AppKit
+import Translation
+
+extension ScreenshotFixtures {
+    static func inlineTranslation(_ c: (String, Bool) -> Void) {
+        let old = try? JSONDecoder().decode(ScreenshotSettings.self, from: Data("{}".utf8))
+        c("Screenshot translation defaults to on-device without permissions", old?.translation == ShotPreferences())
+        let fake = FakeTransport()
+        var p = LLMProfile(id: "test", name: "test", preset: "custom", baseURL: "https://example.invalid/v1", model: "test", consent: true)
+        var prefs = ShotPreferences()
+        prefs.engine = .model; prefs.profile = p.id; prefs.visionProfile = p.id
+        prefs.target = "zh-Hans"; prefs.font = "Helvetica"
+        let image = baseImage(240, 120)
+        func service() -> ShotService { ShotService(options: prefs, profiles: [p], transport: fake, locked: { false }, key: { _ in "fixture:fx" }) }
+        func translated() -> [String]? {
+            let client = service()
+            return try? waitFor { try await client.translate(["First","Second"], target: "zh-Hans") }?.get()
+        }
+        func scan() -> OCRResult? {
+            let client = service()
+            return try? waitFor { try await client.readImage(image) }?.get()
+        }
+        c("Explicit permissions required before either model request", translated() == nil && scan() == nil && fake.requests.isEmpty)
+        prefs.textPermission = prefs.permission([p], image: false)
+        c("Text permission never grants image upload", scan() == nil && fake.requests.isEmpty)
+        fake.enqueue(#"{"choices":[{"message":{"content":"{\"1\":\"乙\",\"0\":\"甲\"}"}}]}"#)
+        c("Reordered JSON keys retain the line-to-box association", translated() == ["甲","乙"])
+        c("Only text reaches translation", fake.requests.count == 1 && fake.bodyString(0).contains("First") && !fake.bodyString(0).contains("image_url"))
+        fake.enqueue(#"{"choices":[{"message":{"content":"{\"1\":\"乙\"}"}}]}"#)
+        c("Incomplete replies cannot overwrite a crop", translated() == nil)
+        prefs.imagePermission = prefs.permission([p], image: true)
+        fake.enqueue(#"{"choices":[{"message":{"content":"First\nSecond"}}]}"#)
+        let scanned = scan()
+        c("Vision profile receives one image and returns selectable text", fake.requests.count == 3 && fake.bodyString(2).contains("image_url") && scanned?.lines.count == 2 && scanned?.hasBoxes == false)
+        p.baseURL = "https://other.invalid"
+        c("Changing an endpoint invalidates both permissions", scan() == nil && translated() == nil && fake.requests.count == 3)
+        prefs.engine = .deepl
+        c("Changing provider requires explicit text consent", translated() == nil && fake.requests.count == 3)
+        prefs.textPermission = "deepl"
+        var locked = service(); locked.locked = { true }
+        let blocked = try? waitFor { try await locked.translate(["private"], target: "zh-Hans") }?.get()
+        c("Local-only mode blocks even a previously authorized API", blocked == nil && fake.requests.count == 3)
+        fake.enqueue(#"{"translations":[{"text":"甲"},{"text":"乙"}]}"#)
+        c("DeepL ordered batch and free endpoint", translated() == ["甲","乙"] && fake.requests.last?.url?.host == "api-free.deepl.com")
+        fake.enqueue(#"{"translations":[{"text":"甲"}]}"#)
+        c("Reject truncated API replies", translated() == nil)
+        var initial = ScreenshotSettings(); initial.translation = prefs
+        let restored = try? JSONDecoder().decode(ScreenshotSettings.self, from: JSONEncoder().encode(initial))
+        c("Font, target and provider settings survive a restart", restored == initial)
+        let line = OCRLine(text: "Text", box: CGRect(x: 0.125, y: 0.5, width: 0.25, height: 0.25))
+        let overlay = try? ShotOverlay.render(image, lines: [line], translated: ["Test"], target: "en", font: prefs.font)
+        c("Bottom-left OCR coordinates map to top-left crop pixels", ShotOverlay.frame(line.box, in: CGSize(width: 240, height: 120)) == CGRect(x: 30, y: 30, width: 60, height: 30))
+        c("Missing coordinates do not replace the crop", (try? ShotOverlay.render(image, lines: [OCRLine(text:"A", box:.zero)], translated:["B"], target:"en", font:"")) == nil)
+        if let rendered = overlay?.image, let pixels = PixelSampler(rendered) {
+            c("Only the target area changes", isRed(pixel(rendered, 4, 4)) && isGreen(pixel(rendered, 160, 80)) && isBlue(pixel(rendered, 48, 86)))
+            c("Translated text is visible in its original rectangle", (30..<60).contains { y in (30..<90).contains { x in (pixels.color(x: x,y: y)?.r ?? 0) > 120 } })
+            let exported = ScreenshotRenderer.render(display: image, effects: nil, selection: CGRect(x:0,y:0,width:120,height:60), scale: 2, objects: [], translatedCrop: rendered)
+            c("Retina export preserves the overlay", exported.map { ScreenshotRenderer.pngData($0) == ScreenshotRenderer.pngData(rendered) } == true)
+        } else { c("Render translated crop", false) }
+        // Keep point size and line wrapping testable independently of any installed model.
+        let page = bitmapContext(480, 190)
+        for x in 0..<480 {
+            let shade = 0.2 + 0.6 * CGFloat(x) / 480
+            page.setFillColor(CGColor(gray: shade, alpha: 1))
+            page.fill(CGRect(x:x, y:0, width:1, height:190))
+        }
+        page.setFillColor(CGColor(gray:1, alpha:1))
+        page.fill(CGRect(x:230, y:0, width:4, height:190))
+        page.fillEllipse(in:CGRect(x:10,y:143,width:18,height:18))
+        page.fill(CGRect(x:44,y:144,width:90,height:16))
+        let gradient = page.makeImage()!
+        if let sampler = PixelSampler(gradient) {
+            let source = CGRect(x:40,y:20,width:110,height:32)
+            let column = CGRect(x:250,y:5,width:196,height:156)
+            let phrase = "Save your changes before closing this window."
+            let wrapped = ShotOverlay.layout(phrase, in:source, obstacles:[column], pixels:sampler, family:"")
+            c("Long text wraps above a readable size and respects column boundaries",
+              wrapped.height > source.height && wrapped.font.pointSize >= 12 && wrapped.rect.maxX <= 230)
+            let fixed = ShotOverlay.layout(phrase, in:source, obstacles:[CGRect(x:150,y:0,width:300,height:190)], pixels:sampler, family:"")
+            c("Unselected OCR boxes reserve their own space", fixed.rect.maxX <= 150 && fixed.rect.maxY <= 190)
+            let item = OCRLine(text:"• Save", box:CGRect(x:0,y:138.0/190,width:150.0/480,height:32.0/190))
+            let out = try? ShotOverlay.render(gradient, lines:[item], translated:["• OK"], target:"en", font:"")
+            if let out, let after = PixelSampler(out.image) {
+                c("A leading bullet recognized as part of the label retains its original pixels",
+                  after.color(x:19,y:37)?.r == sampler.color(x:19,y:37)?.r)
+                let a = after.color(x:95,y:38)?.r ?? 0, b = after.color(x:130,y:38)?.r ?? 0
+                c("Gradient restoration follows the underlying panel", b > a + 5 && b < 140)
+                c("Translated text remains copyable in full", out.text == "• OK")
+            } else { c("Restore a label on a gradient", false) }
+        } else { c("Sample gradient crop", false) }
+        if #available(macOS 26, *), ProcessInfo.processInfo.environment["CADENZA_TEST_INSTALLED_TRANSLATION"] == "1" {
+            let sample = textImage("Meeting at 9 AM", size: 52)
+            let output = try? waitFor(45) {
+                let result = try await VisionOCREngine().recognize(sample)
+                let session = TranslationSession(installedSource: Locale.Language(identifier: "en"), target: Locale.Language(identifier: "zh-Hans"))
+                let text = try await ShotDevice.translate(result.lines.map(\.text), using: session)
+                return try ShotOverlay.render(sample, lines: result.lines, translated: text, target: "zh-Hans", font: "")
+            }?.get()
+            c("Real Vision and installed Apple translation produce Chinese in the crop", output?.text.range(of: "[一-龥]", options: .regularExpression) != nil && output?.image.width == sample.width)
+            if let dir = DataDirectory.customURL, let image = output?.image, let png = ScreenshotRenderer.pngData(image) {
+                try? png.write(to: dir.appendingPathComponent("synthetic-overlay.png"))
+            }
+        }
+    }
+}
