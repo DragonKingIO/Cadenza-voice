@@ -9,8 +9,11 @@ struct ShotSettings: View {
     @State private var saved = false
     @State private var appleTargets: [String] = []
     private var targets: [String] { prefs.engine == .device ? appleTargets : ShotService.targets }
-    private var prefs: ShotPreferences { model.screenshotSettings.translation }
-    private var profiles: [LLMProfile] { model.llmProfiles.filter { $0.usable && $0.problem == nil } }
+    private var effective: ScreenshotSettings {
+        model.screenshotSettings.effectiveForCapture(locked: model.localOnlyOn, profiles: model.llmProfiles)
+    }
+    private var prefs: ShotPreferences { effective.translation }
+    private var profiles: [LLMProfile] { model.llmProfiles.filter { $0.usable && $0.problem == nil && (!model.localOnlyOn || $0.isLocal) } }
     private static let fonts = NSFontManager.shared.availableFontFamilies.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
 
     private func setting<Value>(_ path: WritableKeyPath<ShotPreferences, Value>) -> Binding<Value> {
@@ -69,9 +72,9 @@ struct ShotSettings: View {
     var body: some View {
         Section {
             Picker(L10n.tr("screenshot.translate"), selection: setting(\.engine)) {
-                Text("Apple").tag(ShotPreferences.Engine.device)
-                Text("DeepL API").tag(ShotPreferences.Engine.deepl)
-                Text(L10n.tr("shot.model")).tag(ShotPreferences.Engine.model)
+                Text(L10n.tr("shot.device")).tag(ShotPreferences.Engine.device)
+                if !model.localOnlyOn { Text("DeepL API").tag(ShotPreferences.Engine.deepl) }
+                if !model.localOnlyOn || !profiles.isEmpty { Text(L10n.tr("shot.model")).tag(ShotPreferences.Engine.model) }
             }
             if prefs.engine == .model { profile(false) }
             if prefs.engine == .deepl { keyEditor }
@@ -105,13 +108,20 @@ struct ShotSettings: View {
                 })).sorted()
             }
         }
-        Section {
-            profile(true)
-            consent(true)
-            Toggle(L10n.tr("shot.useVision"), isOn: Binding(get: { model.screenshotSettings.ocrEngine == ShotService.visionID }, set: { flag in
-                model.selectOCREngine(flag ? ShotService.visionID : "vision")
-            })).disabled(model.screenshotSettings.ocrEngine != ShotService.visionID &&
-                         (prefs.imagePermission.isEmpty || prefs.permission(profiles, image: true) != prefs.imagePermission))
-        } header: { Text(L10n.tr("shot.vision")) } footer: { FooterNote(L10n.tr("shot.vision.hint")) }
+        if !model.localOnlyOn || !profiles.isEmpty {
+            Section {
+                DisclosureGroup {
+                    profile(true)
+                    consent(true)
+                    Toggle(L10n.tr("shot.useVision"), isOn: Binding(get: { effective.ocrEngine == ShotService.visionID }, set: { flag in
+                        model.selectOCREngine(flag ? ShotService.visionID : "vision")
+                    })).disabled(effective.ocrEngine != ShotService.visionID &&
+                                 (prefs.imagePermission.isEmpty || prefs.permission(profiles, image: true) != prefs.imagePermission))
+                    FooterNote(L10n.tr("shot.vision.hint"))
+                } label: {
+                    LabeledContent(L10n.tr("shot.vision.optional"), value: effective.ocrEngine == ShotService.visionID ? (profiles.first { $0.id == prefs.visionProfile }?.name ?? "—") : "")
+                }
+            }
+        }
     }
 }

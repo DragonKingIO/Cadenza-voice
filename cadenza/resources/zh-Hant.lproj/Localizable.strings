@@ -1823,3 +1823,6 @@
 "shot.service.error" = "請檢查服務位址、模型、金鑰和傳送權限。";
 "shot.boxes" = "沒有可用的文字位置，請重新框選。";
 "shot.device.version" = "圖內翻譯需要 macOS 15 以上版本，或選用其他翻譯服務。";
+"shot.device" = "Apple 翻譯 · 本機";
+"shot.cloud.optional" = "雲端文字辨識（選用）";
+"shot.vision.optional" = "視覺模型辨識（選用）";

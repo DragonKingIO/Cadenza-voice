@@ -1823,3 +1823,6 @@
 "shot.service.error" = "Adresse, Modell, Schlüssel und Berechtigungen prüfen.";
 "shot.boxes" = "Keine Textpositionen gefunden. Bereich erneut auswählen.";
 "shot.device.version" = "Für die lokale Übersetzung im Bild macOS 15 oder neuer verwenden oder einen anderen Dienst wählen.";
+"shot.device" = "Apple · auf diesem Mac";
+"shot.cloud.optional" = "Online-Texterkennung (optional)";
+"shot.vision.optional" = "Bildmodell für OCR (optional)";

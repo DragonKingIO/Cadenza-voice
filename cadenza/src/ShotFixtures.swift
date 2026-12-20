@@ -6,6 +6,34 @@ extension ScreenshotFixtures {
         let old = try? JSONDecoder().decode(ScreenshotSettings.self, from: Data("{}".utf8))
         c("Screenshot translation defaults to on-device without permissions", old?.translation == ShotPreferences())
         let fake = FakeTransport()
+        var saved = ScreenshotSettings()
+        saved.translation.engine = .deepl
+        saved.translation.textPermission = "deepl"
+        saved.ocrFallback = false
+        let blockedNetwork = FakeTransport()
+        var askedForKey = false
+        for provider in OCRProvider.allCases {
+            saved.ocrEngine = provider.rawValue
+            saved.ocrConsent[provider.rawValue] = true
+            let router = OCRRouter(settings: saved, locked: { true }, credentials: { _ in askedForKey = true; return ["apikey":"fake"] }, transport: blockedNetwork)
+            c("Local lock prevents credential lookup and engine creation for " + provider.rawValue,
+              router.cloudBlocker(provider) != nil && router.cloudEngine(for: provider) == nil &&
+              !askedForKey && router.shotService.options.engine == .device &&
+              saved.effectiveForCapture(locked: true, profiles: []).ocrEngine == "vision")
+        }
+        let privateRouter = OCRRouter(settings: saved, locked: { true }, transport: blockedNetwork)
+        let testImage = textImage("Hello World", size: 54)
+        let onDevice = try? waitFor(40) { try await privateRouter.recognize(testImage) }?.get()
+        c("Local lock reads the image locally even with saved uploads and fallback off",
+          onDevice?.engine == "vision" && onDevice?.text.lowercased().contains("hello") == true && blockedNetwork.requests.isEmpty)
+        c("Temporary lock preserves the previous selection", saved.effectiveForCapture(locked: false, profiles: []) == saved && saved.translation.engine == .deepl)
+        saved.translation.engine = .model; saved.ocrEngine = ShotService.visionID
+        saved.translation.profile = "test"; saved.translation.visionProfile = "test"
+        let remote = LLMProfile(id: "test", name: "test", preset: "custom", baseURL: "https://example.invalid/v1", model: "test", consent: true)
+        let lockedRemote = saved.effectiveForCapture(locked: true, profiles: [remote])
+        c("Local lock replaces remote vision and translation profiles", lockedRemote.ocrEngine == "vision" && lockedRemote.translation.engine == .device)
+        var loopback = remote; loopback.baseURL = "http://localhost:11434/v1"
+        c("An explicitly selected loopback model stays available under the lock", saved.effectiveForCapture(locked: true, profiles: [loopback]) == saved)
         var p = LLMProfile(id: "test", name: "test", preset: "custom", baseURL: "https://example.invalid/v1", model: "test", consent: true)
         var prefs = ShotPreferences()
         prefs.engine = .model; prefs.profile = p.id; prefs.visionProfile = p.id

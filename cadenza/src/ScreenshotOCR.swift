@@ -212,6 +212,8 @@ protocol OCRTransport {
 struct NativeOCRTransport: OCRTransport {
     private static let session: URLSession = { let c = URLSessionConfiguration.ephemeral; c.timeoutIntervalForRequest = 30; c.timeoutIntervalForResource = 60; c.httpCookieStorage = nil; return URLSession(configuration: c) }()
     func send(_ request: URLRequest) async throws -> (Data, Int) {
+        try Task.checkCancellation()
+        guard !LocalOnlyMode.enabled else { throw OCRError.failed(L10n.tr("localonly.blocked")) }
         let (data, response) = try await Self.session.data(for: request)
         guard data.count <= 8_000_000 else { throw OCRError.invalidResponse("size") }
         return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
@@ -502,6 +504,7 @@ struct OCRRouter {
     var settings: ScreenshotSettings
     var profiles: [LLMProfile] = []
     var currentShotSettings: ShotService.CurrentSettings?
+    var locked: () -> Bool = { LocalOnlyMode.enabled }
     var credentials: (OCRProvider) -> [String: String]? = OCRCredentialStore.values
     var online: () -> Bool? = { NetworkReachability.shared.isOnline }
     var transport: OCRTransport = NativeOCRTransport()
@@ -510,6 +513,7 @@ struct OCRRouter {
     var localModelDirectory: (String) -> URL? = { id in LocalModelCenter.shared.isReady(id) ? LocalModelCenter.shared.modelDir(id) : nil }
     var localModelEngine: (URL) throws -> OCREngine = { try PaddleOCRCache.engine(directory: $0) }
     func cloudEngine(for provider: OCRProvider) -> OCREngine? {
+        guard !locked() else { return nil }
         guard let c = credentials(provider) else { return nil }
         let accurate = settings.ocrAccurate[provider.rawValue] ?? false
         switch provider {
@@ -523,6 +527,7 @@ struct OCRRouter {
 
     /// 选定云端引擎但当前不能用时的原因；nil 表示可以用
     func cloudBlocker(_ provider: OCRProvider) -> OCRError? {
+        if locked() { return .failed(L10n.tr("localonly.blocked")) }
         if settings.ocrConsent[provider.rawValue] != true { return .noConsent(provider.title) }
         if credentials(provider) == nil { return .noCredentials(provider.title) }
         if online() == false { return .offline }
@@ -531,7 +536,8 @@ struct OCRRouter {
 
     func recognize(_ image: CGImage) async throws -> OCRResult {
         var result: OCRResult
-        if settings.ocrEngine == ShotService.visionID {
+        let engine = settings.effectiveForCapture(locked: locked(), profiles: profiles).ocrEngine
+        if engine == ShotService.visionID {
             do {
                 result = try await shotService.readImage(image)
             } catch {
@@ -540,7 +546,7 @@ struct OCRRouter {
                 result = try await local.recognize(image)
                 result.fallbackReason = L10n.tr("shot.service.error")
             }
-        } else if settings.ocrEngine == PaddleOCREngine.engineID {
+        } else if engine == PaddleOCREngine.engineID {
             do {
                 guard let directory = localModelDirectory(settings.ocrLocalModel) else { throw OCRError.localModel(L10n.tr("ppocr.err.notInstalled")) }
                 result = try await localModelEngine(directory).recognize(image)
@@ -549,7 +555,7 @@ struct OCRRouter {
                 let reason = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 result = try await local.recognize(image); result.fallbackReason = reason
             }
-        } else if let provider = OCRProvider(rawValue: settings.ocrEngine) {
+        } else if let provider = OCRProvider(rawValue: engine) {
             if let blocker = cloudBlocker(provider) {
                 guard settings.ocrFallback else { throw blocker }
                 result = try await local.recognize(image); result.fallbackReason = blocker.localizedDescription

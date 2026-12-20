@@ -21,6 +21,8 @@ More ways, from the menu: full screen, delayed (3 / 5 / 10 s), repeat last area,
 
 ### Translate a screenshot
 
+Apple Vision and Apple translation are selected by default. No service account, API key or model selection is required. Download the language pair before going offline. Online OCR and vision models are optional. When the local-only lock is on, the app uses Apple Vision and Apple translation in place of remote services and keeps your saved selections for later. Installed PP-OCR and explicitly selected loopback models remain available.
+
 Select an area and click **Translate**, or choose **Capture and Translate** from the menu bar and drag over the text. You can also translate a pinned image. Direct translation reads the image locally with Apple Vision or your selected PP-OCR model.
 
 For individual lines, click **Recognize Text**, select the lines, then choose **Translate Selection**. This first recognition step uses your configured OCR engine, including a cloud provider if you have enabled uploads.

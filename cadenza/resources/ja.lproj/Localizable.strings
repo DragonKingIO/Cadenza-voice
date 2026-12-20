@@ -1823,3 +1823,6 @@
 "shot.service.error" = "サービスの URL、モデル、キー、権限を確認してください。";
 "shot.boxes" = "文字の位置が見つかりません。範囲を選択し直してください。";
 "shot.device.version" = "端末上での画像内翻訳には macOS 15 以降が必要です。別のサービスも選べます。";
+"shot.device" = "Apple 翻訳・この Mac 上";
+"shot.cloud.optional" = "オンライン文字認識（任意）";
+"shot.vision.optional" = "画像認識モデルによる OCR（任意）";

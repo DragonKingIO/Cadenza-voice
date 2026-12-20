@@ -83,6 +83,7 @@ final class OCRProviderDraft {
     /// 只在用户点击“测试连接”时执行：发送一张小图，消耗 1 次识别额度
     func test() async {
         guard !testing else { return }
+        guard !LocalOnlyMode.enabled else { fail("localonly.blocked"); return }
         guard consent else { fail("ocr.sheet.testConsent"); return }
         guard complete else { fail("ocr.sheet.needKeys"); return }
         var creds: [String: String] = [:]
@@ -113,20 +114,16 @@ struct OCRSettingsView: View {
     @State private var deleting: LocalModelEntry?
     private var localModels: [LocalModelEntry] { center.entries.filter(LocalModelCatalog.isOCR) }
 
-    private var settings: ScreenshotSettings { model.screenshotSettings }
+    private var settings: ScreenshotSettings {
+        model.screenshotSettings.effectiveForCapture(locked: model.localOnlyOn, profiles: model.llmProfiles)
+    }
 
     var body: some View {
         SettingsPage {
             Section {
                 EngineRow(symbol: "eye.fill", tint: .blue, title: L10n.tr("ocr.engine.vision"), detail: L10n.tr("ocr.engine.vision.detail"), badge: L10n.tr("ocr.engine.builtin"), selected: settings.ocrEngine == "vision", configurable: false,
                           onSelect: { model.selectOCREngine("vision") }, onConfigure: {})
-                ForEach(OCRProvider.allCases) { provider in
-                    EngineRow(symbol: "cloud.fill", tint: .indigo, title: provider.title, detail: detail(for: provider), badge: nil, selected: settings.ocrEngine == provider.rawValue, configurable: true,
-                              onSelect: { model.selectOCREngine(provider.rawValue) }, onConfigure: { model.configuringOCR = provider })
-                }
-            } header: { Text(L10n.tr("ocr.engines.header")) } footer: { FooterNote(L10n.tr("ocr.engines.footer")) }
-
-            ShotSettings(model: model)
+            } header: { Text(L10n.tr("ocr.engines.header")) }
 
             if !localModels.isEmpty {
                 Section {
@@ -139,9 +136,23 @@ struct OCRSettingsView: View {
                 }
             }
 
-            Section {
-                Toggle(isOn: Binding(get: { settings.ocrFallback }, set: { v in model.persist { $0.screenshot.ocrFallback = v } })) { SettingLabel(L10n.tr("ocr.fallback"), symbol: "arrow.uturn.backward.circle.fill", tint: .orange) }
-            } header: { Text(L10n.tr("ocr.fallback.header")) } footer: { FooterNote(L10n.tr("ocr.fallback.footer")) }
+            ShotSettings(model: model)
+
+            if !model.localOnlyOn {
+                Section {
+                    DisclosureGroup {
+                        ForEach(OCRProvider.allCases) { provider in
+                            EngineRow(symbol: "cloud.fill", tint: .indigo, title: provider.title, detail: detail(for: provider), badge: nil, selected: settings.ocrEngine == provider.rawValue, configurable: true,
+                                      onSelect: { model.selectOCREngine(provider.rawValue) }, onConfigure: { model.configuringOCR = provider })
+                        }
+                    } label: {
+                        LabeledContent(L10n.tr("shot.cloud.optional"), value: OCRProvider(rawValue: settings.ocrEngine)?.title ?? "")
+                    }
+                } footer: { FooterNote(L10n.tr("ocr.engines.footer")) }
+                Section {
+                    Toggle(isOn: Binding(get: { settings.ocrFallback }, set: { v in model.persist { $0.screenshot.ocrFallback = v } })) { SettingLabel(L10n.tr("ocr.fallback"), symbol: "arrow.uturn.backward.circle.fill", tint: .orange) }
+                } header: { Text(L10n.tr("ocr.fallback.header")) } footer: { FooterNote(L10n.tr("ocr.fallback.footer")) }
+            }
 
             Section {
                 LabeledContent { Text(L10n.tr("ocr.privacy.localValue")).foregroundStyle(.secondary) } label: { SettingLabel(L10n.tr("ocr.privacy.local"), symbol: "desktopcomputer", tint: .green) }
@@ -163,6 +174,7 @@ struct OCRSettingsView: View {
     }
 
     private var cloudSummary: String {
+        if model.localOnlyOn { return L10n.tr("ocr.privacy.noneAllowed") }
         let allowed = OCRProvider.allCases.filter { settings.ocrConsent[$0.rawValue] == true && OCRCredentialStore.has($0) }
         var names = allowed.map(\.title)
         let t = settings.translation

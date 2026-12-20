@@ -144,7 +144,7 @@ final class PinnedImageWindow: NSPanel {
             do {
                 let result = try await router.recognizeForAction(image, translate: translate)
                 guard !Task.isCancelled, let self else { return }
-                if #unavailable(macOS 15), translate, router.settings.translation.engine == .device {
+                if #unavailable(macOS 15), translate, router.shotService.options.engine == .device {
                     OCRResultWindow.show(result, thumbnail: thumb, near: self.frame, translate: true)
                 } else if translate {
                     self.overlayJob.start(on: self.content, image: image, lines: result.lines, service: router.shotService, protected: result.codes.map(\.box)) { [weak self] output, error in

@@ -1823,3 +1823,6 @@
 "shot.service.error" = "Vérifiez l’adresse du service, le modèle, la clé et les autorisations.";
 "shot.boxes" = "Position du texte introuvable. Sélectionnez à nouveau la zone.";
 "shot.device.version" = "Pour traduire dans l’image en local, utilisez macOS 15 ou ultérieur ou choisissez un autre service.";
+"shot.device" = "Apple · sur ce Mac";
+"shot.cloud.optional" = "OCR en ligne (facultatif)";
+"shot.vision.optional" = "OCR par modèle de vision (facultatif)";

@@ -1822,3 +1822,6 @@
 "shot.service.error" = "Check the service URL, model, key and permissions.";
 "shot.boxes" = "No text positions found. Select the area again.";
 "shot.device.version" = "Use macOS 15 or later for on-device overlays, or choose another service.";
+"shot.device" = "Apple · on this Mac";
+"shot.cloud.optional" = "Online OCR (optional)";
+"shot.vision.optional" = "Vision model OCR (optional)";

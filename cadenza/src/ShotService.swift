@@ -27,8 +27,28 @@ struct ShotPreferences: Codable, Equatable {
     }
 }
 
+extension ScreenshotSettings {
+    // Keep the user's configured services intact while the local-only lock is active.
+    func effectiveForCapture(locked: Bool, profiles: [LLMProfile]) -> ScreenshotSettings {
+        guard locked else { return self }
+        var result = self
+        func local(_ id: String) -> Bool { profiles.contains { $0.id == id && $0.isLocal && $0.usable && $0.problem == nil } }
+        if OCRProvider(rawValue: ocrEngine) != nil || (ocrEngine == ShotService.visionID && !local(translation.visionProfile)) {
+            result.ocrEngine = "vision"
+        }
+        if translation.engine == .deepl || (translation.engine == .model && !local(translation.profile)) {
+            result.translation.engine = .device
+            result.translation.textPermission = ""
+        }
+        return result
+    }
+}
+
 extension OCRRouter {
-    var shotService: ShotService { ShotService(options: settings.translation, profiles: profiles, current: currentShotSettings) }
+    var shotService: ShotService {
+        let effective = settings.effectiveForCapture(locked: locked(), profiles: profiles)
+        return ShotService(options: effective.translation, profiles: profiles, current: currentShotSettings, locked: locked)
+    }
 }
 
 /// Keep user-defined endpoints on the selected origin. Never log bodies or credentials.

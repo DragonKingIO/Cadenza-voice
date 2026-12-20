@@ -1822,3 +1822,6 @@
 "shot.service.error" = "请检查服务地址、模型、密钥和发送权限。";
 "shot.boxes" = "没有可用的文字位置，请重新框选。";
 "shot.device.version" = "图内翻译需要 macOS 15 或更高版本，或选择其他翻译服务。";
+"shot.device" = "Apple 翻译 · 本机";
+"shot.cloud.optional" = "云端文字识别（可选）";
+"shot.vision.optional" = "视觉模型识别（可选）";

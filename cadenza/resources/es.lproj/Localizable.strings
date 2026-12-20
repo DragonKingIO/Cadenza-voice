@@ -1823,3 +1823,6 @@
 "shot.service.error" = "Revisa la URL, el modelo, la clave y los permisos.";
 "shot.boxes" = "No se pudo ubicar el texto. Vuelve a seleccionar el área.";
 "shot.device.version" = "Para traducir en la imagen de forma local, usa macOS 15 o posterior, o elige otro servicio.";
+"shot.device" = "Apple · en este Mac";
+"shot.cloud.optional" = "OCR en línea (opcional)";
+"shot.vision.optional" = "OCR con modelo de visión (opcional)";

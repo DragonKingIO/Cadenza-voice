@@ -1229,8 +1229,9 @@ struct PrivacyView: View {
 
     /// 文字识别：用本机，或会把所选区域上传到哪个服务
     var ocrUploadText: String {
+        if model.localOnlyOn { return L10n.tr("ocr.privacy.row.local") }
         let s = model.screenshotSettings
-        if s.ocrEngine == ShotService.visionID, !model.localOnlyOn, !s.translation.imagePermission.isEmpty,
+        if s.ocrEngine == ShotService.visionID, !s.translation.imagePermission.isEmpty,
            s.translation.permission(model.llmProfiles, image: true) == s.translation.imagePermission,
            let p = model.llmProfiles.first(where: { $0.id == s.translation.visionProfile }), !p.isLocal,
            LLMPresets.preset(p.preset)?.needsKey == false || KeychainStore.present(p.keyName) {
