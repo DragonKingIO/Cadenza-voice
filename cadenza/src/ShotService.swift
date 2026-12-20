@@ -12,6 +12,11 @@ struct ShotPreferences: Codable, Equatable {
     var textPermission = ""
     var imagePermission = ""
 
+    mutating func invalidateChangedProfiles(_ profiles: [LLMProfile]) {
+        if engine == .model && textPermission != permission(profiles, image: false) { textPermission = "" }
+        if imagePermission != permission(profiles, image: true) { imagePermission = "" }
+    }
+
     func permission(_ profiles: [LLMProfile], image: Bool) -> String {
         if !image && engine == .deepl { return "deepl" }
         guard image || engine == .model,
@@ -23,7 +28,7 @@ struct ShotPreferences: Codable, Equatable {
 }
 
 extension OCRRouter {
-    var shotService: ShotService { ShotService(options: settings.translation, profiles: profiles) }
+    var shotService: ShotService { ShotService(options: settings.translation, profiles: profiles, current: currentShotSettings) }
 }
 
 /// Keep user-defined endpoints on the selected origin. Never log bodies or credentials.
@@ -55,8 +60,10 @@ struct ShotService {
     static let visionID = "vision-profile"
     static let deepKey = "screenshot.deepl.key"
     static let targets = ["zh-Hans","zh-Hant","en","ja","ko","de","es","fr","pt-BR","ru","it","nl","sv","pl","uk","ar","cs","da","el","fi","hu","id","nb","ro","tr","bg","et","lt","lv","sk","sl"]
+    typealias CurrentSettings = @MainActor () -> (ScreenshotSettings, [LLMProfile])?
     var options: ShotPreferences
     var profiles: [LLMProfile]
+    var current: CurrentSettings? = nil
     var transport: OCRTransport = ShotTransport.shared
     var locked: () -> Bool = { LocalOnlyMode.enabled }
     var key: (String) -> String? = { KeychainStore.get($0) }
@@ -74,7 +81,16 @@ struct ShotService {
         return req
     }
 
-    private func send(_ request: URLRequest) async throws -> Data {
+    private func send(_ request: URLRequest, image: Bool = false) async throws -> Data {
+        // The settings window can change while OCR or a previous batch is in flight.
+        if let current {
+            guard let (settings, liveProfiles) = await current() else { throw ShotFailure.configuration }
+            let live = settings.translation
+            let grant = image ? options.imagePermission : options.textPermission
+            guard !grant.isEmpty, grant == (image ? live.imagePermission : live.textPermission),
+                  image ? settings.ocrEngine == Self.visionID : live.engine == options.engine,
+                  grant == live.permission(liveProfiles, image: image) else { throw ShotFailure.configuration }
+        }
         try Task.checkCancellation()
         guard !locked() || LLMEndpoint.isLoopbackHost(request.url?.host ?? "") else { throw ShotFailure.configuration }
         let (data, status) = try await transport.send(request)
@@ -91,8 +107,17 @@ struct ShotService {
         messages[1]["content"] = [["type":"image_url","image_url":["url":"data:image/jpeg;base64," + encoded.data.base64EncodedString()]]] as [[String:Any]]
         body["messages"] = messages
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let text = try LLMClient.parse(await send(req)).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { throw ShotFailure.invalid }
+        let data = try await send(req, image: true)
+        let text = try LLMClient.parse(data).trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty {
+            // Explicit blank replies still allow local barcode scanning. Reject unrecognized parts.
+            guard let root = try JSONSerialization.jsonObject(with: data) as? [String:Any],
+                  let choices = root["choices"] as? [[String:Any]],
+                  let message = choices.first?["message"] as? [String:Any],
+                  message["content"] is String || (message["content"] as? [[String:Any]])?.allSatisfy({ $0["text"] is String }) == true
+            else { throw ShotFailure.invalid }
+            return OCRResult(text: "", lines: [], engine: Self.visionID)
+        }
         return OCRResult(text: text, lines: text.components(separatedBy: .newlines).map { OCRLine(text: $0, box: .zero) }, engine: Self.visionID)
     }
 

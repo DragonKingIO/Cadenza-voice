@@ -301,8 +301,9 @@ final class ScreenshotController {
     // MARK: 文字识别
 
     func recognize(translate: Bool = false) {
-        guard let canvas = active, !model.recognizing, let image = canvas.cleanImage() else { return }
+        guard let canvas = active, !model.recognizing else { return }
         canvas.commitEditor()
+        guard let image = canvas.recognitionImage() else { return }
         recognizedRegion = canvas.selection
         model.recognizing = true; model.message = ""
         scheduleLayout()
@@ -346,12 +347,13 @@ final class ScreenshotController {
 
     private func clearTranslation() {
         overlayJob.cancel(); overlay = nil
-        active?.translatedCrop = nil
+        active?.translationPreview = false; active?.translatedCrop = nil
         model.hasTranslation = false; model.showingTranslation = false; model.translating = false
     }
 
     private func translateInPlace() {
-        guard let canvas = active, let image = lastImage, let result = lastResult else { return }
+        guard let canvas = active, let result = lastResult,
+              let image = canvas.objects.isEmpty ? lastImage : canvas.cleanImage() else { return }
         pendingCopyFinish = nil
         guard result.hasBoxes else {
             model.message = L10n.tr(result.isEmpty ? "screenshot.ocr.empty" : "shot.boxes")
@@ -367,7 +369,7 @@ final class ScreenshotController {
         overlayJob.start(on: canvas, image: image, lines: lines, service: service, protected: result.lines.map(\.box) + result.codes.map(\.box)) { [weak self, weak canvas] value, message in
             guard let self, let canvas, self.active === canvas, self.recognizedRegion == canvas.selection else { return }
             self.model.recognizing = false; self.model.translating = false; self.model.message = message
-            self.overlay = value; canvas.translatedCrop = value?.image
+            self.overlay = value; canvas.translationPreview = value != nil; canvas.translatedCrop = value?.image
             self.model.hasTranslation = value != nil; self.model.showingTranslation = value != nil
             self.scheduleLayout()
         }
@@ -415,7 +417,7 @@ final class ScreenshotController {
 
     /// “截图并直接识字”：框选完成后不出工具栏，识别完把文字放进剪贴板
     private func runDirectOCR(on canvas: ScreenshotCanvasView) {
-        guard let image = canvas.cleanImage() else { finish(); return }
+        guard let image = canvas.recognitionImage() else { finish(); return }
         recognitionTask?.cancel()
         let router = makeRouter(settings())
         canvas.showToast(L10n.tr("screenshot.ocr.running"), seconds: 30)

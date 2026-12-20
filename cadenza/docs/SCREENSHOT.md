@@ -29,6 +29,8 @@ The translation appears over the original words. Switch between original and tra
 
 In **Settings → Text Recognition**, choose the target language, font and translation service. Apple translates in place on macOS 15 and later and may ask to download languages. macOS 14.4 through 14.x uses the system panel for Apple translation. For DeepL, save your API key and enable text sharing. For a custom service, add a Chat Completions profile in **AI Models**, then select it and allow text sharing for translation. Screenshot settings are independent of dictation.
 
+OCR on the current selection includes visible annotations. Blur and mosaic regions are covered with solid blocks before recognition. Pinned images have already been flattened. Keep sensitive areas outside the selection.
+
 For OCR with a custom model, pick a vision profile supporting image input, allow image sharing and turn on its OCR switch. Text-only OCR results open in the editor. Direct translation still uses local OCR to find the line positions. See [privacy details](../PRIVACY.md#screenshots-and-text-recognition).
 
 ### Pins
@@ -94,7 +96,7 @@ The layout, icons and wording are original to this project and deliberately diff
 - Selection handles are L-shaped corner marks and edge bars, drawn in the system accent colour.
 - 39 icons drawn from scratch (`resources/shot-*.svg`, 24×24, single-colour, template-tinted). No icon is copied or traced.
 - The colour row is eight plain swatches with a soft highlight; there is no colour wheel.
-- Features we have not built (emoji stickers, translate, long screenshot, share) are not shown.
+- Features we have not built (emoji stickers, long screenshot, share) are not shown.
 
 When adding features keep it that way: design from our own concept, never from another app's artwork.
 

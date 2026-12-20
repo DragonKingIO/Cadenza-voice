@@ -90,6 +90,8 @@ enum PrivacyFixtures {
         var existing = Set(["iflytek.appid", "iflytek.apikey", "baidu.apikey"]), attempted: [String] = []
         let result = PrivacyControls.deleteAllCredentials(has: { existing.contains($0) }, delete: { attempted.append($0); existing.remove($0); return true })
         c("只删除确实存在的凭据", result.removed == 3 && result.failed == 0 && Set(attempted) == ["iflytek.appid", "iflytek.apikey", "baidu.apikey"])
+        let shot = PrivacyControls.deleteAllCredentials(has: { $0 == ShotService.deepKey }, delete: { $0 == ShotService.deepKey })
+        c("Delete saved service keys includes the screenshot translation key", shot == (1, 0))
         let failing = PrivacyControls.deleteAllCredentials(has: { $0 == "iflytek.appid" }, delete: { _ in false })
         c("删除失败时如实报告", failing.removed == 0 && failing.failed == 1)
         c("没有凭据时不做任何删除", PrivacyControls.deleteAllCredentials(has: { _ in false }, delete: { _ in false }) == (0, 0))

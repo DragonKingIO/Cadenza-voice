@@ -34,6 +34,11 @@ extension ScreenshotFixtures {
         c("Vision profile receives one image and returns selectable text", fake.requests.count == 3 && fake.bodyString(2).contains("image_url") && scanned?.lines.count == 2 && scanned?.hasBoxes == false)
         p.baseURL = "https://other.invalid"
         c("Changing an endpoint invalidates both permissions", scan() == nil && translated() == nil && fake.requests.count == 3)
+        var changed = prefs
+        changed.invalidateChangedProfiles([p])
+        p.baseURL = "https://example.invalid/v1"
+        changed.invalidateChangedProfiles([p])
+        c("Returning to a former endpoint never restores revoked grants", changed.textPermission.isEmpty && changed.imagePermission.isEmpty)
         prefs.engine = .deepl
         c("Changing provider requires explicit text consent", translated() == nil && fake.requests.count == 3)
         prefs.textPermission = "deepl"
@@ -45,6 +50,34 @@ extension ScreenshotFixtures {
         fake.enqueue(#"{"translations":[{"text":"甲"}]}"#)
         c("Reject truncated API replies", translated() == nil)
         var initial = ScreenshotSettings(); initial.translation = prefs
+        let batches = FakeTransport()
+        var multi = service()
+        multi.transport = batches
+        multi.current = {
+            var live = initial
+            if !batches.requests.isEmpty { live.translation.textPermission = "" }
+            return (live, [])
+        }
+        let batch = Array(repeating: ["text":"ok"], count:24)
+        batches.enqueue(String(decoding: (try? JSONSerialization.data(withJSONObject:["translations":batch])) ?? Data(), as: UTF8.self))
+        let interrupted = try? waitFor { try await multi.translate(Array(repeating:"a", count:25), target:"en") }?.get()
+        c("Revoking consent after line 24 prevents sending the remaining text", interrupted == nil && batches.requests.count == 1)
+        prefs.imagePermission = prefs.permission([p], image:true)
+        fake.enqueue(#"{"choices":[{"message":{"content":""}}]}"#)
+        let blank = scan()
+        c("An empty transcription permits a local barcode scan", blank?.isEmpty == true && blank?.lines.isEmpty == true)
+        fake.enqueue(#"{"choices":[{"message":{"content":[{"other":1}]}}]}"#)
+        c("Malformed vision parts are not empty transcriptions", scan() == nil)
+        var revoked = service()
+        let before = fake.requests.count
+        revoked.current = {
+            var live = initial; live.ocrEngine = ShotService.visionID
+            live.translation = prefs
+            var profile = p; profile.consent = false
+            return (live,[profile])
+        }
+        let denied = try? waitFor { try await revoked.readImage(image) }?.get()
+        c("Current model consent is required even after capture", denied == nil && fake.requests.count == before)
         let restored = try? JSONDecoder().decode(ScreenshotSettings.self, from: JSONEncoder().encode(initial))
         c("Font, target and provider settings survive a restart", restored == initial)
         let line = OCRLine(text: "Text", box: CGRect(x: 0.125, y: 0.5, width: 0.25, height: 0.25))

@@ -68,9 +68,9 @@ enum LogFile {
 }
 
 enum PrivacyControls {
-    /// Every Keychain account this app can have written for the speech providers.
+    /// Speech provider accounts and the standalone screenshot translation key.
     static var credentialKeys: [String] {
-        ASREngine.allCases.flatMap { engine in engine.credentialFields.map { engine.rawValue + "." + $0.0 } }
+        ASREngine.allCases.flatMap { engine in engine.credentialFields.map { engine.rawValue + "." + $0.0 } } + [ShotService.deepKey]
     }
     /// Deletes saved provider credentials and returns how many items were actually removed.
     @discardableResult

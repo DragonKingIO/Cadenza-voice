@@ -481,7 +481,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     private func startScreenshotSupport() {
         SharedCredentials.aiModels = { [weak self] in self?.configStore.config.llmProfiles.map { ($0.preset, $0.keyName) } ?? [] }
-        screenshot.makeRouter = { [weak self] in OCRRouter(settings: $0, profiles: self?.configStore.config.llmProfiles ?? []) }
+        screenshot.makeRouter = { [weak self] settings in
+            OCRRouter(settings: settings, profiles: self?.configStore.config.llmProfiles ?? [], currentShotSettings: { [weak self] in
+                guard let config = self?.configStore.config else { return nil }
+                return (config.screenshot, config.llmProfiles)
+            })
+        }
         screenshot.settings = { [weak self] in self?.configStore.config.screenshot ?? ScreenshotSettings() }
         screenshot.canStart = { [weak self] in self?.pipeline.hasActiveSession != true }
         screenshot.onColorFormatChange = { [weak self] value in

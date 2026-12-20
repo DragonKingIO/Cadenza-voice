@@ -1818,7 +1818,7 @@
 "shot.permission.text" = "允许将识别文字发送给此翻译服务";
 "shot.useVision" = "用此模型识别截图文字";
 "shot.description" = "翻译时只发送识别文字。自定义服务请在“AI 模型”中添加并授权。";
-"shot.vision.hint" = "请选择支持图片输入的兼容模型。截图翻译始终先在本机定位文字。";
+"shot.vision.hint" = "识别图片包含可见标注。直接翻译在本机定位文字。先识字再翻译时，会沿用该次识别结果。";
 "shot.service.error" = "请检查服务地址、模型、密钥和发送权限。";
 "shot.boxes" = "没有可用的文字位置，请重新框选。";
 "shot.device.version" = "图内翻译需要 macOS 15 或更高版本，或选择其他翻译服务。";

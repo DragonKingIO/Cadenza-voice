@@ -436,7 +436,7 @@ enum ScreenshotFixtures {
 
         // 导出：不含标注的原图
         cv.tool = nil; cv.testSetSelection(CGRect(x: 0, y: 0, width: 60, height: 40))
-        c("画布：OCR 用的原图不含标注（左上角仍是底图的红块）", cv.cleanImage().map { isRed(pixel($0, 5, 5)) } == true)
+        c("画布：本地预览底图不含标注（左上角仍是底图的红块）", cv.cleanImage().map { isRed(pixel($0, 5, 5)) } == true)
 
         // 识别叠加层
         rig.commands.removeAll()
@@ -450,8 +450,23 @@ enum ScreenshotFixtures {
         c("识别叠加：全选", cv.selectedRecognizedCount == 2)
         cv.handleKey(code: 53, characters: "", flags: []); cv.handleKey(code: 0, characters: "a", flags: .command); cv.handleKey(code: 8, characters: "c", flags: .command); cv.handleKey(code: 36, characters: "", flags: [])
         c("识别叠加：Esc 返回、⌘A 全选、⌘C / Return 复制文字", rig.commands == [.exitRecognition, .selectAllText, .copySelectedText, .copySelectedText])
+        cv.translationPreview = true
+        rig.commands.removeAll()
+        cv.handleKey(code: 8, characters: "c", flags: .command)
+        cv.handleKey(code: 1, characters: "s", flags: .command)
+        cv.handleKey(code: 36, characters: "", flags: [])
+        c("Translation preview on Original keeps image copy, save and Return", cv.translatedCrop == nil && rig.commands == [.confirm, .save, .confirm])
         cv.hideRecognition()
-        c("识别叠加：返回后叠加层消失", !cv.recognitionActive)
+        c("识别叠加：返回后叠加层消失", !cv.recognitionActive && !cv.translationPreview)
+        if let masks = CanvasRig() {
+            let view = masks.canvas
+            view.testSetSelection(CGRect(x:0,y:0,width:240,height:160))
+            view.tool = .blur; masks.drag(CGPoint(x:20,y:20), CGPoint(x:65,y:80))
+            view.tool = .mosaic; masks.drag(CGPoint(x:92,y:20), CGPoint(x:140,y:80))
+            let crop = view.recognitionImage()
+            c("OCR masks blur and mosaic before reading pixels", isDark(crop.flatMap { pixel($0,44,42) }) &&
+              isDark(crop.flatMap { pixel($0,110,42) }) && isRed(crop.flatMap { pixel($0,8,8) }))
+        }
 
         // 取色
         cv.resetSelection()

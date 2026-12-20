@@ -56,6 +56,7 @@ final class ScreenshotCanvasView: NSView, NSTextFieldDelegate {
     /// 直接识字模式：框选完成即交给控制器，不出现标注工具
     var directMode = false
     var colorFormat = 1
+    var translationPreview = false { didSet { needsDisplay = true } }
     var translatedCrop: CGImage? { didSet { needsDisplay = true } }
     private(set) var recognition: [RecognizedBox]?
     /// 按 C 复制颜色时写入的剪贴板（自检会换成专用的）
@@ -109,7 +110,20 @@ final class ScreenshotCanvasView: NSView, NSTextFieldDelegate {
         guard let selection else { return nil }
         return ScreenshotRenderer.render(display: display.image, effects: effects, selection: selection, scale: display.scale, objects: objects, translatedCrop: translatedCrop)
     }
-    /// 不含标注的原图，供 OCR 使用（标注会干扰识别）
+    // OCR never gets the hidden original. Use solid covers even if the blur filter is unavailable.
+    func recognitionImage() -> CGImage? {
+        guard let selection else { return nil }
+        let visible = objects.map { object -> AnnotationObject in
+            switch object.shape {
+            case .mosaic(let rect), .blur(let rect):
+                return AnnotationObject(shape: .rectangle(rect.standardized.integral), color: .black, filled: true)
+            default: return object
+            }
+        }
+        return ScreenshotRenderer.render(display: display.image, effects: nil, selection: selection, scale: display.scale, objects: visible)
+    }
+
+    /// Only for the local preview underneath the editable annotations.
     func cleanImage() -> CGImage? {
         guard let selection else { return nil }
         return ScreenshotRenderer.render(display: display.image, effects: nil, selection: selection, scale: display.scale, objects: [])
@@ -211,7 +225,7 @@ final class ScreenshotCanvasView: NSView, NSTextFieldDelegate {
         ctx.restoreGState()
         guard !locked else { return }
         stroke(sel, ctx, width: 1.5)
-        if recognition == nil { drawHandles(sel, ctx); drawObjectChrome(ctx) } else if translatedCrop == nil { drawRecognition(ctx) }
+        if recognition == nil { drawHandles(sel, ctx); drawObjectChrome(ctx) } else if !translationPreview { drawRecognition(ctx) }
         drawSizeLabel(sel, ctx)
         if case .resizing = mode { drawLoupe(ctx) } else if case .selecting = mode { drawLoupe(ctx) }
         drawToast(ctx)
@@ -397,7 +411,7 @@ final class ScreenshotCanvasView: NSView, NSTextFieldDelegate {
         guard !locked else { return }
         commitEditor()
         lastMouse = p; reeditCandidate = nil
-        if translatedCrop != nil { return }
+        if translationPreview { return }
         if recognition != nil { recognitionToggle(at: p); mode = .picking; return }
         guard let sel = selection else {
             onSelectionBegan?(self)
@@ -539,7 +553,7 @@ final class ScreenshotCanvasView: NSView, NSTextFieldDelegate {
     func handleKey(code: UInt16, characters: String, flags: NSEvent.ModifierFlags) -> Bool {
         let cmd = flags.contains(.command), shift = flags.contains(.shift), option = flags.contains(.option)
         let key = characters.lowercased()
-        if translatedCrop != nil {
+        if translationPreview {
             if code == 53 { onKeyCommand?(.exitRecognition) }
             else if code == 36 || code == 76 || (cmd && key == "c") { onKeyCommand?(.confirm) }
             else if cmd && key == "s" { onKeyCommand?(.save) }
@@ -687,7 +701,7 @@ final class ScreenshotCanvasView: NSView, NSTextFieldDelegate {
         }
         setSelected(nil); mode = .idle; needsDisplay = true
     }
-    func hideRecognition() { translatedCrop = nil; recognition = nil; needsDisplay = true }
+    func hideRecognition() { translationPreview = false; translatedCrop = nil; recognition = nil; needsDisplay = true }
     var recognitionActive: Bool { recognition != nil }
     var recognizedCount: Int { recognition?.count ?? 0 }
 

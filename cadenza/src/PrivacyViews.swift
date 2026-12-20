@@ -113,6 +113,7 @@ struct PrivacyPromiseSection: View {
 }
 
 struct PrivacyControlsSection: View {
+    let model: SettingsModel
     @State private var logging = DiagnosticLogging.enabled
     @State private var logSize = LogFile.size
     @State private var confirmingKeys = false
@@ -139,6 +140,9 @@ struct PrivacyControlsSection: View {
         .confirmationDialog(L10n.tr("privacy.credentials.confirm"), isPresented: $confirmingKeys) {
             Button(L10n.tr("privacy.credentials.delete"), role: .destructive) {
                 let result = PrivacyControls.deleteAllCredentials()
+                if model.screenshotSettings.translation.engine == .deepl {
+                    model.persist { $0.screenshot.translation.textPermission = "" }
+                }
                 message = result.failed > 0 ? L10n.tr("privacy.failed") : result.removed == 0 ? L10n.tr("privacy.credentials.none") : L10n.format("privacy.credentials.done", result.removed)
             }
         }

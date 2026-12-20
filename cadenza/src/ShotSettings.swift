@@ -1,4 +1,5 @@
 import SwiftUI
+import Translation
 import AppKit
 
 struct ShotSettings: View {
@@ -6,6 +7,8 @@ struct ShotSettings: View {
     @State private var secret = ""
     @State private var feedback = ""
     @State private var saved = false
+    @State private var appleTargets: [String] = []
+    private var targets: [String] { prefs.engine == .device ? appleTargets : ShotService.targets }
     private var prefs: ShotPreferences { model.screenshotSettings.translation }
     private var profiles: [LLMProfile] { model.llmProfiles.filter { $0.usable && $0.problem == nil } }
     private static let fonts = NSFontManager.shared.availableFontFamilies.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
@@ -14,6 +17,10 @@ struct ShotSettings: View {
         Binding(get: { prefs[keyPath: path] }, set: { v in
             model.persist { c in
                 c.screenshot.translation[keyPath: path] = v
+                if path == \ShotPreferences.engine {
+                    let choices = c.screenshot.translation.engine == .device ? appleTargets : ShotService.targets
+                    if !choices.contains(c.screenshot.translation.target) { c.screenshot.translation.target = "" }
+                }
                 if path == \ShotPreferences.engine || path == \ShotPreferences.profile { c.screenshot.translation.textPermission = "" }
                 if path == \ShotPreferences.visionProfile { c.screenshot.translation.imagePermission = "" }
             }
@@ -69,10 +76,12 @@ struct ShotSettings: View {
             if prefs.engine == .model { profile(false) }
             if prefs.engine == .deepl { keyEditor }
             if prefs.engine != .device { consent(false) }
-            Picker(L10n.tr("screenshot.translate.target"), selection: setting(\.target)) {
-                Text(L10n.tr("language.auto")).tag("")
-                ForEach(ShotService.targets, id: \.self) { code in
-                    Text(Locale(identifier: L10n.language).localizedString(forIdentifier: code) ?? code).tag(code)
+            if !targets.isEmpty {
+                Picker(L10n.tr("screenshot.translate.target"), selection: setting(\.target)) {
+                    Text(L10n.tr("language.auto")).tag("")
+                    ForEach(targets, id: \.self) { code in
+                        Text(Locale(identifier: L10n.language).localizedString(forIdentifier: code) ?? code).tag(code)
+                    }
                 }
             }
             Picker(L10n.tr("shot.font"), selection: setting(\.font)) {
@@ -81,6 +90,20 @@ struct ShotSettings: View {
             }
         } header: { Text(L10n.tr("menu.screenshot.translate")) } footer: {
             FooterNote(L10n.tr(prefs.engine == .device ? "screenshot.translate.local" : "shot.description"))
+        }
+        .task {
+            if #available(macOS 15, *) {
+                let available = await LanguageAvailability().supportedLanguages
+                guard !Task.isCancelled else { return }
+                appleTargets = Array(Set(available.map { language in
+                    switch language.minimalIdentifier {
+                    case "zh": return "zh-Hans"
+                    case "zh-TW": return "zh-Hant"
+                    case "pt": return "pt-BR"
+                    default: return language.minimalIdentifier
+                    }
+                })).sorted()
+            }
         }
         Section {
             profile(true)

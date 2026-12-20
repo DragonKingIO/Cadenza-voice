@@ -1819,7 +1819,7 @@
 "shot.permission.text" = "Permitir enviar el texto reconocido a este servicio";
 "shot.useVision" = "Usar este modelo para leer capturas";
 "shot.description" = "Solo se envía el texto reconocido para traducir. Añade y autoriza servicios personalizados en Modelos de IA.";
-"shot.vision.hint" = "Elige un modelo compatible con imágenes. Para traducir, el Mac localiza primero el texto.";
+"shot.vision.hint" = "La imagen incluye las anotaciones visibles. La traducción directa detecta el texto en el Mac. Si usas OCR primero, se reutiliza su resultado.";
 "shot.service.error" = "Revisa la URL, el modelo, la clave y los permisos.";
 "shot.boxes" = "No se pudo ubicar el texto. Vuelve a seleccionar el área.";
 "shot.device.version" = "Para traducir en la imagen de forma local, usa macOS 15 o posterior, o elige otro servicio.";

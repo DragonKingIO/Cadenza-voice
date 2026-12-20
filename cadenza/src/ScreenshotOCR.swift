@@ -501,6 +501,7 @@ final class GoogleOCREngine: OCREngine {
 struct OCRRouter {
     var settings: ScreenshotSettings
     var profiles: [LLMProfile] = []
+    var currentShotSettings: ShotService.CurrentSettings?
     var credentials: (OCRProvider) -> [String: String]? = OCRCredentialStore.values
     var online: () -> Bool? = { NetworkReachability.shared.isOnline }
     var transport: OCRTransport = NativeOCRTransport()

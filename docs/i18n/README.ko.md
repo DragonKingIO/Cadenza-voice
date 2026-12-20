@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="보송한 녹음 파형"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.12"><b>v1.3.12</b></a> · 스크린샷과 고정 이미지에 번역을 바로 표시합니다. macOS 15 이상에서 Apple 기기 내 번역, DeepL 또는 호환 모델을 선택하세요.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.12"><b>v1.3.12</b></a> · 스크린샷과 고정 이미지에 번역을 바로 표시합니다. Apple 기기 내 번역은 macOS 15 이상에서, DeepL과 호환 모델은 macOS 14 이상에서 사용할 수 있습니다.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 처음 받아쓰기

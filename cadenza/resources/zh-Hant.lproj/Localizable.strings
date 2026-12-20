@@ -1819,7 +1819,7 @@
 "shot.permission.text" = "允許將辨識文字傳送給此翻譯服務";
 "shot.useVision" = "使用此模型辨識截圖文字";
 "shot.description" = "翻譯時只傳送辨識文字。請在「AI 模型」新增自訂服務並授權。";
-"shot.vision.hint" = "請選取支援圖片輸入的相容模型。截圖翻譯一律先在本機定位文字。";
+"shot.vision.hint" = "辨識圖片包含可見標註。直接翻譯會在本機定位文字。先辨識再翻譯時，會沿用該次辨識結果。";
 "shot.service.error" = "請檢查服務位址、模型、金鑰和傳送權限。";
 "shot.boxes" = "沒有可用的文字位置，請重新框選。";
 "shot.device.version" = "圖內翻譯需要 macOS 15 以上版本，或選用其他翻譯服務。";

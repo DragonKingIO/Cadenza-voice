@@ -451,6 +451,9 @@ final class ConfigStore {
     func mutate(_ body: (inout BridgeConfig) -> Void) -> Bool {
         var copy = config
         body(&copy)
+        if config.llmProfiles != copy.llmProfiles {
+            copy.screenshot.translation.invalidateChangedProfiles(copy.llmProfiles)
+        }
         let errs = BridgeConfig.validate(copy)
         guard errs.isEmpty else {
             validationErrors = ["修改被拒绝：" + errs.joined(separator: "；")]

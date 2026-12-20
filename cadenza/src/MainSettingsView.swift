@@ -1230,9 +1230,10 @@ struct PrivacyView: View {
     /// 文字识别：用本机，或会把所选区域上传到哪个服务
     var ocrUploadText: String {
         let s = model.screenshotSettings
-        if s.ocrEngine == ShotService.visionID, !s.translation.imagePermission.isEmpty,
+        if s.ocrEngine == ShotService.visionID, !model.localOnlyOn, !s.translation.imagePermission.isEmpty,
            s.translation.permission(model.llmProfiles, image: true) == s.translation.imagePermission,
-           let p = model.llmProfiles.first(where: { $0.id == s.translation.visionProfile }), !p.isLocal {
+           let p = model.llmProfiles.first(where: { $0.id == s.translation.visionProfile }), !p.isLocal,
+           LLMPresets.preset(p.preset)?.needsKey == false || KeychainStore.present(p.keyName) {
             return L10n.format("ocr.privacy.row.cloud", p.name)
         }
         if let provider = OCRProvider(rawValue: s.ocrEngine), s.ocrConsent[provider.rawValue] == true, OCRCredentialStore.has(provider) { return L10n.format("ocr.privacy.row.cloud", provider.title) }
@@ -1302,7 +1303,7 @@ struct PrivacyView: View {
             } footer: {
                 FooterNote(L10n.tr("ui.8161bf42ed84"))
             }
-            PrivacyControlsSection()
+            PrivacyControlsSection(model: model)
         }
         .confirmationDialog(L10n.tr("clear.confirm"),isPresented:$confirmingClear){Button(L10n.tr("ui.bce2377283c2"),role:.destructive){model.clear()}}
     }
