@@ -38,6 +38,25 @@ extension ScreenshotFixtures {
             c("Menu items stay separate with \(name) boxes", ShotBlock.group(menu, in: size).count == 3)
         }
 
+        // The boxes macOS 26 returned for the two columns below: the lines of one paragraph are 28, 46 and 35 pixels apart.
+        let uneven: [(String, CGRect)] = [
+            ("The meeting has been moved to Thursday", CGRect(x: 38, y: 54, width: 471, height: 29)),
+            ("Every recording stays on this computer unless", CGRect(x: 680, y: 49, width: 511, height: 31)),
+            ("because several members of the design team", CGRect(x: 32, y: 80, width: 516, height: 34)),
+            ("you decide to turn on the online review for longer", CGRect(x: 677, y: 90, width: 543, height: 27)),
+            ("are travelling, so please update your calendar", CGRect(x: 27, y: 124, width: 521, height: 39)),
+            ("sentences", CGRect(x: 677, y: 129, width: 120, height: 24)),
+            ("and tell the other groups", CGRect(x: 38, y: 165, width: 275, height: 27))]
+        let area = CGSize(width: 1300, height: 620)
+        let unevenBlocks = ShotBlock.group(uneven.map { text, r in
+            OCRLine(text: text, box: CGRect(x: r.minX / area.width, y: 1 - r.maxY / area.height, width: r.width / area.width, height: r.height / area.height))
+        }, in: area)
+        c("Unevenly placed boxes of macOS 26 still make two paragraphs", unevenBlocks.map(\.lines.count) == [4, 3])
+        // A blank line separates paragraphs even without a full stop.
+        let apart = [line("this first paragraph is wide and has no final stop", 54, 560, 28), line("and it also continues with another full line here", 91, 555, 28),
+                     line("the second paragraph begins after a visible space", 159, 560, 28), line("and it also continues with another full line here", 196, 555, 28)]
+        c("A blank line separates paragraphs", ShotBlock.group(apart, in: size).map(\.lines.count) == [2, 2])
+
         // Translating a selection: text beside the last line that is not selected must not be covered.
         let picked = [line("Every recording stays on this computer unless you", 50, 400, 20), line("decide otherwise", 78, 130, 20)]
         let label = line("Not selected", 78, 160, 20, x: 260)
@@ -80,20 +99,22 @@ extension ScreenshotFixtures {
 
         // A paragraph uses the space of all its lines, keeps a readable size and leaves nothing of the original.
         let target = ["会议改到了周四，因为设计团队有几位成员正在出差，请更新你的日历，并转告其他小组", "除非你决定为较长的句子开启在线复核，否则所有录音都只保存在这台电脑上"]
-        if found.count == 2, let out = try? ShotOverlay.render(article, blocks: found, translated: target, target: "zh-Hans", font: "") {
-            let again = read(out.image).map(\.text).joined()
-            c("The paragraph translation is drawn completely and readably", again.contains("会议改到了周四") && again.contains("其他小组") && again.contains("这台电脑上"))
-            c("No original words remain", !again.lowercased().contains("calendar") && !again.lowercased().contains("recording"))
-            let spots = PixelSampler(out.image).map { p in
-                (45..<250).reduce(0) { n, y in y > 135 ? n + (30..<1260).filter { x in (p.color(x: x, y: y)?.r ?? 255) < 235 }.count : n }
-            } ?? .max
-            c("No smears of the original letters below the translation", spots == 0)
-            if let folder = ProcessInfo.processInfo.environment["CADENZA_TEST_OUTPUT"] {
-                for (name, image) in [("source", article), ("overlay", out.image)] {
-                    if let png = ScreenshotRenderer.pngData(image) { try? png.write(to: URL(fileURLWithPath: folder).appendingPathComponent("paragraph-\(name).png")) }
+        for (name, blocks) in [("this system", found), ("macOS 26 boxes", unevenBlocks)] {
+            if blocks.count == 2, let out = try? ShotOverlay.render(article, blocks: blocks, translated: target, target: "zh-Hans", font: "") {
+                let again = read(out.image).map(\.text).joined()
+                c("The paragraph translation is drawn completely and readably (\(name))", again.contains("会议改到了周四") && again.contains("其他小组") && again.contains("这台电脑上"))
+                c("No original words remain (\(name))", !again.lowercased().contains("calendar") && !again.lowercased().contains("recording"))
+                let spots = PixelSampler(out.image).map { p in
+                    (45..<250).reduce(0) { n, y in y > 135 ? n + (30..<1260).filter { x in (p.color(x: x, y: y)?.r ?? 255) < 235 }.count : n }
+                } ?? .max
+                c("No smears of the original letters below the translation (\(name))", spots == 0)
+                if let folder = ProcessInfo.processInfo.environment["CADENZA_TEST_OUTPUT"] {
+                    for (file, image) in [("source", article), ("overlay", out.image)] {
+                        if let png = ScreenshotRenderer.pngData(image) { try? png.write(to: URL(fileURLWithPath: folder).appendingPathComponent("paragraph-\(file)-\(name).png")) }
+                    }
                 }
-            }
-        } else { c("Render paragraphs", false) }
+            } else { c("Render paragraphs (\(name))", false) }
+        }
     }
 
     /// Translates a given picture with the installed Apple languages: once line by line, once by paragraph.

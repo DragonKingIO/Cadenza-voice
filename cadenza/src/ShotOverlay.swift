@@ -65,10 +65,11 @@ struct ShotBlock: Equatable {
         guard step > 0.8 * em, step < 2.4 * em, max(last.height, b.height) < 2.6 * min(last.height, b.height) else { return false }
         let ratio = em / (b.width / units(text))
         guard units(text) < 4 || (ratio > 0.74 && ratio < 1.35) else { return false }
-        // Keep the line pitch of the paragraph.
+        // Keep the line pitch of the paragraph. Single boxes sit up to a third of a line too high or too low on
+        // macOS 26, so compare with the average pitch; a blank line adds more than this tolerance.
         if block.count > 1 {
-            let before = last.midY - frames[block[block.count - 2]].midY
-            guard abs(step - before) < 0.55 * em else { return false }
+            let pitch = (last.midY - first.midY) / CGFloat(block.count - 1)
+            guard abs(step - pitch) < 0.9 * em else { return false }
         }
         // Same left edge; only the first line may be indented or carry a bullet.
         let shift = b.minX - last.minX
