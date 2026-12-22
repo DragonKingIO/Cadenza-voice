@@ -23,7 +23,10 @@ extension ScreenshotFixtures {
         c("A wrapped Latin line is joined with a space", ShotBlock.join("closing this", "window") == "closing this window")
         c("Chinese lines join without a space", ShotBlock.join("请先保存您的", "修改") == "请先保存您的修改")
         c("A line-break hyphen is removed", ShotBlock.join("in-place trans-", "lation") == "in-place translation")
-        c("A real hyphen before a capital stays", ShotBlock.join("Franco-", "German") == "Franco- German")
+        c("A real hyphen before a capital stays", ShotBlock.join("Franco-", "German") == "Franco-German")
+        c("The hyphen of a compound stays", ShotBlock.join("this package is self-", "contained and small") == "this package is self-contained and small"
+            && ShotBlock.join("a state-of-the-", "art camera") == "a state-of-the-art camera" && ShotBlock.join("Мы думаем, что это сделал кто-", "то другой") == "Мы думаем, что это сделал кто-то другой")
+        c("A dash after a space is not a hyphen", ShotBlock.join("one thing -", "another") == "one thing - another")
 
         // The same paragraph with the box heights of different macOS versions: tight, uneven and padded.
         let size = CGSize(width: 1000, height: 600)
@@ -56,6 +59,9 @@ extension ScreenshotFixtures {
         let apart = [line("this first paragraph is wide and has no final stop", 54, 560, 28), line("and it also continues with another full line here", 91, 555, 28),
                      line("the second paragraph begins after a visible space", 159, 560, 28), line("and it also continues with another full line here", 196, 555, 28)]
         c("A blank line separates paragraphs", ShotBlock.group(apart, in: size).map(\.lines.count) == [2, 2])
+
+        let tight = zip(apart.map(\.text), [60, 80, 120, 140] as [CGFloat]).map { text, y in line(text, y, 24 * ShotBlock.units(text), 16) }
+        c("An empty line separates tightly set paragraphs", ShotBlock.group(tight, in: CGSize(width: 1000, height: 600)).map(\.lines.count) == [2, 2])
 
         // Translating a selection: text beside the last line that is not selected must not be covered.
         let picked = [line("Every recording stays on this computer unless you", 50, 400, 20), line("decide otherwise", 78, 130, 20)]

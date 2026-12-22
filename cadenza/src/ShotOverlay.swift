@@ -1,4 +1,5 @@
 import AppKit
+import NaturalLanguage
 import SwiftUI
 import Translation
 
@@ -18,9 +19,22 @@ struct ShotBlock: Equatable {
     static func join(_ a: String, _ b: String) -> String {
         let b = b.trimmingCharacters(in: .whitespaces)
         if a.isEmpty || b.isEmpty { return a + b }
-        // "trans-" + "lation": the hyphen only marks the line break.
-        if a.last == "-", a.dropLast().last?.isLetter == true, b.first?.isLowercase == true { return a.dropLast() + b }
+        if a.last == "-", a.dropLast().last?.isLetter == true, b.first?.isLetter == true {
+            // "trans-" + "lation": the hyphen only marks the line break. "self-" + "contained" keeps it.
+            return b.first?.isLowercase == true && isWord(a.dropLast().reversed().prefix { $0.isLetter }.reversed() + b.prefix { $0.isLetter }, in: a)
+                ? a.dropLast() + b : a + b
+        }
         return wide(a.last) || wide(b.first) ? a + b : a + " " + b
+    }
+
+    /// Whether the system dictionary of the language of `context` knows the word; false without such a dictionary.
+    private static func isWord(_ word: [Character], in context: String) -> Bool {
+        let detector = NLLanguageRecognizer()
+        detector.processString(context)
+        guard let code = detector.dominantLanguage?.rawValue else { return false }
+        let checker = NSSpellChecker.shared
+        guard let language = [code, code + "_PT"].first(where: checker.availableLanguages.contains) else { return false }
+        return checker.checkSpelling(of: String(word), startingAt: 0, language: language, wrap: false, inSpellDocumentWithTag: 0, wordCount: nil).location == NSNotFound
     }
 
     /// Groups lines that clearly continue each other. Menu items, table cells, list entries and
@@ -66,10 +80,10 @@ struct ShotBlock: Equatable {
         let ratio = em / (b.width / units(text))
         guard units(text) < 4 || (ratio > 0.74 && ratio < 1.35) else { return false }
         // Keep the line pitch of the paragraph. Single boxes sit up to a third of a line too high or too low on
-        // macOS 26, so compare with the average pitch; a blank line adds more than this tolerance.
+        // macOS 26, so compare with the average pitch. An empty line doubles the step, also in tightly set text.
         if block.count > 1 {
             let pitch = (last.midY - first.midY) / CGFloat(block.count - 1)
-            guard abs(step - pitch) < 0.9 * em else { return false }
+            guard abs(step - pitch) < 0.9 * em, step < 1.8 * pitch else { return false }
         }
         // Same left edge; only the first line may be indented or carry a bullet.
         let shift = b.minX - last.minX
