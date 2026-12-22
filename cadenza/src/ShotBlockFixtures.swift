@@ -38,6 +38,12 @@ extension ScreenshotFixtures {
             c("Menu items stay separate with \(name) boxes", ShotBlock.group(menu, in: size).count == 3)
         }
 
+        // Translating a selection: text beside the last line that is not selected must not be covered.
+        let picked = [line("Every recording stays on this computer unless you", 50, 400, 20), line("decide otherwise", 78, 130, 20)]
+        let label = line("Not selected", 78, 160, 20, x: 260)
+        c("Selected lines are joined when nothing is in the way", ShotBlock.group(picked, in: size, protected: picked.map(\.box)).count == 1)
+        c("Selected lines stay apart around text that is not selected", ShotBlock.group(picked, in: size, protected: (picked + [label]).map(\.box)).count == 2)
+
         func read(_ image: CGImage) -> [OCRLine] {
             (try? waitFor(40) { try await VisionOCREngine().recognize(image) }?.get())?.lines ?? []
         }
@@ -124,6 +130,9 @@ extension ScreenshotFixtures {
         c("A stray copy gives way to the installed app", SingleInstance.decide(own: old, other: app) == .yield)
         c("A second launch of the same app gives way", SingleInstance.decide(own: app, other: app) == .yield && SingleInstance.decide(own: old, other: old) == .yield)
         c("Self-tests and probes are never affected", !SingleInstance.applies(["Cadenza", "--selftest-screenshot"]) && SingleInstance.applies(["Cadenza"]) && SingleInstance.applies(["Cadenza", "--show-main"]))
+        var attempts = 0, questions = 0
+        c("A copy that refuses to quit is asked again", SingleInstance.settle(attempt: { attempts += 1; return attempts == 3 }, askAgain: { questions += 1; return true }) && questions == 2)
+        c("Giving up never leaves two copies running", !SingleInstance.settle(attempt: { false }, askAgain: { false }))
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("lock-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: file) }
         let first = SingleInstance.lock(file), other = SingleInstance.lock(file)

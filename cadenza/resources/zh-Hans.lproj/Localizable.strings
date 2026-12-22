@@ -1825,3 +1825,5 @@
 "shot.device" = "Apple 翻译 · 本机";
 "shot.cloud.optional" = "云端文字识别（可选）";
 "shot.vision.optional" = "视觉模型识别（可选）";
+"instance.other.title" = "另一个%@仍在运行";
+"instance.other.body" = "它没有退出。两个同时运行时，每次听写都会输入两遍。请先退出另一个，再重试。";

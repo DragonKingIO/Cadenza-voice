@@ -1826,3 +1826,5 @@
 "shot.device" = "Apple · en este Mac";
 "shot.cloud.optional" = "OCR en línea (opcional)";
 "shot.vision.optional" = "OCR con modelo de visión (opcional)";
+"instance.other.title" = "Otra copia de %@ sigue abierta";
+"instance.other.body" = "No se ha cerrado. Con dos copias abiertas, cada dictado se escribe dos veces. Cierra la otra copia e inténtalo de nuevo.";

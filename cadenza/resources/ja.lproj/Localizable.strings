@@ -1826,3 +1826,5 @@
 "shot.device" = "Apple 翻訳・この Mac 上";
 "shot.cloud.optional" = "オンライン文字認識（任意）";
 "shot.vision.optional" = "画像認識モデルによる OCR（任意）";
+"instance.other.title" = "別の%@がまだ動作しています";
+"instance.other.body" = "終了できませんでした。2 つ同時に動作すると、音声入力が毎回 2 回入力されます。もう一方を終了してから、もう一度お試しください。";

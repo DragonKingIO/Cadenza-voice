@@ -1826,3 +1826,5 @@
 "shot.device" = "Apple 翻譯 · 本機";
 "shot.cloud.optional" = "雲端文字辨識（選用）";
 "shot.vision.optional" = "視覺模型辨識（選用）";
+"instance.other.title" = "另一個%@仍在執行";
+"instance.other.body" = "它沒有結束。兩個同時執行時，每次聽寫都會輸入兩遍。請先結束另一個，再重試。";

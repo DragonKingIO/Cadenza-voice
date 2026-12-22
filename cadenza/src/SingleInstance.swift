@@ -61,6 +61,23 @@ enum SingleInstance {
         return true
     }
 
+    /// Repeats `attempt` until it works or the user gives up.
+    static func settle(attempt: () -> Bool, askAgain: () -> Bool) -> Bool {
+        while !attempt() { if !askAgain() { return false } }
+        return true
+    }
+
+    private static func askToRetry(_ path: String) -> Bool {
+        NSApplication.shared.setActivationPolicy(.accessory)
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = L10n.format("instance.other.title", Brand.name)
+        alert.informativeText = L10n.tr("instance.other.body") + (path.isEmpty ? "" : "\n\n" + path)
+        alert.addButton(withTitle: L10n.tr("ui.b8784c8dd563"))
+        alert.addButton(withTitle: L10n.format("ui.86a56484fcd8", Brand.name))
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
     /// Returns only if this copy should keep running.
     static func claim() {
         guard applies(CommandLine.arguments) else { return }
@@ -84,9 +101,14 @@ enum SingleInstance {
         case .proceed:
             return
         case .replace:
-            rivals.forEach { _ = $0.terminate() }
-            let gone = waitUntil(6) { others().isEmpty && lockTaken() }
-            Log.write("single-instance replaced-other-copy=\(gone) count=\(rivals.count)")
+            // A copy may refuse to quit, for example while it is cleaning up. Never run beside it: ask the user.
+            let gone = settle(attempt: {
+                others().forEach { _ = $0.terminate() }
+                let gone = waitUntil(6) { others().isEmpty && lockTaken() }
+                Log.write("single-instance replaced-other-copy=\(gone) count=\(rivals.count)")
+                return gone
+            }, askAgain: { others().isEmpty || askToRetry(others().first?.bundleURL?.path ?? "") })
+            if !gone { exit(0) }
         case .yield:
             // Same rank and this copy has the lock: the other one is waiting too and will yield to it.
             if held, let strongest, isInstalled(own) == isInstalled(strongest.bundleURL?.path ?? ""),

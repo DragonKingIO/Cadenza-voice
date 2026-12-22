@@ -25,16 +25,19 @@ struct ShotBlock: Equatable {
 
     /// Groups lines that clearly continue each other. Menu items, table cells, list entries and
     /// headings stay separate: a wrong merge is worse than a line translated by itself.
-    static func group(_ lines: [OCRLine], in size: CGSize) -> [ShotBlock] {
+    /// `protected` holds normalized boxes that must stay visible, such as codes and text that is not being translated.
+    static func group(_ lines: [OCRLine], in size: CGSize, protected: [CGRect] = []) -> [ShotBlock] {
         let frames = lines.map { ShotOverlay.frame($0.box, in: size) }
         guard frames.allSatisfy({ !$0.isNull && !$0.isEmpty }) else { return lines.map { ShotBlock(lines: [$0]) } }
+        let kept = protected.filter { box in !lines.contains { $0.box == box } }.map { ShotOverlay.frame($0, in: size) }.filter { !$0.isNull && !$0.isEmpty }
         var blocks = [[Int]]()
         for i in lines.indices.sorted(by: { (frames[$0].minY, $0) < (frames[$1].minY, $1) }) {
             if let b = blocks.lastIndex(where: { continues($0, i, lines, frames) }) { blocks[b].append(i) } else { blocks.append([i]) }
         }
         blocks = blocks.flatMap { block -> [[Int]] in
             let area = block.map { frames[$0] }.reduce(CGRect.null) { $0.union($1) }
-            let crossed = frames.indices.contains { !block.contains($0) && frames[$0].insetBy(dx: 0, dy: frames[$0].height * 0.3).intersects(area) }
+            let others = frames.indices.filter { !block.contains($0) }.map { frames[$0] } + kept
+            let crossed = others.contains { $0.insetBy(dx: 0, dy: $0.height * 0.3).intersects(area) }
             return block.count > 1 && crossed ? block.map { [$0] } : [block]
         }
         return blocks.sorted { $0.min()! < $1.min()! }.map { ShotBlock(lines: $0.map { lines[$0] }) }
@@ -456,7 +459,7 @@ final class ShotOverlayJob {
                completion: @escaping (ShotOverlay?, String) -> Void) {
         cancel()
         let id = token, options = service.options
-        let blocks = ShotBlock.group(lines, in: CGSize(width: image.width, height: image.height)), source = blocks.map(\.text)
+        let blocks = ShotBlock.group(lines, in: CGSize(width: image.width, height: image.height), protected: protected), source = blocks.map(\.text)
         guard !lines.isEmpty, lines.allSatisfy({ !$0.box.isEmpty }) else { completion(nil, L10n.tr("shot.boxes")); return }
         let preferred = ScreenshotTranslation.preferredTarget(for: source.joined(separator: "\n"), ui: L10n.language, supported: ShotService.targets)
         let target = options.target.isEmpty ? preferred : options.target
