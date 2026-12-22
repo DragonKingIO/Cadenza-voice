@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="보송한 녹음 파형"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.13"><b>v1.3.13</b></a> · 스크린샷 번역은 여러 줄로 나뉜 문장을 하나로 합쳐 번역하고 글자도 더 깔끔하게 배치합니다. 앱은 한 번에 하나만 실행되어 받아쓰기가 두 번 입력되지 않습니다.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.13"><b>v1.3.13</b></a> · 스크린샷 위 번역(Apple은 macOS 15 이상)은 여러 줄로 나뉜 문장을 하나로 합쳐 번역하고 글자도 더 깔끔하게 배치합니다. 앱은 한 번에 하나만 실행되어 받아쓰기가 두 번 입력되지 않습니다.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 처음 받아쓰기

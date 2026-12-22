@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-zh.mp4"><img src="cadenza/docs/branding/readme/recording.png" width="180" alt="毛绒录音声波"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.13"><b>v1.3.13</b></a> · 截图翻译会先把折行的句子合并再翻译，排版也更干净。应用同时只运行一个，听写不会再被写入两遍。
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.13"><b>v1.3.13</b></a> · 截图原位翻译（苹果翻译需 macOS 15 及以上）会先把折行的句子合并再翻译，排版也更干净。应用同时只运行一个，听写不会再被写入两遍。
 </p>
 
 ## <img src="cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 第一次听写

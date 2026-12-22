@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Onda de peluche al grabar"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.13"><b>v1.3.13</b></a> · La traducción de capturas mantiene enteras las frases partidas en varias líneas y coloca mejor el texto. Solo se ejecuta una copia de la app, así que el dictado no se inserta dos veces.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.13"><b>v1.3.13</b></a> · La traducción sobre la captura (Apple, macOS 15 o posterior) mantiene enteras las frases partidas en varias líneas y coloca mejor el texto. Solo se ejecuta una copia de la app, así que el dictado no se inserta dos veces.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Tu primer dictado

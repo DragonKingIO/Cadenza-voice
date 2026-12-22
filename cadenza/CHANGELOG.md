@@ -9,8 +9,8 @@ Each release is also published, with its package and checksum, on
 
 ### Improved
 
-- Screenshot translation joins the wrapped lines of a sentence before translating, so the result reads as one sentence. Menus, table cells, list items and buttons stay separate.
-- Text of the same size keeps one size in the translated image, and the original letters no longer leave traces behind it.
+- In-place screenshot translation joins the wrapped lines of a sentence before translating, so the result reads as one sentence. Menus, table cells, list items and buttons stay separate.
+- Text of the same size starts from one size in the translated image and shrinks only where a translation needs the room, and the original letters no longer leave traces behind it.
 
 ### Fixed
 

@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Плюшевая волна во время записи"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.13"><b>v1.3.13</b></a> · Перевод снимков экрана сохраняет целыми предложения, разбитые на строки, и аккуратнее размещает текст. Одновременно работает только одна копия приложения, поэтому диктовка не вставляется дважды.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.13"><b>v1.3.13</b></a> · Перевод прямо на снимке экрана (Apple — macOS 15 и новее) сохраняет целыми предложения, разбитые на строки, и аккуратнее размещает текст. Одновременно работает только одна копия приложения, поэтому диктовка не вставляется дважды.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Первая диктовка

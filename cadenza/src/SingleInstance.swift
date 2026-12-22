@@ -93,6 +93,12 @@ enum SingleInstance {
                waitUntil(4, { others().isEmpty }) { return }
             Log.write("single-instance yielded=true")
             strongest?.activate()
+            // A request to see the window goes to the running copy as an ordinary reopen, which shows Settings.
+            if CommandLine.arguments.contains("--show-main"), let url = strongest?.bundleURL {
+                var answered = false
+                NSWorkspace.shared.openApplication(at: url, configuration: .init()) { _, _ in DispatchQueue.main.async { answered = true } }
+                _ = waitUntil(3) { answered }
+            }
             exit(0)
         }
     }

@@ -34,7 +34,7 @@ struct ShotBlock: Equatable {
         }
         blocks = blocks.flatMap { block -> [[Int]] in
             let area = block.map { frames[$0] }.reduce(CGRect.null) { $0.union($1) }
-            let crossed = frames.indices.contains { !block.contains($0) && !frames[$0].intersection(area).isEmpty }
+            let crossed = frames.indices.contains { !block.contains($0) && frames[$0].insetBy(dx: 0, dy: frames[$0].height * 0.3).intersects(area) }
             return block.count > 1 && crossed ? block.map { [$0] } : [block]
         }
         return blocks.sorted { $0.min()! < $1.min()! }.map { ShotBlock(lines: $0.map { lines[$0] }) }
@@ -56,29 +56,29 @@ struct ShotBlock: Equatable {
         let above = lines[block.last!].text.trimmingCharacters(in: .whitespaces)
         let text = lines[next].text.trimmingCharacters(in: .whitespaces)
         guard let end = above.last, let start = text.first, !startsItem(text), !".。!?！？:：;；…".contains(end) else { return false }
-        // Box heights follow the letters: "sentences" is much lower than "types" in the same font. Compare
-        // the average character width as well, and use the taller box as the measure of the line.
-        let h = max(last.height, b.height), gap = b.minY - last.maxY
-        guard h < 2 * min(last.height, b.height), gap > -0.3 * h, gap < 0.75 * h else { return false }
-        let ratio = (last.width / units(above)) / (b.width / units(text))
-        guard ratio > 0.74, ratio < 1.35 else { return false }
+        // Vision's box heights depend on the letters ("sentences" is lower than "types") and on the macOS version.
+        // The character width gives a steadier font size, and the middle of a box a steadier position.
+        let em = last.width / units(above), step = b.midY - last.midY
+        guard step > 0.8 * em, step < 2.4 * em, max(last.height, b.height) < 2.6 * min(last.height, b.height) else { return false }
+        let ratio = em / (b.width / units(text))
+        guard units(text) < 4 || (ratio > 0.74 && ratio < 1.35) else { return false }
         // Keep the line pitch of the paragraph.
         if block.count > 1 {
             let before = last.midY - frames[block[block.count - 2]].midY
-            guard abs((b.midY - last.midY) - before) < 0.4 * h else { return false }
+            guard abs(step - before) < 0.55 * em else { return false }
         }
         // Same left edge; only the first line may be indented or carry a bullet.
         let shift = b.minX - last.minX
         let marked = lines[block[0]].text.trimmingCharacters(in: .whitespaces).first.map(isMark) ?? false
-        guard abs(shift) < 0.8 * h || (block.count == 1 && shift < 0 && shift > -2.6 * h) || (block.count == 1 && marked && shift > 0 && shift < 2.6 * h)
+        guard abs(shift) < em || (block.count == 1 && shift < 0 && shift > -3 * em) || (block.count == 1 && marked && shift > 0 && shift < 3 * em)
         else { return false }
         // The line above must be full: the next word would not have fitted in the column.
         let cjk = wide(start), latinCapital = start.isUppercase || start.isNumber
-        let word = cjk ? h : b.width * CGFloat(text.prefix { !$0.isWhitespace }.count + 1) / CGFloat(max(1, text.count))
+        let word = cjk ? em : b.width * CGFloat(text.prefix { !$0.isWhitespace }.count + 1) / CGFloat(max(1, text.count))
         let column = max(block.map { frames[$0].maxX }.max()!, b.maxX)
-        guard last.maxX + word + 0.6 * h >= column else { return false }
+        guard last.maxX + word + 0.75 * em >= column else { return false }
         // Short lines are usually separate labels. A capital letter after an unfinished line is a new label unless the line is long.
-        return last.width >= (cjk ? 8 : latinCapital ? 15 : 6) * h && first.width > 0
+        return last.width >= (cjk ? 9.5 : latinCapital ? 18 : 7) * em && first.width > 0
     }
 }
 
@@ -202,7 +202,7 @@ struct ShotOverlay {
 
     /// Vision's box often cuts off the tops of tall letters and the tails of "g" and "y". The rows next to the box
     /// then hold ink, which would smear into the repaired background. Move each edge outward to the nearest clean row.
-    static func cleared(_ rect: CGRect, pixels: PixelSampler) -> CGRect {
+    static func cleared(_ rect: CGRect, keeping codes: [CGRect] = [], pixels: PixelSampler) -> CGRect {
         let left = max(1, Int(rect.minX)), right = min(pixels.width - 1, Int(rect.maxX))
         guard right - left > 4 else { return rect }
         func roughness(_ y: Int) -> Int {
@@ -216,7 +216,10 @@ struct ShotOverlay {
         // Returns how many rows to add; `row(n)` is the row outside the box after adding n.
         func grow(_ row: (Int) -> Int) -> Int {
             let limit = Int((rect.height * 0.4).rounded(.up))
-            let costs = (0...limit).map { row($0) }.map { $0 >= 0 && $0 < pixels.height ? roughness($0) : .max }
+            // Never grow into a QR code or barcode.
+            let free = (0...limit).prefix { n in !codes.contains { $0.minX < rect.maxX && $0.maxX > rect.minX && $0.minY <= CGFloat(row(n)) && $0.maxY > CGFloat(row(n)) } }
+            guard !free.isEmpty else { return 0 }
+            let costs = free.map { row($0) }.map { $0 >= 0 && $0 < pixels.height ? roughness($0) : .max }
             guard let best = costs.min(), best != .max, costs[0] == .max || costs[0] > 2 * best + 16 else { return 0 }
             return costs.firstIndex { $0 <= best + max(8, best / 4) } ?? 0
         }
@@ -344,7 +347,8 @@ struct ShotOverlay {
         var texts = translated.map { $0.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces) }
         guard rows.allSatisfy({ !$0.isEmpty }), rows.joined().allSatisfy({ !$0.isNull && !$0.isEmpty && CGRect(origin:.zero, size:size).contains($0) }),
               texts.allSatisfy({ !$0.isEmpty }) else { throw ShotFailure.noBoxes }
-        var occupied = rows.flatMap { $0 } + protected.map { frame($0, in: size).integral }
+        let kept = protected.map { frame($0, in: size).integral }
+        var occupied = rows.flatMap { $0 } + kept
         for i in rows.indices {
             let label = labelBox(rows[i][0], source: blocks[i].lines[0].text, pixels: pixels)
             if label != rows[i][0] {
@@ -356,7 +360,9 @@ struct ShotOverlay {
         }
         ctx.draw(original, in: CGRect(origin: .zero, size: size))
         ctx.flush()
-        let marks = rows.joined().map { cleared($0, pixels: pixels) }
+        // `protected` may also list the boxes of the recognized text itself; only the others are codes.
+        let textBoxes = Array(rows.joined()), codes = kept.filter { !textBoxes.contains($0) }
+        let marks = rows.joined().map { cleared($0, keeping: codes, pixels: pixels) }
         for rect in marks {
             try Task.checkCancellation()
             repair(rect, others: marks, pixels: pixels, context: ctx)

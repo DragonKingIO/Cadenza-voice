@@ -25,6 +25,19 @@ extension ScreenshotFixtures {
         c("A line-break hyphen is removed", ShotBlock.join("in-place trans-", "lation") == "in-place translation")
         c("A real hyphen before a capital stays", ShotBlock.join("Franco-", "German") == "Franco- German")
 
+        // The same paragraph with the box heights of different macOS versions: tight, uneven and padded.
+        let size = CGSize(width: 1000, height: 600)
+        func line(_ text: String, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, x: CGFloat = 40) -> OCRLine {
+            OCRLine(text: text, box: CGRect(x: x / size.width, y: 1 - (y + height / 2) / size.height, width: width / size.width, height: height / size.height))
+        }
+        for (name, heights) in [("tight", [19, 20, 19]), ("uneven", [20, 34, 18]), ("padded", [42, 44, 42])] as [(String, [CGFloat])] {
+            let lines = [line("Every recording stays on this computer unless", 60, 512, heights[0]),
+                         line("you decide to turn on the online review for longer", 96, 542, heights[1]), line("sentences", 133, 117, heights[2])]
+            c("Wrapped lines are joined with \(name) boxes", ShotBlock.group(lines, in: size).count == 1)
+            let menu = [line("New Private Window", 60, 230, heights[0]), line("Close All Windows", 96, 210, heights[1]), line("Save As", 133, 88, heights[2])]
+            c("Menu items stay separate with \(name) boxes", ShotBlock.group(menu, in: size).count == 3)
+        }
+
         func read(_ image: CGImage) -> [OCRLine] {
             (try? waitFor(40) { try await VisionOCREngine().recognize(image) }?.get())?.lines ?? []
         }
@@ -37,6 +50,9 @@ extension ScreenshotFixtures {
         let second = "Every recording stays on this computer unless you decide to turn on the online review for longer sentences"
         let article = page(1300, 620, [(long, CGRect(x: 40, y: 40, width: 540, height: 300), 26), (second, CGRect(x: 680, y: 40, width: 540, height: 300), 26)])
         let found = blocks(article)
+        if found.count != 2 {
+            for l in read(article) { let f = ShotOverlay.frame(l.box, in: CGSize(width: 1300, height: 620)); print("[ocr] \(f.integral) \(l.text)") }
+        }
         c("Two columns become two whole sentences", found.count == 2 && has(found, long) && has(found, second))
 
         let items = ["New Window", "New Private Window", "Open Location", "Close All Windows", "Save As", "Share", "Export as PDF"]
@@ -90,6 +106,16 @@ extension ScreenshotFixtures {
             return true
         }?.get()
         return done == true
+    }
+
+    static func codes(_ c: (String, Bool) -> Void) {
+        let ctx = bitmapContext(200, 120)
+        ctx.setFillColor(CGColor(gray: 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: 200, height: 120))
+        ctx.setFillColor(CGColor(gray: 0, alpha: 1))
+        for x in stride(from: 20, to: 180, by: 6) { ctx.fill(CGRect(x: x, y: 40, width: 3, height: 80 - 50)) } // rows 50..<80 from the top
+        guard let pixels = PixelSampler(ctx.makeImage()!) else { c("Sample code picture", false); return }
+        let text = CGRect(x: 20, y: 20, width: 160, height: 30), code = CGRect(x: 20, y: 50, width: 160, height: 30)
+        c("Clearing text next to a code never touches the code", ShotOverlay.cleared(text, keeping: [code], pixels: pixels).maxY <= code.minY)
     }
 
     static func singleInstance(_ c: (String, Bool) -> Void) {
