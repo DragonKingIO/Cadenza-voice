@@ -966,6 +966,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
 // MARK: - 程序引导
 LegacyMigration.runFileAndPreferenceMigration()   // 必须在读取设置之前：把改名前的文件夹和偏好设置搬过来
+SingleInstance.claim()   // one copy only: two would each type every dictation
 let configStore = ConfigStore(initial: .initial(customFolder: DataDirectory.customURL,
                                                 preferredLanguages: Locale.preferredLanguages, supportedLocales: RecognitionLanguage.systemSupported))
 let input = InputSourceController()

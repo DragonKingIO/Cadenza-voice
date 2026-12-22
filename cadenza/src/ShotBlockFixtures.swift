@@ -1,0 +1,112 @@
+import AppKit
+import Translation
+
+extension ScreenshotFixtures {
+    /// A drawn page: text wrapped by AppKit inside each rectangle (top-left coordinates), read back with Vision.
+    private static func page(_ w: Int, _ h: Int, dark: Bool = false, _ parts: [(String, CGRect, CGFloat)]) -> CGImage {
+        let ctx = bitmapContext(w, h)
+        ctx.setFillColor(CGColor(gray: dark ? 0.13 : 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+        ctx.translateBy(x: 0, y: CGFloat(h)); ctx.scaleBy(x: 1, y: -1)
+        NSGraphicsContext.saveGraphicsState(); NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
+        let style = NSMutableParagraphStyle(); style.lineHeightMultiple = 1.25
+        for (text, rect, size) in parts {
+            (text as NSString).draw(with: rect, options: [.usesLineFragmentOrigin, .usesFontLeading], attributes:
+                [.font: NSFont.systemFont(ofSize: size), .foregroundColor: dark ? NSColor.white : .black, .paragraphStyle: style])
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        return ctx.makeImage()!
+    }
+
+    static func paragraphs(_ c: (String, Bool) -> Void) {
+        let env = ProcessInfo.processInfo.environment
+        if let page = env["CADENZA_TEST_PAGE"], let folder = env["CADENZA_TEST_OUTPUT"] { c("Translate the given page", translatePage(page, to: folder)) }
+        c("A wrapped Latin line is joined with a space", ShotBlock.join("closing this", "window") == "closing this window")
+        c("Chinese lines join without a space", ShotBlock.join("请先保存您的", "修改") == "请先保存您的修改")
+        c("A line-break hyphen is removed", ShotBlock.join("in-place trans-", "lation") == "in-place translation")
+        c("A real hyphen before a capital stays", ShotBlock.join("Franco-", "German") == "Franco- German")
+
+        func read(_ image: CGImage) -> [OCRLine] {
+            (try? waitFor(40) { try await VisionOCREngine().recognize(image) }?.get())?.lines ?? []
+        }
+        func blocks(_ image: CGImage) -> [ShotBlock] { ShotBlock.group(read(image), in: CGSize(width: image.width, height: image.height)) }
+        func has(_ list: [ShotBlock], _ text: String) -> Bool {
+            let plain = { (s: String) in s.filter { $0.isLetter || $0.isNumber }.lowercased() }
+            return list.contains { plain($0.text) == plain(text) }
+        }
+        let long = "The meeting has been moved to Thursday because several members of the design team are travelling, so please update your calendar and tell the other groups"
+        let second = "Every recording stays on this computer unless you decide to turn on the online review for longer sentences"
+        let article = page(1300, 620, [(long, CGRect(x: 40, y: 40, width: 540, height: 300), 26), (second, CGRect(x: 680, y: 40, width: 540, height: 300), 26)])
+        let found = blocks(article)
+        c("Two columns become two whole sentences", found.count == 2 && has(found, long) && has(found, second))
+
+        let items = ["New Window", "New Private Window", "Open Location", "Close All Windows", "Save As", "Share", "Export as PDF"]
+        let menu = page(520, 420, items.enumerated().map { ($0.element, CGRect(x: 40, y: 20 + $0.offset * 48, width: 440, height: 44), 26) })
+        let menuBlocks = blocks(menu)
+        c("Menu items are never merged", menuBlocks.count == items.count && menuBlocks.allSatisfy { $0.lines.count == 1 })
+
+        let chinese = "这个版本把截图里折成好几行的句子先合并起来再翻译这样译文读起来就是一句完整的话而不是几段互相没有关系的碎片"
+        let zh = blocks(page(760, 360, [(chinese, CGRect(x: 40, y: 40, width: 660, height: 280), 28)]))
+        c("A wrapped Chinese sentence stays whole", zh.count == 1 && (zh.first?.lines.count ?? 0) > 1)
+        let rows = ["今天下午三点开会", "明天上午交报告", "周五检查服务器"]
+        c("Short Chinese rows stay separate", blocks(page(520, 260, rows.enumerated().map { ($0.element, CGRect(x: 40, y: 20 + $0.offset * 60, width: 440, height: 50), 28) })).count == 3)
+
+        let steps = ["1. Download the archive from the release page and unpack it into the folder that you use for tools",
+                     "2. Open the settings window and choose the model that you would like to use for dictation"]
+        let list = blocks(page(700, 420, [(steps[0], CGRect(x: 40, y: 30, width: 600, height: 150), 26), (steps[1], CGRect(x: 40, y: 165, width: 600, height: 150), 26)]))
+        c("Numbered steps stay separate", list.count == 2)
+
+        c("Lines without positions are left alone", ShotBlock.group([OCRLine(text: "A", box: .zero), OCRLine(text: "B", box: .zero)], in: CGSize(width: 10, height: 10)).count == 2)
+
+        // A paragraph uses the space of all its lines, keeps a readable size and leaves nothing of the original.
+        let target = ["会议改到了周四，因为设计团队有几位成员正在出差，请更新你的日历，并转告其他小组", "除非你决定为较长的句子开启在线复核，否则所有录音都只保存在这台电脑上"]
+        if found.count == 2, let out = try? ShotOverlay.render(article, blocks: found, translated: target, target: "zh-Hans", font: "") {
+            let again = read(out.image).map(\.text).joined()
+            c("The paragraph translation is drawn completely and readably", again.contains("会议改到了周四") && again.contains("其他小组") && again.contains("这台电脑上"))
+            c("No original words remain", !again.lowercased().contains("calendar") && !again.lowercased().contains("recording"))
+            let spots = PixelSampler(out.image).map { p in
+                (45..<250).reduce(0) { n, y in y > 135 ? n + (30..<1260).filter { x in (p.color(x: x, y: y)?.r ?? 255) < 235 }.count : n }
+            } ?? .max
+            c("No smears of the original letters below the translation", spots == 0)
+            if let folder = ProcessInfo.processInfo.environment["CADENZA_TEST_OUTPUT"] {
+                for (name, image) in [("source", article), ("overlay", out.image)] {
+                    if let png = ScreenshotRenderer.pngData(image) { try? png.write(to: URL(fileURLWithPath: folder).appendingPathComponent("paragraph-\(name).png")) }
+                }
+            }
+        } else { c("Render paragraphs", false) }
+    }
+
+    /// Translates a given picture with the installed Apple languages: once line by line, once by paragraph.
+    static func translatePage(_ path: String, to folder: String) -> Bool {
+        guard #available(macOS 26, *), let image = NSImage(contentsOfFile: path)?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return false }
+        let done = try? waitFor(80) {
+            let lines = try await VisionOCREngine().recognize(image).lines
+            let size = CGSize(width: image.width, height: image.height)
+            for (name, blocks) in [("lines", lines.map { ShotBlock(lines: [$0]) }), ("paragraphs", ShotBlock.group(lines, in: size))] {
+                let session = TranslationSession(installedSource: Locale.Language(identifier: "en"), target: Locale.Language(identifier: "zh-Hans"))
+                let text = try await ShotDevice.translate(blocks.map(\.text), using: session)
+                let out = try ShotOverlay.render(image, blocks: blocks, translated: text, target: "zh-Hans", font: "")
+                try ScreenshotRenderer.pngData(out.image)?.write(to: URL(fileURLWithPath: folder).appendingPathComponent("page-\(name).png"))
+            }
+            return true
+        }?.get()
+        return done == true
+    }
+
+    static func singleInstance(_ c: (String, Bool) -> Void) {
+        let app = "/Applications/随言.app", old = "/Volumes/Disk/Backups/Build-52.noindex"
+        c("Nothing else running: start", SingleInstance.decide(own: app, other: nil) == .proceed)
+        c("The installed app replaces a stray copy", SingleInstance.decide(own: app, other: old) == .replace)
+        c("A stray copy gives way to the installed app", SingleInstance.decide(own: old, other: app) == .yield)
+        c("A second launch of the same app gives way", SingleInstance.decide(own: app, other: app) == .yield && SingleInstance.decide(own: old, other: old) == .yield)
+        c("Self-tests and probes are never affected", !SingleInstance.applies(["Cadenza", "--selftest-screenshot"]) && SingleInstance.applies(["Cadenza"]) && SingleInstance.applies(["Cadenza", "--show-main"]))
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("lock-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let first = SingleInstance.lock(file), other = SingleInstance.lock(file)
+        c("Only one holder of the lock", first?.held == true && other?.held == false)
+        if let first { close(first.descriptor) }
+        let third = SingleInstance.lock(file)
+        c("The lock is free again after the holder ends", third?.held == true)
+        for fd in [other?.descriptor, third?.descriptor].compactMap({ $0 }) { close(fd) }
+        c("Arguments of a process are readable", SingleInstance.arguments(of: getpid()) == CommandLine.arguments)
+    }
+}

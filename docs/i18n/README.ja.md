@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="録音中のふわふわの波形"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.12"><b>v1.3.12</b></a> · スクリーンショットやピン留めした画像に訳文を直接表示します。macOS 15 以降の Apple 端末内翻訳、DeepL、独自の互換モデルから選べます。
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.13"><b>v1.3.13</b></a> · スクリーンショット翻訳は、折り返された文を一文にまとめてから訳し、文字の配置もきれいになりました。アプリは同時に一つだけ動作し、音声入力が二重に挿入されることはありません。
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 音声入力を試す

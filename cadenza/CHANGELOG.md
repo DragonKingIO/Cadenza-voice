@@ -5,6 +5,17 @@ What changed in each version, for people who use Cadenza. The format follows
 Each release is also published, with its package and checksum, on
 [GitHub Releases](https://github.com/DragonKingIO/Cadenza-voice/releases).
 
+## 1.3.13 — 2026-12-22
+
+### Improved
+
+- Screenshot translation joins the wrapped lines of a sentence before translating, so the result reads as one sentence. Menus, table cells, list items and buttons stay separate.
+- Text of the same size keeps one size in the translated image, and the original letters no longer leave traces behind it.
+
+### Fixed
+
+- Only one copy of Cadenza runs at a time. A second copy, for example an unpacked backup that macOS reopened at login, made every dictation appear twice. The copy in Applications takes priority.
+
 ## 1.3.12 — 2026-12-20
 
 ### Added

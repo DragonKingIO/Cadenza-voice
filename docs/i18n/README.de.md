@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Plüschwelle bei der Aufnahme"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.12"><b>v1.3.12</b></a> · Übersetzungen erscheinen direkt in Screenshots und angehefteten Bildern. Wähle Apple auf dem Mac ab macOS 15, DeepL oder ein eigenes kompatibles Modell.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.13"><b>v1.3.13</b></a> · Die Screenshot-Übersetzung hält umbrochene Sätze zusammen und platziert den Text sauberer. Es läuft nur noch eine Kopie der App, sodass Diktate nicht doppelt eingefügt werden.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Dein erstes Diktat

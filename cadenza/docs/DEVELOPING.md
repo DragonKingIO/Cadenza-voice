@@ -21,6 +21,9 @@ there is no Xcode project. Local speech models run through [sherpa-onnx](https:/
 
 ### Run a staged build
 
+Only one ordinary copy of the app runs at a time (`SingleInstance.swift`): next to the installed app, a staged copy without
+flags quits by itself. Self-tests, probes and previews are not affected.
+
 ```sh
 ./cadenza/tools/with-staged-app.sh --inspect-page=1     # a settings page, with a temporary data folder
 ```
