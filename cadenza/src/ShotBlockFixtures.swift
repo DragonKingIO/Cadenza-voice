@@ -50,10 +50,9 @@ extension ScreenshotFixtures {
         let second = "Every recording stays on this computer unless you decide to turn on the online review for longer sentences"
         let article = page(1300, 620, [(long, CGRect(x: 40, y: 40, width: 540, height: 300), 26), (second, CGRect(x: 680, y: 40, width: 540, height: 300), 26)])
         let found = blocks(article)
-        if found.count != 2 {
-            for l in read(article) { let f = ShotOverlay.frame(l.box, in: CGSize(width: 1300, height: 620)); print("[ocr] \(f.integral) \(l.text)") }
-        }
-        c("Two columns become two whole sentences", found.count == 2 && has(found, long) && has(found, second))
+        // Vision differs between systems: name what it read when the check fails.
+        let seen = found.count == 2 && has(found, long) && has(found, second) ? "" : read(article).map { l in "\(ShotOverlay.frame(l.box, in: CGSize(width: 1300, height: 620)).integral) \(l.text)" }.joined(separator: " | ")
+        c("Two columns become two whole sentences" + (seen.isEmpty ? "" : ": " + seen), found.count == 2 && has(found, long) && has(found, second))
 
         let items = ["New Window", "New Private Window", "Open Location", "Close All Windows", "Save As", "Share", "Export as PDF"]
         let menu = page(520, 420, items.enumerated().map { ($0.element, CGRect(x: 40, y: 20 + $0.offset * 48, width: 440, height: 44), 26) })
