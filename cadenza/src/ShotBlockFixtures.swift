@@ -117,9 +117,11 @@ extension ScreenshotFixtures {
         let ctx = bitmapContext(200, 120)
         ctx.setFillColor(CGColor(gray: 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: 200, height: 120))
         ctx.setFillColor(CGColor(gray: 0, alpha: 1))
-        for x in stride(from: 20, to: 180, by: 6) { ctx.fill(CGRect(x: x, y: 40, width: 3, height: 80 - 50)) } // rows 50..<80 from the top
+        for x in stride(from: 20, to: 180, by: 6) { ctx.fill(CGRect(x: x, y: 64, width: 3, height: 6)) } // rows 50..<56 from the top
         guard let pixels = PixelSampler(ctx.makeImage()!) else { c("Sample code picture", false); return }
-        let text = CGRect(x: 20, y: 20, width: 160, height: 30), code = CGRect(x: 20, y: 50, width: 160, height: 30)
+        let text = CGRect(x: 20, y: 20, width: 160, height: 30), code = CGRect(x: 20, y: 50, width: 160, height: 6)
+        // Clean rows follow the code within reach, so only the protection stops the clearing.
+        c("Clearing without protection would cross the code", ShotOverlay.cleared(text, pixels: pixels).maxY >= code.maxY)
         c("Clearing text next to a code never touches the code", ShotOverlay.cleared(text, keeping: [code], pixels: pixels).maxY <= code.minY)
     }
 
