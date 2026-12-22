@@ -26,6 +26,10 @@ extension ScreenshotFixtures {
         c("A real hyphen before a capital stays", ShotBlock.join("Franco-", "German") == "Franco-German")
         c("The hyphen of a compound stays", ShotBlock.join("this package is self-", "contained and small") == "this package is self-contained and small"
             && ShotBlock.join("a state-of-the-", "art camera") == "a state-of-the-art camera" && ShotBlock.join("Мы думаем, что это сделал кто-", "то другой") == "Мы думаем, что это сделал кто-то другой")
+        c("A hyphen between two words stays although the closed form is also a word", ShotBlock.join("this is a plan for the long-", "term storage") == "this is a plan for the long-term storage"
+            && ShotBlock.join("the text appears in real-", "time on the screen") == "the text appears in real-time on the screen")
+        c("Words split by a line break are whole again", ShotBlock.join("please read the infor-", "mation below") == "please read the information below"
+            && ShotBlock.join("this is a page about text recog-", "nition on the Mac") == "this is a page about text recognition on the Mac")
         c("A dash after a space is not a hyphen", ShotBlock.join("one thing -", "another") == "one thing - another")
 
         // The same paragraph with the box heights of different macOS versions: tight, uneven and padded.

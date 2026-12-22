@@ -20,21 +20,25 @@ struct ShotBlock: Equatable {
         let b = b.trimmingCharacters(in: .whitespaces)
         if a.isEmpty || b.isEmpty { return a + b }
         if a.last == "-", a.dropLast().last?.isLetter == true, b.first?.isLetter == true {
-            // "trans-" + "lation": the hyphen only marks the line break. "self-" + "contained" keeps it.
-            return b.first?.isLowercase == true && isWord(a.dropLast().reversed().prefix { $0.isLetter }.reversed() + b.prefix { $0.isLetter }, in: a)
-                ? a.dropLast() + b : a + b
+            // "trans-" + "lation": the hyphen only marks the line break. "self-" + "contained" and "long-" + "term" keep it.
+            let head = String(a.dropLast().reversed().prefix { $0.isLetter }.reversed()), tail = String(b.prefix { $0.isLetter })
+            return b.first?.isLowercase == true && splitsWord(head, tail, in: a) ? a.dropLast() + b : a + b
         }
         return wide(a.last) || wide(b.first) ? a + b : a + " " + b
     }
 
-    /// Whether the system dictionary of the language of `context` knows the word; false without such a dictionary.
-    private static func isWord(_ word: [Character], in context: String) -> Bool {
+    /// Whether a line break split one word: the system dictionary of the language of `context` knows the whole word but not
+    /// both parts. When both parts are words, the hyphen may belong to a compound, so the answer is false.
+    private static func splitsWord(_ head: String, _ tail: String, in context: String) -> Bool {
         let detector = NLLanguageRecognizer()
         detector.processString(context)
         guard let code = detector.dominantLanguage?.rawValue else { return false }
         let checker = NSSpellChecker.shared
         guard let language = [code, code + "_PT"].first(where: checker.availableLanguages.contains) else { return false }
-        return checker.checkSpelling(of: String(word), startingAt: 0, language: language, wrap: false, inSpellDocumentWithTag: 0, wordCount: nil).location == NSNotFound
+        func known(_ word: String) -> Bool {
+            checker.checkSpelling(of: word, startingAt: 0, language: language, wrap: false, inSpellDocumentWithTag: 0, wordCount: nil).location == NSNotFound
+        }
+        return known(head + tail) && !(known(head) && known(tail))
     }
 
     /// Groups lines that clearly continue each other. Menu items, table cells, list entries and
