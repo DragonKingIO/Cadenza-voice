@@ -55,10 +55,23 @@ extension ScreenshotFixtures {
             ("sentences", CGRect(x: 677, y: 129, width: 120, height: 24)),
             ("and tell the other groups", CGRect(x: 38, y: 165, width: 275, height: 27))]
         let area = CGSize(width: 1300, height: 620)
-        let unevenBlocks = ShotBlock.group(uneven.map { text, r in
-            OCRLine(text: text, box: CGRect(x: r.minX / area.width, y: 1 - r.maxY / area.height, width: r.width / area.width, height: r.height / area.height))
-        }, in: area)
+        // The same page on macOS 15: the translation needs three lines there.
+        let sequoia: [(String, CGRect)] = [
+            ("The meeting has been moved to Thursday", CGRect(x: 38.8, y: 54, width: 470.4, height: 26.1)),
+            ("because several members of the design team", CGRect(x: 41.4, y: 90, width: 501.4, height: 24)),
+            ("are travelling, so please update your calendar", CGRect(x: 38.8, y: 129, width: 504, height: 29)),
+            ("and tell the other groups", CGRect(x: 38.8, y: 167.9, width: 274, height: 23.3)),
+            ("Every recording stays on this computer unless", CGRect(x: 671.7, y: 48.5, width: 525.4, height: 37.7)),
+            ("you decide to turn on the online review for longer", CGRect(x: 671.7, y: 80.9, width: 552.5, height: 38.1)),
+            ("sentences", CGRect(x: 677.1, y: 128.9, width: 119, height: 23.8))]
+        func measured(_ boxes: [(String, CGRect)]) -> [ShotBlock] {
+            ShotBlock.group(boxes.map { text, r in
+                OCRLine(text: text, box: CGRect(x: r.minX / area.width, y: 1 - r.maxY / area.height, width: r.width / area.width, height: r.height / area.height))
+            }, in: area)
+        }
+        let unevenBlocks = measured(uneven), sequoiaBlocks = measured(sequoia)
         c("Unevenly placed boxes of macOS 26 still make two paragraphs", unevenBlocks.map(\.lines.count) == [4, 3])
+        c("Boxes of macOS 15 make two paragraphs", sequoiaBlocks.map(\.lines.count) == [4, 3])
         // A blank line separates paragraphs even without a full stop.
         let apart = [line("this first paragraph is wide and has no final stop", 54, 560, 28), line("and it also continues with another full line here", 91, 555, 28),
                      line("the second paragraph begins after a visible space", 159, 560, 28), line("and it also continues with another full line here", 196, 555, 28)]
@@ -113,13 +126,17 @@ extension ScreenshotFixtures {
 
         // A paragraph uses the space of all its lines, keeps a readable size and leaves nothing of the original.
         let target = ["会议改到了周四，因为设计团队有几位成员正在出差，请更新你的日历，并转告其他小组", "除非你决定为较长的句子开启在线复核，否则所有录音都只保存在这台电脑上"]
-        for (name, blocks) in [("this system", found), ("macOS 26 boxes", unevenBlocks)] {
+        for (name, blocks) in [("this system", found), ("macOS 26 boxes", unevenBlocks), ("macOS 15 boxes", sequoiaBlocks)] {
             if blocks.count == 2, let out = try? ShotOverlay.render(article, blocks: blocks, translated: target, target: "zh-Hans", font: "") {
-                let again = read(out.image).map(\.text).joined()
+                let result = read(out.image), again = result.map(\.text).joined()
                 c("The paragraph translation is drawn completely and readably (\(name))", again.contains("会议改到了周四") && again.contains("其他小组") && again.contains("这台电脑上"))
                 c("No original words remain (\(name))", !again.lowercased().contains("calendar") && !again.lowercased().contains("recording"))
+                // The translation may need a third line down there; everything around it must be blank.
+                let drawn = result.filter { $0.text.unicodeScalars.contains { (0x4E00...0x9FFF).contains($0.value) } }.map { ShotOverlay.frame($0.box, in: area).insetBy(dx: -8, dy: -8) }
                 let spots = PixelSampler(out.image).map { p in
-                    (45..<250).reduce(0) { n, y in y > 135 ? n + (30..<1260).filter { x in (p.color(x: x, y: y)?.r ?? 255) < 235 }.count : n }
+                    (136..<250).reduce(0) { n, y in n + (30..<1260).filter { x in
+                        (p.color(x: x, y: y)?.r ?? 255) < 235 && !drawn.contains { $0.contains(CGPoint(x: x, y: y)) }
+                    }.count }
                 } ?? .max
                 c("No smears of the original letters below the translation (\(name))", spots == 0)
                 if let folder = ProcessInfo.processInfo.environment["CADENZA_TEST_OUTPUT"] {

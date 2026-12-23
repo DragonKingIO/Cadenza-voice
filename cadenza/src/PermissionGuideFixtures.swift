@@ -149,6 +149,7 @@ enum PermissionGuideFixtures {
         c("launch: a translocated copy", place("/private/var/folders/ab/cd/T/AppTranslocation/0A1B/d/Cadenza.app", readOnly: true) == .translocated)
         c("launch: a bare executable is left alone", place("/Users/example/Downloads/Cadenza") == .fine)
         c("launch: a test run never prompts", LaunchLocationPrompt.runIfNeeded(.diskImage))
+        c("self-tests draw the app's own icon", !FileIcon.systemService && FileIcon.image("/Applications").isValid && FileIcon.image("/Applications").size.width > 0)
         let prompt = LaunchLocationPrompt.window(for: .downloads)
         c("launch: the prompt cannot be closed without an answer", !prompt.styleMask.contains(.closable) && prompt.frame.height > 250 && abs(prompt.frame.width - LaunchLocationView.width) < 1)
     }
