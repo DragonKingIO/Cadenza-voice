@@ -18,8 +18,10 @@ jobs:
       - name: The rules can fail
         run: python3 cadenza/tools/test_check_rules.py
 
+  # Intel, because GitHub could not provide an Apple silicon macOS 26 machine for a day (2026-12-22/23). Same system, same tests;
+  # Apple silicon macOS 26 runs below. Move back to macos-26 when those machines are available again.
   build-and-test:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
       - name: Permission calls go through TCC
@@ -47,7 +49,7 @@ jobs:
       - name: Trigger state machine
         run: ./cadenza/trigger-state-machine/run-tests.sh
 
-  # The same package, run on the other kinds of Mac the project says it supports: Intel, and macOS 15 on Apple silicon.
+  # The same package, run on the other kinds of Mac the project says it supports: Apple silicon, and macOS 15 on Intel.
   # macOS 14 is not tested here: GitHub retires the macos-14 image on 2026-11-02 (actions/runner-images#13518). It is still the declared minimum.
   # Apple's runners are real machines (or VMs of them), so this checks the claims in the README on actual systems.
   compatibility:
@@ -55,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15, macos-15-intel, macos-26-intel]
+        runner: [macos-15, macos-15-intel, macos-26]
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4

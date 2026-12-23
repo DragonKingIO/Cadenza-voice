@@ -11,7 +11,8 @@ LOGDIR="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
 test -x "$BIN" || { echo "::error::executable not found: $BIN"; exit 1; }
 echo "machine: $(uname -m), macOS $(sw_vers -productVersion), binary architectures: $(lipo -archs "$BIN")"
 FAILED=0
-for suite in selftest selftest-settings-ui selftest-settings-polish selftest-status-menu selftest-asr-settings selftest-asr-entry selftest-local-model selftest-trigger-stage2 selftest-screenshot; do
+# The longest suite runs last, so the others report early.
+for suite in selftest-settings-ui selftest-settings-polish selftest-status-menu selftest-asr-settings selftest-asr-entry selftest-local-model selftest-trigger-stage2 selftest-screenshot selftest; do
     echo "== $suite"
     LOG="$LOGDIR/$suite.log"
     STATUS=0; "$BIN" --$suite > "$LOG" 2>&1 || STATUS=$?
