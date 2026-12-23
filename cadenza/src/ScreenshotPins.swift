@@ -147,7 +147,7 @@ final class PinnedImageWindow: NSPanel {
                 if #unavailable(macOS 15), translate, router.shotService.options.engine == .device {
                     OCRResultWindow.show(result, thumbnail: thumb, near: self.frame, translate: true)
                 } else if translate {
-                    self.overlayJob.start(on: self.content, image: image, lines: result.lines, service: router.shotService, protected: result.codes.map(\.box)) { [weak self] output, error in
+                    self.overlayJob.start(on: self.content, image: image, lines: result.lines, service: router.shotService, codes: result.codes.map(\.box)) { [weak self] output, error in
                         guard let self else { return }
                         if let output {
                             self.translated = output.image

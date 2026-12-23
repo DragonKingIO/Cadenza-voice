@@ -366,7 +366,7 @@ final class ScreenshotController {
         }
         let lines = result.forSelection(on: canvas).lines
         model.recognizing = true; model.translating = true; model.message = ""; scheduleLayout()
-        overlayJob.start(on: canvas, image: image, lines: lines, service: service, protected: result.lines.map(\.box) + result.codes.map(\.box)) { [weak self, weak canvas] value, message in
+        overlayJob.start(on: canvas, image: image, lines: lines, service: service, protected: result.lines.map(\.box), codes: result.codes.map(\.box)) { [weak self, weak canvas] value, message in
             guard let self, let canvas, self.active === canvas, self.recognizedRegion == canvas.selection else { return }
             self.model.recognizing = false; self.model.translating = false; self.model.message = message
             self.overlay = value; canvas.translationPreview = value != nil; canvas.translatedCrop = value?.image

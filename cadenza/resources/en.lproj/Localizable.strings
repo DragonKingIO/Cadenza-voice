@@ -1825,3 +1825,5 @@
 "shot.device" = "Apple · on this Mac";
 "shot.cloud.optional" = "Online OCR (optional)";
 "shot.vision.optional" = "Vision model OCR (optional)";
+"instance.other.title" = "Another copy of %@ is still running";
+"instance.other.body" = "It did not quit. Two running copies type every dictation twice. Quit the other copy, then try again.";

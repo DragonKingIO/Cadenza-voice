@@ -1,6 +1,110 @@
 import AppKit
+import NaturalLanguage
 import SwiftUI
 import Translation
+
+/// Lines of one wrapped sentence or paragraph. Translating them together keeps the sentence whole.
+struct ShotBlock: Equatable {
+    var lines: [OCRLine]
+
+    var text: String {
+        lines.dropFirst().reduce(lines.first?.text.trimmingCharacters(in: .whitespaces) ?? "") { Self.join($0, $1.text) }
+    }
+
+    private static func wide(_ c: Character?) -> Bool {
+        guard let v = c?.unicodeScalars.first?.value else { return false }
+        return (0x2E80...0x9FFF).contains(v) || (0xF900...0xFAFF).contains(v) || (0xFF00...0xFFEF).contains(v) || (0x20000...0x3FFFF).contains(v)
+    }
+
+    static func join(_ a: String, _ b: String) -> String {
+        let b = b.trimmingCharacters(in: .whitespaces)
+        if a.isEmpty || b.isEmpty { return a + b }
+        if a.last == "-", a.dropLast().last?.isLetter == true, b.first?.isLetter == true {
+            // "trans-" + "lation": the hyphen only marks the line break. "self-" + "contained" and "long-" + "term" keep it.
+            let head = String(a.dropLast().reversed().prefix { $0.isLetter }.reversed()), tail = String(b.prefix { $0.isLetter })
+            return b.first?.isLowercase == true && splitsWord(head, tail, in: a) ? a.dropLast() + b : a + b
+        }
+        return wide(a.last) || wide(b.first) ? a + b : a + " " + b
+    }
+
+    /// Whether a line break split one word: the system dictionary of the language of `context` knows the whole word but not
+    /// both parts. When both parts are words, the hyphen may belong to a compound, so the answer is false.
+    private static func splitsWord(_ head: String, _ tail: String, in context: String) -> Bool {
+        let detector = NLLanguageRecognizer()
+        detector.processString(context)
+        guard let code = detector.dominantLanguage?.rawValue else { return false }
+        let checker = NSSpellChecker.shared
+        guard let language = [code, code + "_PT"].first(where: checker.availableLanguages.contains) else { return false }
+        func known(_ word: String) -> Bool {
+            checker.checkSpelling(of: word, startingAt: 0, language: language, wrap: false, inSpellDocumentWithTag: 0, wordCount: nil).location == NSNotFound
+        }
+        return known(head + tail) && !(known(head) && known(tail))
+    }
+
+    /// Groups lines that clearly continue each other. Menu items, table cells, list entries and
+    /// headings stay separate: a wrong merge is worse than a line translated by itself.
+    /// Both hold normalized boxes that must stay visible: `protected` text that is not being translated, `codes` QR codes and barcodes.
+    static func group(_ lines: [OCRLine], in size: CGSize, protected: [CGRect] = [], codes: [CGRect] = []) -> [ShotBlock] {
+        let frames = lines.map { ShotOverlay.frame($0.box, in: size) }
+        guard frames.allSatisfy({ !$0.isNull && !$0.isEmpty }) else { return lines.map { ShotBlock(lines: [$0]) } }
+        let kept = protected.filter { box in !lines.contains { $0.box == box } }.map { ShotOverlay.frame($0, in: size) }.filter { !$0.isNull && !$0.isEmpty }
+        let codeFrames = codes.map { ShotOverlay.frame($0, in: size) }.filter { !$0.isNull && !$0.isEmpty }
+        var blocks = [[Int]]()
+        for i in lines.indices.sorted(by: { (frames[$0].minY, $0) < (frames[$1].minY, $1) }) {
+            if let b = blocks.lastIndex(where: { continues($0, i, lines, frames) }) { blocks[b].append(i) } else { blocks.append([i]) }
+        }
+        blocks = blocks.flatMap { block -> [[Int]] in
+            let area = block.map { frames[$0] }.reduce(CGRect.null) { $0.union($1) }
+            let others = frames.indices.filter { !block.contains($0) }.map { frames[$0] } + kept
+            // Text boxes are padded and touch their neighbours; codes count to their edge.
+            let crossed = others.contains { $0.insetBy(dx: 0, dy: $0.height * 0.3).intersects(area) } || codeFrames.contains { $0.intersects(area) }
+            return block.count > 1 && crossed ? block.map { [$0] } : [block]
+        }
+        return blocks.sorted { $0.min()! < $1.min()! }.map { ShotBlock(lines: $0.map { lines[$0] }) }
+    }
+
+    private static func isMark(_ c: Character) -> Bool { "•●◉○▪◆·-–—*".contains(c) }
+    private static func startsItem(_ text: String) -> Bool {
+        guard let c = text.first else { return true }
+        return isMark(c) || text.range(of: #"^[(（]?([0-9]{1,3}|[A-Za-z]|[一二三四五六七八九十]{1,2})[.、)）]"#, options: .regularExpression) != nil
+    }
+
+    /// Approximate width of a text in ems.
+    static func units(_ text: String) -> CGFloat {
+        max(0.3, text.reduce(CGFloat(0)) { $0 + (wide($1) ? 1 : $1.isUppercase ? 0.68 : $1.isLetter || $1.isNumber ? 0.53 : 0.28) })
+    }
+
+    private static func continues(_ block: [Int], _ next: Int, _ lines: [OCRLine], _ frames: [CGRect]) -> Bool {
+        let last = frames[block.last!], first = frames[block[0]], b = frames[next]
+        let above = lines[block.last!].text.trimmingCharacters(in: .whitespaces)
+        let text = lines[next].text.trimmingCharacters(in: .whitespaces)
+        guard let end = above.last, let start = text.first, !startsItem(text), !".。!?！？:：;；…".contains(end) else { return false }
+        // Vision's box heights depend on the letters ("sentences" is lower than "types") and on the macOS version.
+        // The character width gives a steadier font size, and the middle of a box a steadier position.
+        let em = last.width / units(above), step = b.midY - last.midY
+        guard step > 0.8 * em, step < 2.4 * em, max(last.height, b.height) < 2.6 * min(last.height, b.height) else { return false }
+        let ratio = em / (b.width / units(text))
+        guard units(text) < 4 || (ratio > 0.74 && ratio < 1.35) else { return false }
+        // Keep the line pitch of the paragraph. Single boxes sit up to a third of a line too high or too low on
+        // macOS 26, so compare with the average pitch. An empty line doubles the step, also in tightly set text.
+        if block.count > 1 {
+            let pitch = (last.midY - first.midY) / CGFloat(block.count - 1)
+            guard abs(step - pitch) < 0.9 * em, step < 1.8 * pitch else { return false }
+        }
+        // Same left edge; only the first line may be indented or carry a bullet.
+        let shift = b.minX - last.minX
+        let marked = lines[block[0]].text.trimmingCharacters(in: .whitespaces).first.map(isMark) ?? false
+        guard abs(shift) < em || (block.count == 1 && shift < 0 && shift > -3 * em) || (block.count == 1 && marked && shift > 0 && shift < 3 * em)
+        else { return false }
+        // The line above must be full: the next word would not have fitted in the column.
+        let cjk = wide(start), latinCapital = start.isUppercase || start.isNumber
+        let word = cjk ? em : b.width * CGFloat(text.prefix { !$0.isWhitespace }.count + 1) / CGFloat(max(1, text.count))
+        let column = max(block.map { frames[$0].maxX }.max()!, b.maxX)
+        guard last.maxX + word + 0.75 * em >= column else { return false }
+        // Short lines are usually separate labels. A capital letter after an unfinished line is a new label unless the line is long.
+        return last.width >= (cjk ? 9.5 : latinCapital ? 18 : 7) * em && first.width > 0
+    }
+}
 
 struct ShotOverlay {
     let image: CGImage
@@ -17,11 +121,14 @@ struct ShotOverlay {
         let rect: CGRect
         let font: NSFont
         let height: CGFloat
+        var style: NSParagraphStyle? = nil
     }
 
     // Grow into empty space only. Source boxes include unselected text, and
     // already allocated space is reserved before laying out the next line.
-    static func layout(_ text: String, in source: CGRect, obstacles: [CGRect], pixels: PixelSampler, family: String) -> Layout {
+    static func layout(_ text: String, in source: CGRect, obstacles: [CGRect], pixels: PixelSampler, family: String,
+                       lineHeight: CGFloat? = nil, pitch: CGFloat = 0, codes: [CGRect] = []) -> Layout {
+        let line = lineHeight ?? source.height
         let bounds = CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height)
         let descriptor = family.isEmpty ? nil : NSFontDescriptor(fontAttributes: [.family:family])
         let string = text as NSString
@@ -32,7 +139,19 @@ struct ShotOverlay {
             guard size.width <= rect.width + 0.1, size.height <= rect.height + 0.1 else { return nil }
             return Layout(rect: rect, font: face, height: size.height)
         }
-        let ideal = max(1, source.height * 0.8)
+        let ideal = max(1, line * 0.8)
+        // A paragraph keeps the original line spacing when the translation fits that way. The spacing reaches a little
+        // above and below the box, which must not cover a code.
+        if pitch > 0, !codes.contains(where: { $0.intersects(source.insetBy(dx: 0, dy: -max(0, pitch - line) / 2)) }) {
+            let face = descriptor.flatMap { NSFont(descriptor: $0, size: ideal) } ?? NSFont.systemFont(ofSize: ideal, weight: .medium)
+            let style = NSMutableParagraphStyle()
+            style.minimumLineHeight = pitch; style.maximumLineHeight = pitch
+            let size = string.boundingRect(with: CGSize(width: source.width, height: .greatestFiniteMagnitude),
+                options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: face, .paragraphStyle: style]).size
+            if size.width <= source.width + 0.1, size.height <= source.height + max(0, pitch - line) + 0.1 {
+                return Layout(rect: source, font: face, height: size.height, style: style)
+            }
+        }
         if let exact = measure(source, ideal) { return exact }
         func room(_ strip: CGRect) -> Bool {
             guard !strip.isEmpty, bounds.contains(strip),
@@ -50,7 +169,7 @@ struct ShotOverlay {
             }
             return true
         }
-        let step = max(2, floor(source.height * 0.25))
+        let step = max(2, floor(line * 0.25))
         var wide = source
         for _ in 0..<16 {
             let strip = CGRect(x: wide.maxX, y: wide.minY, width: step, height: wide.height)
@@ -61,8 +180,8 @@ struct ShotOverlay {
         for base in [source, wide] {
             var block = base
             for _ in 0..<3 {
-                let below = CGRect(x: block.minX, y: block.maxY, width: block.width, height: source.height)
-                let above = below.offsetBy(dx: 0, dy: -block.height - source.height)
+                let below = CGRect(x: block.minX, y: block.maxY, width: block.width, height: line)
+                let above = below.offsetBy(dx: 0, dy: -block.height - line)
                 if room(below) { block = block.union(below) }
                 else if room(above) { block = block.union(above) }
                 else { break }
@@ -106,9 +225,36 @@ struct ShotOverlay {
         return r
     }
 
+    /// Vision's box often cuts off the tops of tall letters and the tails of "g" and "y". The rows next to the box
+    /// then hold ink, which would smear into the repaired background. Move each edge outward to the nearest clean row.
+    static func cleared(_ rect: CGRect, keeping codes: [CGRect] = [], pixels: PixelSampler) -> CGRect {
+        let left = max(1, Int(rect.minX)), right = min(pixels.width - 1, Int(rect.maxX))
+        guard right - left > 4 else { return rect }
+        func roughness(_ y: Int) -> Int {
+            var sum = 0
+            for x in left..<right {
+                guard let a = pixels.color(x: x - 1, y: y), let b = pixels.color(x: x, y: y) else { return .max }
+                sum += max(abs(a.r - b.r), abs(a.g - b.g), abs(a.b - b.b))
+            }
+            return sum
+        }
+        // Returns how many rows to add; `row(n)` is the row outside the box after adding n.
+        func grow(_ row: (Int) -> Int) -> Int {
+            let limit = Int((rect.height * 0.4).rounded(.up))
+            // Never grow into a QR code or barcode.
+            let free = (0...limit).prefix { n in !codes.contains { $0.minX < rect.maxX && $0.maxX > rect.minX && $0.minY <= CGFloat(row(n)) && $0.maxY > CGFloat(row(n)) } }
+            guard !free.isEmpty else { return 0 }
+            let costs = free.map { row($0) }.map { $0 >= 0 && $0 < pixels.height ? roughness($0) : .max }
+            guard let best = costs.min(), best != .max, costs[0] == .max || costs[0] > 2 * best + 16 else { return 0 }
+            return costs.firstIndex { $0 <= best + max(8, best / 4) } ?? 0
+        }
+        let up = grow { Int(rect.minY) - 1 - $0 }, down = grow { Int(rect.maxY) + $0 }
+        return CGRect(x: rect.minX, y: rect.minY - CGFloat(up), width: rect.width, height: rect.height + CGFloat(up + down))
+    }
+
     // Reconstruct each column between the two edges. Unlike a single fill,
     // this preserves both directions of a gradient and follows local texture.
-    private static func repair(_ rect: CGRect, pixels: PixelSampler, context: CGContext) {
+    private static func repair(_ rect: CGRect, others: [CGRect], pixels: PixelSampler, context: CGContext) {
         guard let data = context.data else { return }
         let bytes = data.assumingMemoryBound(to: UInt8.self)
         let top = Int(rect.minY), bottom = Int(rect.maxY)
@@ -124,7 +270,13 @@ struct ShotOverlay {
         let lower = bottom < pixels.height ? bottom : upper
         // Estimate the direction of repeated edges using the rows outside
         // the text. Flat panels need no search. Prefer zero shift on ties.
-        let span = min(8, upper, pixels.height - 1 - lower)
+        var span = min(8, upper, pixels.height - 1 - lower)
+        // Neighbouring lines of text are not background texture.
+        for other in others where other != rect && other.minX < rect.maxX && other.maxX > rect.minX {
+            if other.maxY <= rect.minY { span = min(span, top - Int(other.maxY) - 1) }
+            else if other.minY >= rect.maxY { span = min(span, Int(other.minY) - bottom - 1) }
+            else { span = 0 }
+        }
         var slope: CGFloat = 0
         var textured = false
         if span >= 3, rect.width >= 16 {
@@ -142,7 +294,10 @@ struct ShotOverlay {
                 return sum
             }
             let baseline = score(0)
-            textured = baseline > 4 * max(1,Int(rect.width)/strideX)
+            // The border of a button differs from its inside but is even along the line: that is not texture.
+            let uneven = range.reduce(0) { $0 + distance(edge($1, upper), edge($1+1, upper)) + distance(edge($1, lower), edge($1+1, lower)) }
+            let samples = max(1, Int(rect.width) / strideX)
+            textured = baseline > 4 * samples && uneven > samples
             if textured {
                 var best = baseline
                 for shift in -span...span {
@@ -194,29 +349,36 @@ struct ShotOverlay {
     }
 
     // Leave the UI thread free while preparing large, multi-column captures.
-    static func prepare(_ original: CGImage, lines: [OCRLine], translated: [String], target: String,
-                        font: String, protected: [CGRect]) async throws -> ShotOverlay {
-        try render(original, lines: lines, translated: translated, target: target, font: font, protected: protected)
+    static func prepare(_ original: CGImage, blocks: [ShotBlock], translated: [String], target: String,
+                        font: String, protected: [CGRect], codes: [CGRect]) async throws -> ShotOverlay {
+        try render(original, blocks: blocks, translated: translated, target: target, font: font, protected: protected, codes: codes)
     }
 
     static func render(_ original: CGImage, lines: [OCRLine], translated: [String], target: String, font: String,
-                       protected: [CGRect] = []) throws -> ShotOverlay {
+                       protected: [CGRect] = [], codes: [CGRect] = []) throws -> ShotOverlay {
+        try render(original, blocks: lines.map { ShotBlock(lines: [$0]) }, translated: translated, target: target, font: font, protected: protected, codes: codes)
+    }
+
+    static func render(_ original: CGImage, blocks: [ShotBlock], translated: [String], target: String, font: String,
+                       protected: [CGRect] = [], codes: [CGRect] = []) throws -> ShotOverlay {
         try Task.checkCancellation()
         let size = CGSize(width: original.width, height: original.height)
-        guard !lines.isEmpty, lines.count == translated.count,
+        guard !blocks.isEmpty, blocks.count == translated.count,
               let pixels = PixelSampler(original),
               let ctx = CGContext(data: nil, width: original.width, height: original.height, bitsPerComponent: 8,
                                   bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { throw ShotFailure.invalid }
-        var frames = lines.map { frame($0.box, in: size).integral }
+        var rows = blocks.map { $0.lines.map { frame($0.box, in: size).integral } }
         var texts = translated.map { $0.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces) }
-        guard frames.allSatisfy({ !$0.isNull && !$0.isEmpty && CGRect(origin:.zero, size:size).contains($0) }),
+        guard rows.allSatisfy({ !$0.isEmpty }), rows.joined().allSatisfy({ !$0.isNull && !$0.isEmpty && CGRect(origin:.zero, size:size).contains($0) }),
               texts.allSatisfy({ !$0.isEmpty }) else { throw ShotFailure.noBoxes }
-        var occupied = frames + protected.map { frame($0, in: size).integral }
-        for i in frames.indices {
-            let label = labelBox(frames[i], source: lines[i].text, pixels: pixels)
-            if label != frames[i] {
-                frames[i] = label
+        let codeRects = codes.map { frame($0, in: size).integral }
+        let kept = protected.map { frame($0, in: size).integral } + codeRects
+        var occupied = rows.flatMap { $0 } + kept
+        for i in rows.indices {
+            let label = labelBox(rows[i][0], source: blocks[i].lines[0].text, pixels: pixels)
+            if label != rows[i][0] {
+                rows[i][0] = label
                 if let first = texts[i].first, "•●◉○▪◆".contains(first), texts[i].count > 1 {
                     texts[i] = String(texts[i].dropFirst()).trimmingCharacters(in: .whitespaces)
                 }
@@ -224,23 +386,48 @@ struct ShotOverlay {
         }
         ctx.draw(original, in: CGRect(origin: .zero, size: size))
         ctx.flush()
-        for rect in frames {
+        // `protected` may also list the boxes of the text being translated.
+        let textBoxes = Array(rows.joined()), others = kept.filter { !textBoxes.contains($0) }
+        let marks = rows.joined().map { cleared($0, keeping: others, pixels: pixels) }
+        for rect in marks {
             try Task.checkCancellation()
-            repair(rect, pixels: pixels, context: ctx)
+            repair(rect, others: marks, pixels: pixels, context: ctx)
         }
         ctx.translateBy(x: 0, y: size.height); ctx.scaleBy(x: 1, y: -1)
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
         defer { NSGraphicsContext.restoreGraphicsState() }
-        for i in frames.indices {
+        // Box heights depend on the letters, so menu entries in one font would get different sizes.
+        // Blocks with about the same character width share one height.
+        let ems = blocks.indices.map { i in
+            zip(rows[i], blocks[i].lines).map { $0.width / ShotBlock.units($1.text) }.sorted()[rows[i].count / 2]
+        }
+        let own = rows.map { $0.map(\.height).sorted()[$0.count / 2] }
+        let shared = blocks.indices.map { i -> CGFloat in
+            let alike = blocks.indices.filter { ems[$0] / ems[i] > 0.86 && ems[$0] / ems[i] < 1.16 && own[$0] < own[i] * 1.6 && own[i] < own[$0] * 1.6 }
+                .map { own[$0] }.sorted()
+            return alike[alike.count / 2]
+        }
+        for i in rows.indices {
             try Task.checkCancellation()
-            let fit = layout(texts[i], in: frames[i], obstacles: occupied, pixels: pixels, family: font)
+            var area = rows[i].dropFirst().reduce(rows[i][0]) { $0.union($1) }
+            let count = rows[i].count, height = shared[i]
+            if count == 1, area.height < height {
+                let taller = CGRect(x: area.minX, y: (area.midY - height / 2).rounded(), width: area.width, height: height)
+                if CGRect(origin: .zero, size: size).contains(taller),
+                   !occupied.contains(where: { !$0.contains(area) && !$0.intersection(taller).isEmpty }) { area = taller }
+            }
+            let pitch = count > 1 ? (rows[i][count - 1].midY - rows[i][0].midY) / CGFloat(count - 1) : 0
+            let fit = layout(texts[i], in: area, obstacles: occupied, pixels: pixels, family: font, lineHeight: height, pitch: pitch, codes: codeRects)
             occupied.append(fit.rect)
             let (color, outline) = ink(fit.rect, pixels: pixels)
             var attrs: [NSAttributedString.Key:Any] = [.font: fit.font, .foregroundColor: color]
             if let outline { attrs[.strokeColor] = outline; attrs[.strokeWidth] = -4.0 }
-            ctx.saveGState(); ctx.clip(to: fit.rect)
-            let rect = CGRect(x: fit.rect.minX, y: fit.rect.midY-fit.height/2, width: fit.rect.width, height: ceil(fit.height)+1)
+            if let style = fit.style { attrs[.paragraphStyle] = style }
+            ctx.saveGState(); ctx.clip(to: fit.style == nil ? fit.rect : fit.rect.insetBy(dx: 0, dy: -max(0, pitch - height) / 2))
+            // One line stays centred on its place; a paragraph starts where the original started.
+            let top = count > 1 ? fit.rect.minY - (fit.style == nil ? 0 : max(0, pitch - height) / 2) : fit.rect.midY-fit.height/2
+            let rect = CGRect(x: fit.rect.minX, y: top, width: fit.rect.width, height: ceil(fit.height)+1)
             (texts[i] as NSString).draw(with: rect, options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: attrs)
             ctx.restoreGState()
         }
@@ -291,10 +478,11 @@ final class ShotOverlayJob {
         host?.removeFromSuperview(); host = nil
     }
 
-    func start(on view: NSView, image: CGImage, lines: [OCRLine], service: ShotService, protected: [CGRect] = [],
+    func start(on view: NSView, image: CGImage, lines: [OCRLine], service: ShotService, protected: [CGRect] = [], codes: [CGRect] = [],
                completion: @escaping (ShotOverlay?, String) -> Void) {
         cancel()
-        let id = token, options = service.options, source = lines.map(\.text)
+        let id = token, options = service.options
+        let blocks = ShotBlock.group(lines, in: CGSize(width: image.width, height: image.height), protected: protected, codes: codes), source = blocks.map(\.text)
         guard !lines.isEmpty, lines.allSatisfy({ !$0.box.isEmpty }) else { completion(nil, L10n.tr("shot.boxes")); return }
         let preferred = ScreenshotTranslation.preferredTarget(for: source.joined(separator: "\n"), ui: L10n.language, supported: ShotService.targets)
         let target = options.target.isEmpty ? preferred : options.target
@@ -302,8 +490,8 @@ final class ShotOverlayJob {
             guard let self, self.token == id else { return }
             self.host?.removeFromSuperview(); self.host = nil
             self.task = Task { @MainActor [weak self] in
-                let output = try? await ShotOverlay.prepare(image, lines: lines, translated: strings ?? [], target: target,
-                                                            font: options.font, protected: protected)
+                let output = try? await ShotOverlay.prepare(image, blocks: blocks, translated: strings ?? [], target: target,
+                                                            font: options.font, protected: protected, codes: codes)
                 guard !Task.isCancelled, let self, self.token == id else { return }
                 self.task = nil; self.token = UUID()
                 let error = options.engine == .device ? "screenshot.translate.failed" : "shot.service.error"

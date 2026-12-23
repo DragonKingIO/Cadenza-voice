@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Onda de pelúcia durante a gravação"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.12"><b>v1.3.12</b></a> · Traduza diretamente nas capturas e imagens fixadas. Escolha a tradução local da Apple no macOS 15 ou posterior, o DeepL ou seu modelo compatível.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.13"><b>v1.3.13</b></a> · A tradução sobre a captura (Apple, macOS 15 ou posterior) mantém inteiras as frases quebradas em várias linhas e posiciona melhor o texto. Apenas uma cópia do app é executada por vez, então o ditado não é inserido duas vezes.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Seu primeiro ditado

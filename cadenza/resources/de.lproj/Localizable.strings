@@ -1826,3 +1826,5 @@
 "shot.device" = "Apple · auf diesem Mac";
 "shot.cloud.optional" = "Online-Texterkennung (optional)";
 "shot.vision.optional" = "Bildmodell für OCR (optional)";
+"instance.other.title" = "Eine weitere Kopie von %@ läuft noch";
+"instance.other.body" = "Sie wurde nicht beendet. Zwei laufende Kopien schreiben jedes Diktat doppelt. Beenden Sie die andere Kopie und versuchen Sie es erneut.";

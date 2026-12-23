@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-zh.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="絨毛錄音聲波"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.12"><b>v1.3.12</b></a> · 在截圖和貼圖上直接顯示譯文。macOS 15 以上版本預設使用 Apple 本機翻譯，也可選擇 DeepL 或自訂相容模型。
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.13"><b>v1.3.13</b></a> · 截圖原位翻譯（Apple 翻譯需 macOS 15 以上）會先把折行的句子合併再翻譯，排版也更乾淨。應用程式同時只執行一個，聽寫不會再被寫入兩次。
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 第一次聽寫
