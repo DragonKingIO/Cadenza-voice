@@ -17,8 +17,8 @@ for suite in selftest-settings-ui selftest-settings-polish selftest-status-menu 
     LOG="$LOGDIR/$suite.log"
     STATUS=0; "$BIN" --$suite > "$LOG" 2>&1 || STATUS=$?
     grep -a -E "FAIL|failures=" "$LOG" || true
-    # Only emit a bounded list of numeric timings, never full successful test logs.
-    grep -a -E '^\[selftest\] slow interval before check [0-9]+: [0-9]+s$' "$LOG" | sort -k7,7nr | head -n 10 || true
+    # Only emit a bounded list of slow checks, never full successful test logs.
+    grep -a -E '^\[selftest\] slow interval [0-9]+s before check [0-9]+: ' "$LOG" | sort -k4,4nr | head -n 10 || true
     if [ "$STATUS" -ne 0 ]; then tail -n 20 "$LOG"; echo "::error::$suite exited with status $STATUS"; FAILED=1; continue; fi
     # A suite passes only when it ran to the end and reported no failures.
     if grep -a -q "FAIL" "$LOG" || ! grep -a -q "failures=0" "$LOG"; then echo "::error::$suite failed"; FAILED=1; fi

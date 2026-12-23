@@ -14,7 +14,7 @@ enum SelfTest {
         let now = DispatchTime.now()
         if now >= lastCheck + 5 {
             let seconds = (now.uptimeNanoseconds - lastCheck.uptimeNanoseconds) / 1_000_000_000
-            print("[selftest] slow interval before check \(checks + 1): \(seconds)s")
+            print("[selftest] slow interval \(seconds)s before check \(checks + 1): \(name)")
         }
         lastCheck = now
         checks += 1

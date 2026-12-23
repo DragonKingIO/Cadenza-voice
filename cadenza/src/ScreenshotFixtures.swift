@@ -102,7 +102,7 @@ enum ScreenshotFixtures {
 
     static func run(_ check: (String, Bool) -> Void) {
         func c(_ name: String, _ ok: Bool) { check("Screenshot " + name, ok) }
-        geometry(c); objects(c); colors(c); renderer(c); canvas(c); ocrCore(c); translation(c); inlineTranslation(c); paragraphs(c); codes(c); singleInstance(c); providers(c); router(c); ocrPage(c); pins(c); outputs(c); settings(c); icons(c)
+        geometry(c); objects(c); colors(c); renderer(c); canvas(c); ocrCore(c); translation(c); inlineTranslation(c); paragraphs(c); codes(c); codeBesideParagraph(c); singleInstance(c); providers(c); router(c); ocrPage(c); pins(c); outputs(c); settings(c); icons(c)
     }
 
     // MARK: 选区几何

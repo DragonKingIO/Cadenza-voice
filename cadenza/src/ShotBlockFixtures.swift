@@ -73,6 +73,10 @@ extension ScreenshotFixtures {
         c("Selected lines are joined when nothing is in the way", ShotBlock.group(picked, in: size, protected: picked.map(\.box)).count == 1)
         c("Selected lines stay apart around text that is not selected", ShotBlock.group(picked, in: size, protected: (picked + [label]).map(\.box)).count == 2)
 
+        // A code counts to its edge: at y 78 to 118 it reaches into the second line.
+        let code = line("", 98, 160, 40, x: 260).box
+        c("Selected lines stay apart around a code", ShotBlock.group(picked, in: size, protected: picked.map(\.box), codes: [code]).count == 2)
+
         func read(_ image: CGImage) -> [OCRLine] {
             (try? waitFor(40) { try await VisionOCREngine().recognize(image) }?.get())?.lines ?? []
         }
@@ -154,6 +158,35 @@ extension ScreenshotFixtures {
         // Clean rows follow the code within reach, so only the protection stops the clearing.
         c("Clearing without protection would cross the code", ShotOverlay.cleared(text, pixels: pixels).maxY >= code.maxY)
         c("Clearing text next to a code never touches the code", ShotOverlay.cleared(text, keeping: [code], pixels: pixels).maxY <= code.minY)
+    }
+
+    /// A paragraph with wide line spacing is drawn a little below its box. A code there keeps every pixel.
+    static func codeBesideParagraph(_ c: (String, Bool) -> Void) {
+        // Powers of two keep the normalized boxes exact, so rounding does not change the layout.
+        let size = CGSize(width: 1024, height: 256), code = CGRect(x: 40, y: 170, width: 520, height: 60)
+        func box(_ r: CGRect) -> CGRect { CGRect(x: r.minX / size.width, y: 1 - r.maxY / size.height, width: r.width / size.width, height: r.height / size.height) }
+        let lines = [OCRLine(text: "Every recording stays on this computer unless", box: box(CGRect(x: 40, y: 100, width: 520, height: 24))),
+                     OCRLine(text: "you decide to turn on the online review today", box: box(CGRect(x: 40, y: 144, width: 520, height: 24)))]
+        let ctx = bitmapContext(Int(size.width), Int(size.height))
+        ctx.setFillColor(CGColor(gray: 1, alpha: 1)); ctx.fill(CGRect(origin: .zero, size: size))
+        ctx.setFillColor(CGColor(gray: 0, alpha: 1))
+        for x in stride(from: code.minX, to: code.maxX, by: 6) { ctx.fill(CGRect(x: x, y: size.height - code.maxY, width: 3, height: code.height)) }
+        let image = ctx.makeImage()!
+        // Changed pixels inside and outside the code.
+        func changes(_ codes: [CGRect]) -> (code: Int, page: Int)? {
+            guard let out = try? ShotOverlay.render(image, blocks: [ShotBlock(lines: lines)], translated: ["除非你决定开启在线复核，否则所有录音都只保存在这台电脑上，绝不上传"],
+                                                    target: "zh-Hans", font: "", codes: codes),
+                  let before = PixelSampler(image), let after = PixelSampler(out.image) else { return nil }
+            var result = (code: 0, page: 0)
+            for y in 0..<Int(size.height) { for x in 0..<Int(size.width) {
+                guard let a = before.color(x: x, y: y), let b = after.color(x: x, y: y), abs(a.r - b.r) > 8 else { continue }
+                if code.contains(CGPoint(x: CGFloat(x) + 0.5, y: CGFloat(y) + 0.5)) { result.code += 1 } else { result.page += 1 }
+            } }
+            return result
+        }
+        let without = changes([]), with = changes([box(code)])
+        c("A translated paragraph would reach a code below it: \(without.map { "\($0)" } ?? "none")", (without?.code ?? 0) > 0)
+        c("A code below a translated paragraph is untouched: \(with.map { "\($0)" } ?? "none")", with?.code == 0 && (with?.page ?? 0) > 200)
     }
 
     static func singleInstance(_ c: (String, Bool) -> Void) {

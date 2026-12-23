@@ -43,11 +43,12 @@ struct ShotBlock: Equatable {
 
     /// Groups lines that clearly continue each other. Menu items, table cells, list entries and
     /// headings stay separate: a wrong merge is worse than a line translated by itself.
-    /// `protected` holds normalized boxes that must stay visible, such as codes and text that is not being translated.
-    static func group(_ lines: [OCRLine], in size: CGSize, protected: [CGRect] = []) -> [ShotBlock] {
+    /// Both hold normalized boxes that must stay visible: `protected` text that is not being translated, `codes` QR codes and barcodes.
+    static func group(_ lines: [OCRLine], in size: CGSize, protected: [CGRect] = [], codes: [CGRect] = []) -> [ShotBlock] {
         let frames = lines.map { ShotOverlay.frame($0.box, in: size) }
         guard frames.allSatisfy({ !$0.isNull && !$0.isEmpty }) else { return lines.map { ShotBlock(lines: [$0]) } }
         let kept = protected.filter { box in !lines.contains { $0.box == box } }.map { ShotOverlay.frame($0, in: size) }.filter { !$0.isNull && !$0.isEmpty }
+        let codeFrames = codes.map { ShotOverlay.frame($0, in: size) }.filter { !$0.isNull && !$0.isEmpty }
         var blocks = [[Int]]()
         for i in lines.indices.sorted(by: { (frames[$0].minY, $0) < (frames[$1].minY, $1) }) {
             if let b = blocks.lastIndex(where: { continues($0, i, lines, frames) }) { blocks[b].append(i) } else { blocks.append([i]) }
@@ -55,7 +56,8 @@ struct ShotBlock: Equatable {
         blocks = blocks.flatMap { block -> [[Int]] in
             let area = block.map { frames[$0] }.reduce(CGRect.null) { $0.union($1) }
             let others = frames.indices.filter { !block.contains($0) }.map { frames[$0] } + kept
-            let crossed = others.contains { $0.insetBy(dx: 0, dy: $0.height * 0.3).intersects(area) }
+            // Text boxes are padded and touch their neighbours; codes count to their edge.
+            let crossed = others.contains { $0.insetBy(dx: 0, dy: $0.height * 0.3).intersects(area) } || codeFrames.contains { $0.intersects(area) }
             return block.count > 1 && crossed ? block.map { [$0] } : [block]
         }
         return blocks.sorted { $0.min()! < $1.min()! }.map { ShotBlock(lines: $0.map { lines[$0] }) }
@@ -125,7 +127,7 @@ struct ShotOverlay {
     // Grow into empty space only. Source boxes include unselected text, and
     // already allocated space is reserved before laying out the next line.
     static func layout(_ text: String, in source: CGRect, obstacles: [CGRect], pixels: PixelSampler, family: String,
-                       lineHeight: CGFloat? = nil, pitch: CGFloat = 0) -> Layout {
+                       lineHeight: CGFloat? = nil, pitch: CGFloat = 0, codes: [CGRect] = []) -> Layout {
         let line = lineHeight ?? source.height
         let bounds = CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height)
         let descriptor = family.isEmpty ? nil : NSFontDescriptor(fontAttributes: [.family:family])
@@ -138,8 +140,9 @@ struct ShotOverlay {
             return Layout(rect: rect, font: face, height: size.height)
         }
         let ideal = max(1, line * 0.8)
-        // A paragraph keeps the original line spacing when the translation fits that way.
-        if pitch > 0 {
+        // A paragraph keeps the original line spacing when the translation fits that way. The spacing reaches a little
+        // above and below the box, which must not cover a code.
+        if pitch > 0, !codes.contains(where: { $0.intersects(source.insetBy(dx: 0, dy: -max(0, pitch - line) / 2)) }) {
             let face = descriptor.flatMap { NSFont(descriptor: $0, size: ideal) } ?? NSFont.systemFont(ofSize: ideal, weight: .medium)
             let style = NSMutableParagraphStyle()
             style.minimumLineHeight = pitch; style.maximumLineHeight = pitch
@@ -347,17 +350,17 @@ struct ShotOverlay {
 
     // Leave the UI thread free while preparing large, multi-column captures.
     static func prepare(_ original: CGImage, blocks: [ShotBlock], translated: [String], target: String,
-                        font: String, protected: [CGRect]) async throws -> ShotOverlay {
-        try render(original, blocks: blocks, translated: translated, target: target, font: font, protected: protected)
+                        font: String, protected: [CGRect], codes: [CGRect]) async throws -> ShotOverlay {
+        try render(original, blocks: blocks, translated: translated, target: target, font: font, protected: protected, codes: codes)
     }
 
     static func render(_ original: CGImage, lines: [OCRLine], translated: [String], target: String, font: String,
-                       protected: [CGRect] = []) throws -> ShotOverlay {
-        try render(original, blocks: lines.map { ShotBlock(lines: [$0]) }, translated: translated, target: target, font: font, protected: protected)
+                       protected: [CGRect] = [], codes: [CGRect] = []) throws -> ShotOverlay {
+        try render(original, blocks: lines.map { ShotBlock(lines: [$0]) }, translated: translated, target: target, font: font, protected: protected, codes: codes)
     }
 
     static func render(_ original: CGImage, blocks: [ShotBlock], translated: [String], target: String, font: String,
-                       protected: [CGRect] = []) throws -> ShotOverlay {
+                       protected: [CGRect] = [], codes: [CGRect] = []) throws -> ShotOverlay {
         try Task.checkCancellation()
         let size = CGSize(width: original.width, height: original.height)
         guard !blocks.isEmpty, blocks.count == translated.count,
@@ -369,7 +372,8 @@ struct ShotOverlay {
         var texts = translated.map { $0.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces) }
         guard rows.allSatisfy({ !$0.isEmpty }), rows.joined().allSatisfy({ !$0.isNull && !$0.isEmpty && CGRect(origin:.zero, size:size).contains($0) }),
               texts.allSatisfy({ !$0.isEmpty }) else { throw ShotFailure.noBoxes }
-        let kept = protected.map { frame($0, in: size).integral }
+        let codeRects = codes.map { frame($0, in: size).integral }
+        let kept = protected.map { frame($0, in: size).integral } + codeRects
         var occupied = rows.flatMap { $0 } + kept
         for i in rows.indices {
             let label = labelBox(rows[i][0], source: blocks[i].lines[0].text, pixels: pixels)
@@ -382,9 +386,9 @@ struct ShotOverlay {
         }
         ctx.draw(original, in: CGRect(origin: .zero, size: size))
         ctx.flush()
-        // `protected` may also list the boxes of the recognized text itself; only the others are codes.
-        let textBoxes = Array(rows.joined()), codes = kept.filter { !textBoxes.contains($0) }
-        let marks = rows.joined().map { cleared($0, keeping: codes, pixels: pixels) }
+        // `protected` may also list the boxes of the text being translated.
+        let textBoxes = Array(rows.joined()), others = kept.filter { !textBoxes.contains($0) }
+        let marks = rows.joined().map { cleared($0, keeping: others, pixels: pixels) }
         for rect in marks {
             try Task.checkCancellation()
             repair(rect, others: marks, pixels: pixels, context: ctx)
@@ -414,13 +418,13 @@ struct ShotOverlay {
                    !occupied.contains(where: { !$0.contains(area) && !$0.intersection(taller).isEmpty }) { area = taller }
             }
             let pitch = count > 1 ? (rows[i][count - 1].midY - rows[i][0].midY) / CGFloat(count - 1) : 0
-            let fit = layout(texts[i], in: area, obstacles: occupied, pixels: pixels, family: font, lineHeight: height, pitch: pitch)
+            let fit = layout(texts[i], in: area, obstacles: occupied, pixels: pixels, family: font, lineHeight: height, pitch: pitch, codes: codeRects)
             occupied.append(fit.rect)
             let (color, outline) = ink(fit.rect, pixels: pixels)
             var attrs: [NSAttributedString.Key:Any] = [.font: fit.font, .foregroundColor: color]
             if let outline { attrs[.strokeColor] = outline; attrs[.strokeWidth] = -4.0 }
             if let style = fit.style { attrs[.paragraphStyle] = style }
-            ctx.saveGState(); ctx.clip(to: count > 1 ? fit.rect.insetBy(dx: 0, dy: -max(0, pitch - height) / 2) : fit.rect)
+            ctx.saveGState(); ctx.clip(to: fit.style == nil ? fit.rect : fit.rect.insetBy(dx: 0, dy: -max(0, pitch - height) / 2))
             // One line stays centred on its place; a paragraph starts where the original started.
             let top = count > 1 ? fit.rect.minY - (fit.style == nil ? 0 : max(0, pitch - height) / 2) : fit.rect.midY-fit.height/2
             let rect = CGRect(x: fit.rect.minX, y: top, width: fit.rect.width, height: ceil(fit.height)+1)
@@ -474,11 +478,11 @@ final class ShotOverlayJob {
         host?.removeFromSuperview(); host = nil
     }
 
-    func start(on view: NSView, image: CGImage, lines: [OCRLine], service: ShotService, protected: [CGRect] = [],
+    func start(on view: NSView, image: CGImage, lines: [OCRLine], service: ShotService, protected: [CGRect] = [], codes: [CGRect] = [],
                completion: @escaping (ShotOverlay?, String) -> Void) {
         cancel()
         let id = token, options = service.options
-        let blocks = ShotBlock.group(lines, in: CGSize(width: image.width, height: image.height), protected: protected), source = blocks.map(\.text)
+        let blocks = ShotBlock.group(lines, in: CGSize(width: image.width, height: image.height), protected: protected, codes: codes), source = blocks.map(\.text)
         guard !lines.isEmpty, lines.allSatisfy({ !$0.box.isEmpty }) else { completion(nil, L10n.tr("shot.boxes")); return }
         let preferred = ScreenshotTranslation.preferredTarget(for: source.joined(separator: "\n"), ui: L10n.language, supported: ShotService.targets)
         let target = options.target.isEmpty ? preferred : options.target
@@ -487,7 +491,7 @@ final class ShotOverlayJob {
             self.host?.removeFromSuperview(); self.host = nil
             self.task = Task { @MainActor [weak self] in
                 let output = try? await ShotOverlay.prepare(image, blocks: blocks, translated: strings ?? [], target: target,
-                                                            font: options.font, protected: protected)
+                                                            font: options.font, protected: protected, codes: codes)
                 guard !Task.isCancelled, let self, self.token == id else { return }
                 self.task = nil; self.token = UUID()
                 let error = options.engine == .device ? "screenshot.translate.failed" : "shot.service.error"
