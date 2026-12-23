@@ -32,6 +32,18 @@ enum LaunchLocation: String, CaseIterable {
     var place: String { self == .fine ? "" : L10n.tr("location.place." + rawValue) }
 }
 
+enum FileIcon {
+    /// Self-tests use the icon inside the app: on some build machines the system's icon service never answers,
+    /// and each request then blocks for an hour or more.
+    static let systemService = !CommandLine.arguments.contains { $0.hasPrefix("--selftest") }
+
+    static func image(_ path: String) -> NSImage {
+        if systemService { return NSWorkspace.shared.icon(forFile: path) }
+        let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleIconFile") as? String ?? ""
+        return Bundle.main.url(forResource: (name as NSString).deletingPathExtension, withExtension: "icns").flatMap(NSImage.init(contentsOf:)) ?? NSImage()
+    }
+}
+
 /// The request to move the app, drawn as a small window of its own: the app, an arrow, the Applications folder.
 struct LaunchLocationView: View {
     static let width: CGFloat = 440
@@ -42,7 +54,7 @@ struct LaunchLocationView: View {
     private var accent: Color { Color(nsColor: DesignTokens.accent) }
     private func icon(_ path: String, _ caption: String) -> some View {
         VStack(spacing: 6) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: path)).resizable().frame(width: 72, height: 72).shadow(color: .black.opacity(0.18), radius: 8, y: 4)
+            Image(nsImage: FileIcon.image(path)).resizable().frame(width: 72, height: 72).shadow(color: .black.opacity(0.18), radius: 8, y: 4)
             Text(caption).font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }.frame(width: 120)
     }

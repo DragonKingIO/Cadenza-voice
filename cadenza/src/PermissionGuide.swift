@@ -398,7 +398,7 @@ final class AppIconDragView: NSView, NSDraggingSource {
 
     init(appURL: URL = Bundle.main.bundleURL, draggable: Bool = !TCC.isolated) {
         self.appURL = appURL; self.draggable = draggable
-        icon = NSWorkspace.shared.icon(forFile: appURL.path)
+        icon = FileIcon.image(appURL.path)
         super.init(frame: NSRect(x: 0, y: 0, width: 200, height: 130))
         setAccessibilityElement(true)
         setAccessibilityRole(.image)
