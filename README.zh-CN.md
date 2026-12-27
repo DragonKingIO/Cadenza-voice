@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-zh.mp4"><img src="cadenza/docs/branding/readme/recording.png" width="180" alt="毛绒录音声波"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.13"><b>v1.3.13</b></a> · 截图原位翻译（苹果翻译需 macOS 15 及以上）会先把折行的句子合并再翻译，排版也更干净。应用同时只运行一个，听写不会再被写入两遍。
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · 支持 Metal 的 Apple 芯片 Mac 可用 GPU 运行本地 Qwen3-ASR，其他 Mac 继续使用 CPU。听写普通话短句时，会结合上下文区分读音相近的词。
 </p>
 
 ## <img src="cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 第一次听写
@@ -76,6 +76,7 @@
 git clone https://github.com/DragonKingIO/Cadenza-voice.git
 cd Cadenza-voice
 ./cadenza/tools/fetch-sherpa-onnx.sh
+./cadenza/tools/fetch-qwen-headers.sh
 ./cadenza/build.sh --stage-only
 ```
 

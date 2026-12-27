@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="보송한 녹음 파형"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.13"><b>v1.3.13</b></a> · 스크린샷 위 번역(Apple은 macOS 15 이상)은 여러 줄로 나뉜 문장을 하나로 합쳐 번역하고 글자도 더 깔끔하게 배치합니다. 앱은 한 번에 하나만 실행되어 받아쓰기가 두 번 입력되지 않습니다.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · 지원되는 Apple Silicon Mac에서 Qwen3-ASR은 Metal로 오프라인 받아쓰기를 처리합니다. 다른 Mac에서는 CPU를 사용합니다. 짧은 표준 중국어 문장에서는 문맥을 바탕으로 발음이 비슷한 단어를 구별합니다.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 처음 받아쓰기
@@ -72,6 +72,7 @@ macOS 14+ · Xcode Command Line Tools (`xcode-select --install`)
 git clone https://github.com/DragonKingIO/Cadenza-voice.git
 cd Cadenza-voice
 ./cadenza/tools/fetch-sherpa-onnx.sh
+./cadenza/tools/fetch-qwen-headers.sh
 ./cadenza/build.sh --stage-only
 ```
 

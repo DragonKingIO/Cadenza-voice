@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Плюшевая волна во время записи"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.13"><b>v1.3.13</b></a> · Перевод прямо на снимке экрана (Apple — macOS 15 и новее) сохраняет целыми предложения, разбитые на строки, и аккуратнее размещает текст. Одновременно работает только одна копия приложения, поэтому диктовка не вставляется дважды.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · Для диктовки без интернета Qwen3-ASR использует Metal на совместимых компьютерах Mac с чипом Apple и процессор на остальных Mac. В коротких фразах на стандартном китайском языке контекст помогает различать близкие по звучанию слова.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Первая диктовка
@@ -72,6 +72,7 @@ macOS 14+ · Xcode Command Line Tools (`xcode-select --install`)
 git clone https://github.com/DragonKingIO/Cadenza-voice.git
 cd Cadenza-voice
 ./cadenza/tools/fetch-sherpa-onnx.sh
+./cadenza/tools/fetch-qwen-headers.sh
 ./cadenza/build.sh --stage-only
 ```
 

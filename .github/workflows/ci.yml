@@ -30,6 +30,8 @@ jobs:
         run: python3 cadenza/tools/test_check_rules.py
       - name: Fetch the inference library
         run: ./cadenza/tools/fetch-sherpa-onnx.sh
+      - name: Verify the pinned Qwen C++ interfaces
+        run: ./cadenza/tools/fetch-qwen-headers.sh
       - name: Build (ad hoc signed package)
         run: ./cadenza/build.sh --stage-only
       - name: Self-tests

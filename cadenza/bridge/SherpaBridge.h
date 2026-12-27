@@ -4,3 +4,7 @@
 #if __has_include("onnxruntime/core/session/onnxruntime_c_api.h")
 #include "onnxruntime/core/session/onnxruntime_c_api.h"
 #endif
+
+#if defined(__arm64__)
+#include "QwenMetal.h"
+#endif

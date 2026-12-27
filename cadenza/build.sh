@@ -63,12 +63,29 @@ MIN_MACOS="14.0"
 ARCHS="${CADENZA_ARCHS:-arm64 x86_64}"
 # Without -j, swiftc compiles one file at a time on a single core.
 JOBS="$(sysctl -n hw.ncpu)"
+# The Metal adapter uses the tokenizer and audio frontend ABI of a single
+# pinned sherpa release. Other versions and Intel keep the ordinary Swift path.
+QWEN_OBJECT=""
+if [[ " $ARCHS " == *" arm64 "* ]] && [ "${#SHERPA_FLAGS[@]}" -gt 0 ] &&
+   [ "$(cat "$SHERPA_DIR/VERSION" 2>/dev/null)" = "v1.13.8" ] &&
+   [ -f "$SHERPA_DIR/include/onnxruntime/core/session/onnxruntime_c_api.h" ] &&
+   [ -f third_party/qwen-headers/.sherpa-version ]; then
+    ./tools/fetch-qwen-headers.sh --verify >/dev/null
+    QWEN_OBJECT="$STAGE_DIR/QwenMetal.o"
+    xcrun clang++ -target "arm64-apple-macosx$MIN_MACOS" -std=c++17 -fobjc-arc -fobjc-arc-exceptions -O3 -Wall \
+        -iquote third_party/qwen-headers -I"$SHERPA_DIR/include" -c bridge/QwenMetal.mm -o "$QWEN_OBJECT"
+    echo "local-qwen=metal-with-cpu-fallback"
+fi
 SLICES=()
 RC=0
 : > build/swiftc.log
 set +e
 for ARCH in $ARCHS; do
-    swiftc -target "$ARCH-apple-macosx$MIN_MACOS" -swift-version 5 -O -j "$JOBS" src/*.swift trigger-state-machine/Sources/TriggerCore/TriggerStateMachine.swift -lz ${SHERPA_FLAGS[@]+"${SHERPA_FLAGS[@]}"} -o "$BIN.$ARCH" >> build/swiftc.log 2>&1
+    EXTRA_FLAGS=()
+    if [ "$ARCH" = arm64 ] && [ -n "$QWEN_OBJECT" ]; then
+        EXTRA_FLAGS=(-D LOCAL_QWEN_METAL "$QWEN_OBJECT" -framework Metal -framework Accelerate)
+    fi
+    swiftc -target "$ARCH-apple-macosx$MIN_MACOS" -swift-version 5 -O -j "$JOBS" src/*.swift trigger-state-machine/Sources/TriggerCore/TriggerStateMachine.swift -lz ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} ${SHERPA_FLAGS[@]+"${SHERPA_FLAGS[@]}"} -o "$BIN.$ARCH" >> build/swiftc.log 2>&1
     SLICE_RC=$?
     [ "$SLICE_RC" -ne 0 ] && RC=$SLICE_RC
     SLICES+=("$BIN.$ARCH")
@@ -105,8 +122,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>CFBundleIconFile</key><string>Cadenza</string>
     <key>CFBundleExecutable</key><string>Cadenza</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>1.3.13</string>
-    <key>CFBundleVersion</key><string>21</string>
+    <key>CFBundleShortVersionString</key><string>1.3.14</string>
+    <key>CFBundleVersion</key><string>22</string>
     <key>LSUIElement</key><true/>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSPrincipalClass</key><string>NSApplication</string>
@@ -119,6 +136,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 PLIST
 /usr/libexec/PlistBuddy -c "Add :CadenzaSourceStamp string $(./tools/source-stamp.sh)" "$APP/Contents/Info.plist"
 mkdir -p "$APP/Contents/Resources"
+if [ -n "$QWEN_OBJECT" ]; then cp bridge/QwenDecoder.metal "$APP/Contents/Resources/"; fi
 cp LICENSE "$APP/Contents/Resources/LICENSE"
 # Third-party notices and the license texts of the code linked in from third_party (see licenses/README.md);
 # distributing the binary requires shipping them.
