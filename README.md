@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="cadenza/docs/branding/readme/recording.png" width="180" alt="Plush recording indicator"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · Qwen3-ASR can now use Metal for offline dictation on supported Apple silicon Macs. A CPU fallback keeps dictation available on other Macs. Short Mandarin phrases benefit from context when words sound alike.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · On supported Apple silicon Macs, Qwen3-ASR can use Metal for offline dictation and distinguish similar-sounding words in short Mandarin phrases from context. Intel Macs and single-thread mode use the CPU.
 </p>
 
 ## <img src="cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Your first dictation

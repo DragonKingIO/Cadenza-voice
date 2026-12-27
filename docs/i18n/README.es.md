@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Onda de peluche al grabar"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · Qwen3-ASR usa Metal para el dictado sin conexión en los Mac compatibles con chip de Apple y la CPU en los demás. En frases cortas en mandarín, el contexto ayuda a distinguir palabras de sonido similar.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · En los Mac compatibles con chip de Apple, Qwen3-ASR puede usar Metal para el dictado sin conexión y distinguir por el contexto palabras de sonido similar en frases cortas en mandarín. Los Mac con Intel y el modo de un solo hilo usan la CPU.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Tu primer dictado

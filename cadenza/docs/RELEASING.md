@@ -7,12 +7,11 @@ Maintainers publish releases on GitHub. A release is a signed-ad-hoc, not notari
 CI is green on `main`. The version in `build.sh` is the one you are releasing: the in-app update check compares it with the
 release tag, and local models declare the lowest app version they need (`minAppVersion`), so change versions deliberately.
 
-For a universal release, run `./cadenza/tools/fetch-sherpa-onnx.sh` and `./cadenza/tools/fetch-qwen-headers.sh` from the repository root. Both fetch pinned dependencies and verify their SHA-256 hashes. Check for `local-qwen=metal-with-cpu-fallback` in the build log and `QwenDecoder.metal` in the app resources.
-
 ## Steps
 
 1. Tag the commit: `git tag -a vX.Y.Z -m "Cadenza X.Y.Z"` and push the tag.
-2. From a clean checkout of that tag run `cadenza/tools/make-release.sh`; it prints the files to attach.
+2. Check out that tag in a clean working tree. From the root of **that checkout**, run `./cadenza/tools/fetch-sherpa-onnx.sh` and `./cadenza/tools/fetch-qwen-headers.sh`. Both verify SHA-256 hashes. These dependencies are ignored by Git and must be present in the working tree used for packaging.
+   Run `./cadenza/tools/make-release.sh` there. Check for `local-qwen=metal-with-cpu-fallback` in the build log and `QwenDecoder.metal` in the app resources. The script prints the files to attach.
 3. Smoke test the .dmg on a Mac that did not build it: open it, drag the app to Applications, open it (see "First launch"
    below), grant the permissions, record a sentence with a downloaded local model, and check that the text arrives.
 4. Create the GitHub Release for the tag, attach the files, and paste notes from the template below.

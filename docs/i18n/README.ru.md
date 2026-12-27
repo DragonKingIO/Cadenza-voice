@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Плюшевая волна во время записи"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · Для диктовки без интернета Qwen3-ASR использует Metal на совместимых компьютерах Mac с чипом Apple и процессор на остальных Mac. В коротких фразах на стандартном китайском языке контекст помогает различать близкие по звучанию слова.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · На совместимых Mac с чипом Apple Qwen3-ASR может использовать Metal для диктовки без интернета и различать по контексту близкие по звучанию слова в коротких фразах на стандартном китайском языке. На Mac с процессором Intel и в однопоточном режиме используется ЦП.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Первая диктовка

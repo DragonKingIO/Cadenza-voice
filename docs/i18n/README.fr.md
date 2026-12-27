@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Onde en peluche pendant l’enregistrement"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · Qwen3-ASR utilise Metal pour la dictée hors ligne sur les Mac compatibles équipés d’une puce Apple, et le processeur sur les autres Mac. Le contexte aide à distinguer les mots de prononciation proche dans les phrases courtes en mandarin.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · Sur les Mac compatibles équipés d’une puce Apple, Qwen3-ASR peut utiliser Metal pour la dictée hors ligne et distinguer, grâce au contexte, les mots de prononciation proche dans les phrases courtes en mandarin. Les Mac Intel et le mode monothread utilisent le processeur.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Votre première dictée

@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="録音中のふわふわの波形"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · 対応する Apple シリコン搭載 Mac では、Qwen3-ASR が Metal を使ってオフラインで音声を認識します。ほかの Mac では CPU を使用します。短い中国語（標準語）の音声では、前後の文脈から発音の似た単語を判別します。
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · 対応する Apple シリコン搭載 Mac では、Qwen3-ASR が Metal を使ってオフラインで音声を認識し、短い中国語（標準語）の発話で発音の似た単語を文脈から判別できます。Intel Mac とシングルスレッドモードでは CPU を使用します。
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 音声入力を試す

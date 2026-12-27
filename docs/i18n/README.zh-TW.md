@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-zh.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="絨毛錄音聲波"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · 搭載 Apple 晶片且支援 Metal 的 Mac 可用 GPU 執行本機 Qwen3-ASR，其他 Mac 繼續使用 CPU。聽寫國語短句時，會依上下文分辨讀音相近的詞。
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · 搭載 Apple 晶片且支援 Metal 的 Mac 可用 GPU 執行本機 Qwen3-ASR，並依上下文分辨國語短句中的近音詞。Intel Mac 和單執行緒模式使用 CPU。
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 第一次聽寫

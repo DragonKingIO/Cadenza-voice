@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Plüschwelle bei der Aufnahme"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · Qwen3-ASR nutzt für die Offline-Diktierfunktion auf unterstützten Macs mit Apple-Chip Metal, auf anderen Macs die CPU. Bei kurzen Sätzen auf Mandarin hilft der Kontext, ähnlich klingende Wörter zu unterscheiden.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · Auf unterstützten Macs mit Apple-Chip kann Qwen3-ASR mit Metal offline diktierte Texte erkennen und in kurzen Sätzen auf Mandarin ähnlich klingende Wörter anhand des Kontexts unterscheiden. Intel-Macs und der Einzelthreadmodus verwenden die CPU.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Dein erstes Diktat
