@@ -10,8 +10,8 @@ Each release is also published, with its package and checksum, on
 ### Improved
 
 - Qwen3-ASR 0.6B can now run on the GPU on supported Apple silicon Macs. Recognition stays on the Mac. Intel Macs and systems without the required Metal support use the CPU.
-- Short Mandarin dictation can use neighboring words and pronunciation to resolve close alternatives in a single recognition pass.
-- Qwen now checks for quiet speech near frame boundaries and can reuse completed sections of a long recording. Releasing the shortcut cancels an obsolete preview so the final result can proceed.
+- When Qwen uses Metal, short Mandarin dictation can use neighboring words and pronunciation to resolve close alternatives in a single recognition pass.
+- Qwen now checks for quiet speech near frame boundaries and can reuse completed sections of a long recording. Releasing the shortcut can interrupt an obsolete Metal preview. A CPU preview finishes before the final decode and its outdated result is discarded.
 
 ## 1.3.13 — 2026-12-23
 

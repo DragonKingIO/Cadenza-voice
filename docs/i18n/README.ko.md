@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="보송한 녹음 파형"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · 지원되는 Apple Silicon Mac에서 Qwen3-ASR은 Metal로 오프라인 받아쓰기를 처리합니다. 다른 Mac에서는 CPU를 사용합니다. 짧은 표준 중국어 문장에서는 문맥을 바탕으로 발음이 비슷한 단어를 구별합니다.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · 지원되는 Apple Silicon Mac에서 Qwen3-ASR은 Metal로 오프라인 받아쓰기를 처리하고 짧은 표준 중국어 문장에서 문맥에 따라 발음이 비슷한 단어를 구별할 수 있습니다. Intel Mac과 단일 스레드 모드에서는 CPU를 사용합니다.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 처음 받아쓰기
