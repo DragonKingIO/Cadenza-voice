@@ -62,6 +62,7 @@ final class VoicePipeline {
     let input: InputSourceController
     var selfTestMode = false
     var inputSuspendedForDiagnostic=false
+    var liveInputVisible: () -> Bool = { true }
     var recorderFactory: (() -> HoldRecordingSession)?
     /// Polishing is skipped for text shorter than this, and given up on after this many seconds.
     static var polishMinCharacters = 12
@@ -255,7 +256,9 @@ final class VoicePipeline {
             let capture: CloudPCMCapturing
             if !translate, let prefix { capture = prefix } else { capture = CloudPCMCapture() }
             releaseHoldExtraMs = source == .hotkey ? TailPolicy.keyboardProductionExtraMs : 0
-            sessionRecorder=LocalASRRecorder(modelID:model.id,capture:capture,options:config.localModel.recognition.resolved(forLanguages:[config.recognitionLocale]))
+            var options = config.localModel.recognition.resolved(forLanguages: [config.recognitionLocale])
+            options.qwenPersonalVocabulary = config.vocabulary.enabled && model.kind == "qwen3-asr" && options.language == "zh"
+            sessionRecorder = LocalASRRecorder(modelID: model.id, capture: capture, options: options)
         } else if let provider=ASREngine(rawValue:config.engine),provider != .apple {
             guard config.options(provider).consent else{lastResult=L10n.tr("ui.eadd4394cde5");lastIsError=true;notifyUI();return}
             guard let credentials=provider.credentials() else{lastResult=L10n.tr("ui.af6ae89316e3");lastIsError=true;notifyUI();return}
@@ -320,6 +323,12 @@ final class VoicePipeline {
                 self.lastTranscript = full   // 流式部分结果实时显示
                 self.notifyUI()
             }
+        }
+        // Invisible Qwen previews provide no feedback and compete with the final decode.
+        // Keep the same final PCM, memoized long segments and level callbacks.
+        if source == .hotkey, !translate, !localOnly, let local = recorder as? LocalASRRecorder,
+           local.modelID == "qwen3-asr-06b-int8", !liveInputVisible() {
+            local.onPartial = nil
         }
         recorder?.onFinal = { [weak self] text in
             DispatchQueue.main.async {

@@ -284,6 +284,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             self.refreshStatus()
             Log.write("language-changed selected=\(L10n.language)")
         }
+        pipeline.liveInputVisible = { [weak self] in
+            guard let settings = self?.settingsWindow, settings.isVisible,
+                  settings.window?.isMiniaturized != true else { return false }
+            return settings.settingsModel?.tab == .input
+        }
         if IndicatorStyle.current == .character { CharacterAssets.prewarm() }
         menu.autoenablesItems = false
         menu.delegate = self

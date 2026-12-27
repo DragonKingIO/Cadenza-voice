@@ -7,6 +7,8 @@ Maintainers publish releases on GitHub. A release is a signed-ad-hoc, not notari
 CI is green on `main`. The version in `build.sh` is the one you are releasing: the in-app update check compares it with the
 release tag, and local models declare the lowest app version they need (`minAppVersion`), so change versions deliberately.
 
+For a universal release, run `./cadenza/tools/fetch-sherpa-onnx.sh` and `./cadenza/tools/fetch-qwen-headers.sh` from the repository root. Both fetch pinned dependencies and verify their SHA-256 hashes. Check for `local-qwen=metal-with-cpu-fallback` in the build log and `QwenDecoder.metal` in the app resources.
+
 ## Steps
 
 1. Tag the commit: `git tag -a vX.Y.Z -m "Cadenza X.Y.Z"` and push the tag.

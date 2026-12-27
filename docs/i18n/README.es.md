@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Onda de peluche al grabar"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.13"><b>v1.3.13</b></a> · La traducción sobre la captura (Apple, macOS 15 o posterior) mantiene enteras las frases partidas en varias líneas y coloca mejor el texto. Solo se ejecuta una copia de la app, así que el dictado no se inserta dos veces.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · Qwen3-ASR usa Metal para el dictado sin conexión en los Mac compatibles con chip de Apple y la CPU en los demás. En frases cortas en mandarín, el contexto ayuda a distinguir palabras de sonido similar.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Tu primer dictado
@@ -72,6 +72,7 @@ macOS 14+ · Xcode Command Line Tools (`xcode-select --install`)
 git clone https://github.com/DragonKingIO/Cadenza-voice.git
 cd Cadenza-voice
 ./cadenza/tools/fetch-sherpa-onnx.sh
+./cadenza/tools/fetch-qwen-headers.sh
 ./cadenza/build.sh --stage-only
 ```
 

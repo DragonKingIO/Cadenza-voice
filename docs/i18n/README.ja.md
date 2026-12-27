@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="録音中のふわふわの波形"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.13"><b>v1.3.13</b></a> · スクリーンショット上の翻訳（Apple は macOS 15 以降）は、折り返された文を一文にまとめてから訳し、文字の配置もきれいになりました。アプリは同時に一つだけ動作し、音声入力が二重に挿入されることはありません。
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · 対応する Apple シリコン搭載 Mac では、Qwen3-ASR が Metal を使ってオフラインで音声を認識します。ほかの Mac では CPU を使用します。短い中国語（標準語）の音声では、前後の文脈から発音の似た単語を判別します。
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 音声入力を試す
@@ -72,6 +72,7 @@ macOS 14+ · Xcode Command Line Tools (`xcode-select --install`)
 git clone https://github.com/DragonKingIO/Cadenza-voice.git
 cd Cadenza-voice
 ./cadenza/tools/fetch-sherpa-onnx.sh
+./cadenza/tools/fetch-qwen-headers.sh
 ./cadenza/build.sh --stage-only
 ```
 

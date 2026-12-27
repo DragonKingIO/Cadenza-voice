@@ -12,6 +12,7 @@ there is no Xcode project. Local speech models run through [sherpa-onnx](https:/
 
 ```sh
 ./cadenza/tools/fetch-sherpa-onnx.sh        # optional, once: downloads the inference library into cadenza/third_party
+./cadenza/tools/fetch-qwen-headers.sh       # optional for development, enables the Metal path on Apple silicon
 ./cadenza/build.sh --stage-only             # builds cadenza/build/stage.noindex/Cadenza.app.zip
 ```
 

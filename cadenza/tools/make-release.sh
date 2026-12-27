@@ -17,6 +17,11 @@ if [ -n "$(git status --porcelain 2>/dev/null)" ]; then
     echo "WARNING: the working tree has uncommitted changes; the package will not match any published source."
 fi
 
+if [[ " ${CADENZA_ARCHS:-arm64 x86_64} " == *" arm64 "* ]]; then
+    ./tools/fetch-qwen-headers.sh --verify
+    test -f third_party/sherpa-onnx/include/onnxruntime/core/session/onnxruntime_c_api.h
+    test "$(cat third_party/sherpa-onnx/VERSION)" = v1.13.8
+fi
 ./build.sh --stage-only
 STAGED="build/stage.noindex/Cadenza.app.zip"
 [ -f "$STAGED" ] || { echo "ERROR: the staged package is missing"; exit 3; }

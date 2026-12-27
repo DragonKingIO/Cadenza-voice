@@ -5,6 +5,14 @@ What changed in each version, for people who use Cadenza. The format follows
 Each release is also published, with its package and checksum, on
 [GitHub Releases](https://github.com/DragonKingIO/Cadenza-voice/releases).
 
+## 1.3.14 — 2026-12-27
+
+### Improved
+
+- Qwen3-ASR 0.6B can now run on the GPU on supported Apple silicon Macs. Recognition stays on the Mac. Intel Macs and systems without the required Metal support use the CPU.
+- Short Mandarin dictation can use neighboring words and pronunciation to resolve close alternatives in a single recognition pass.
+- Qwen now checks for quiet speech near frame boundaries and can reuse completed sections of a long recording. Releasing the shortcut cancels an obsolete preview so the final result can proceed.
+
 ## 1.3.13 — 2026-12-23
 
 ### Improved

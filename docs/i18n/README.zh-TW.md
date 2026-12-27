@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-zh.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="絨毛錄音聲波"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.13"><b>v1.3.13</b></a> · 截圖原位翻譯（Apple 翻譯需 macOS 15 以上）會先把折行的句子合併再翻譯，排版也更乾淨。應用程式同時只執行一個，聽寫不會再被寫入兩次。
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · 搭載 Apple 晶片且支援 Metal 的 Mac 可用 GPU 執行本機 Qwen3-ASR，其他 Mac 繼續使用 CPU。聽寫國語短句時，會依上下文分辨讀音相近的詞。
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 第一次聽寫
@@ -72,6 +72,7 @@ macOS 14+ · Xcode Command Line Tools (`xcode-select --install`)
 git clone https://github.com/DragonKingIO/Cadenza-voice.git
 cd Cadenza-voice
 ./cadenza/tools/fetch-sherpa-onnx.sh
+./cadenza/tools/fetch-qwen-headers.sh
 ./cadenza/build.sh --stage-only
 ```
 

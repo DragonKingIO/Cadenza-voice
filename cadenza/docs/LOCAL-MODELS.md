@@ -6,6 +6,22 @@ Users download, select and delete models in **Settings → Speech → Local**. M
 
 `tools/fetch-sherpa-onnx.sh` downloads the pinned sherpa-onnx static library and C header (both SHA-256 checked) into `third_party/sherpa-onnx` (git-ignored). `build.sh` links it when present (`-D LOCAL_SHERPA`); otherwise the app builds without local inference and the Local page says so. This is the inference library only — no model is fetched. The same script also fetches the pinned onnxruntime C API headers (SHA-256 checked, git-ignored); with them `build.sh` adds `-D LOCAL_ORT`, which the on-device text recognition models need (see `docs/SCREENSHOT.md`).
 
+### Qwen3-ASR on Apple silicon
+
+After fetching sherpa-onnx, run `tools/fetch-qwen-headers.sh` from `cadenza/` to fetch the matching C++ declarations from v1.13.8. The build verifies the headers and includes the Metal kernels in the app. This step downloads no model weights. A build without these headers continues to use the sherpa-onnx CPU path.
+
+The Metal backend targets the bundled catalog entry `qwen3-asr-06b-int8` version `1.0.0` with more than one recognition thread. Intel Macs, other model versions, single-thread operation and unsupported devices use the CPU. If the GPU backend fails, the app can retry locally on the CPU. Neither path requires a cloud service. Short Mandarin utterances can use nearby tokens and pronunciation to resolve ambiguous candidates. Results can differ between backends. The measurements below predate Metal support.
+
+To test a packaged app without a microphone, set `CADENZA_TEST_QWEN_DIR` to a local copy of this model and run its executable with `--selftest-local-model-real`. The test needs the Tingting system voice. It checks two words in synthesized Mandarin and verifies the selected backend after decoding. On a Metal build it expects GPU execution with two threads and CPU execution with one. On Intel both runs use the CPU.
+
+### Qwen3-ASR on Apple silicon
+
+After fetching sherpa-onnx, run `tools/fetch-qwen-headers.sh` from `cadenza/` to fetch the matching C++ declarations from v1.13.8. The build verifies the headers and includes the Metal kernels in the app. This step downloads no model weights. A build without these headers continues to use the sherpa-onnx CPU path.
+
+The Metal backend targets the bundled catalog entry `qwen3-asr-06b-int8` version `1.0.0` with more than one recognition thread. Intel Macs, other model versions, single-thread operation and unsupported devices use the CPU. If the GPU backend fails, the app can retry locally on the CPU. Neither path requires a cloud service. Short Mandarin utterances can use nearby tokens and pronunciation to resolve ambiguous candidates. Results can differ between backends. The measurements below predate Metal support.
+
+To test a packaged app without a microphone, set `CADENZA_TEST_QWEN_DIR` to a local copy of this model and run its executable with `--selftest-local-model-real`. The test needs the Tingting system voice. It checks two words in synthesized Mandarin and verifies the selected backend after decoding. On a Metal build it expects GPU execution with two threads and CPU execution with one. On Intel both runs use the CPU.
+
 ## On disk
 
 ```

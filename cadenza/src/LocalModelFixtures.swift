@@ -586,7 +586,458 @@ enum LocalModelFixtures {
         func speechSegments(_ s: [Float]) -> [Range<Int>] { stride(from: 0, to: s.count, by: 16000).map { $0..<min(s.count, $0 + 16000) } }
     }
 
+    #if LOCAL_QWEN_METAL
+    private static func shortMandarin(_ c: (String, Bool) -> Void) {
+        typealias Speech = QwenShortSpeech
+        func trial(_ rows: [[(String, Float)]]) -> Speech {
+            let result = Speech()
+            for row in rows { result.append(row.map { Speech.Choice(text: $0.0, gap: $0.1) }) }
+            return result
+        }
+        func sample(_ word: String, _ tail: String, _ gap: Float = 1) -> Speech {
+            trial([[("在", 0)], [("公", 0), (word, gap), (tail, gap + 1)], [("散步。", 0)]])
+        }
+        let text = "在公散步。"
+        let complete = sample("公园里", "园里")
+        c("Qwen agrees on an omitted ending", complete.correctedText(text) == "在公园里散步。")
+        c("no suffix evidence, no insertion", sample("公园里", "草地").correctedText(text) == text)
+        c("strong winner stays unchanged", sample("公园里", "园里", 4).correctedText(text) == text)
+        c("never insert a negation", sample("不公开", "公开").correctedText(text) == text)
+        c("token alignment must match the entire result", complete.correctedText("在公园散步。") == "在公园散步。")
+        let mixed = trial([[("Test", 0)], [("公", 0), ("公园里", 1), ("园里", 2)], [("散步", 0)]])
+        c("do not repair mixed dictation", mixed.correctedText("Test公散步") == "Test公散步")
+        let ambiguous = trial([[("公", 0), ("公园里", 1), ("园里", 2), ("公园中", 3), ("园中", 4)], [("散步", 0)]])
+        c("decline competing expansions", ambiguous.correctedText("公散步") == "公散步")
+        let short = trial([[("海边", 0), ("湖边", 0.4)], [("很美", 0)]])
+        c("a phrase with no matching pronunciation stays intact", short.correctedText("海边很美") == "海边很美")
+        func render(_ rows: [[(String, Float)]]) -> String {
+            let raw = rows.compactMap { $0.first?.0 }.joined()
+            return trial(rows).correctedText(raw)
+        }
+        let start: [(String, Float)] = [("把", 0)], finish: [(String, Float)] = [("收好。", 0)]
+        let pair: [(String, Float)] = [("树", 0), ("书包", 0.4), ("束", 3)]
+        c("two matching syllables can resolve a whole second-choice word",
+          render([start, pair, [("包子", 0)], finish]) == "把树包子收好。" &&
+          render([start, pair, [("胞", 0)], finish]) == "把书包收好。")
+        c("keep a divergent syllable or ambiguous runner-up",
+          render([start, pair, [("旁", 0)], finish]) == "把树旁收好。" &&
+          render([start, [("树", 0), ("书包", 0.4), ("束", 1)], [("胞", 0)], finish]) == "把树胞收好。")
+        c("never replace a final pair, a single syllable or two different pairs",
+          render([start, pair, [("胞", 0)], [("。", 0)]]) == "把树胞。" &&
+          render([start, pair, [("包", 0)], finish]) == "把树包收好。" &&
+          render([start, pair, [("胞", 0)], start, pair, [("胞", 0)], finish]) == "把树胞把树胞收好。")
+        let end: [(String, Float)] = [("。", 0)]
+        let votes: [(String, Float)] = [("雾", 0), ("河", 0.1), ("和", 0.5), ("盒", 1)]
+        c("require independent spellings of a competing final syllable",
+          render([[("远处是", 0)], votes, end]) == "远处是河。" &&
+          render([[("远处是", 0)], Array(votes.prefix(3)), end]) == "远处是雾。" &&
+          render([[("远处是", 0)], votes, [("水", 0)], end]) == "远处是雾水。")
+        c("decline duplicate support, competing readings and protected sounds",
+          render([start, [("雾", 0), ("河", 0.1), ("河", 0.2), ("河", 0.3)], end]) == "把雾。" &&
+          render([start, [("雾", 0), ("河", 0.4), ("和", 3), ("盒", 4)], end]) == "把雾。" &&
+          render([start, [("雾", 0), ("不", 0.1), ("步", 0.2), ("部", 0.3)], end]) == "把雾。")
+
+        let near: [(String, Float)] = [("雪山", 0), ("云杉", 0.09), ("青衫", 0.9), ("青山", 2.2)]
+        let left: [(String, Float)] = [("看见", 0)], right: [(String, Float)] = [("飘过", 0)]
+        c("a unique alternate onset needs two complete spellings with the same ending sound",
+          render([left, near, right, end]) == "看见青衫飘过。" &&
+          render([left, Array(near.prefix(3)), right, end]) == "看见雪山飘过。" &&
+          render([left, Array(near.prefix(3)) + [("青天", 2.2)], right, end]) == "看见雪山飘过。")
+        c("follow the supported reading when the runners-up trade places",
+          render([left, [("云杉", 0), ("青衫", 0.3), ("雪山", 1.3), ("青山", 2.5)], right, end]) ==
+            "看见青衫飘过。")
+        c("abstain on an uncertain prefix, an established winner or a protected choice",
+          render([[("看见", 0), ("听见", 1)], near, right, end]) == "看见雪山飘过。" &&
+          render([left, [("雪山", 0), ("云杉", 0.8)] + near.suffix(2), right, end]) == "看见雪山飘过。" &&
+          render([left, near + [("删除", 4)], right, end]) == "看见雪山飘过。")
+        c("keep only a single unambiguous edit in an aligned Mandarin sentence",
+          render([left, near, right, near, right, end]) == "看见雪山飘过雪山飘过。" &&
+          render([left, near, [("API", 0)], end]) == "看见雪山API。")
+        c("avoid competing evidence, a duplicated spelling and a damaged row",
+          render([left, near + [("雪杉", 3)], right, end]) == "看见雪山飘过。" &&
+          render([left, Array(near.prefix(3)) + [("青衫", 2)], right, end]) == "看见雪山飘过。" &&
+          render([left, near + [("树枝", 0.1)], right, end]) == "看见雪山飘过。")
+        func ending(_ lead: Float, second: String = "桥", third: String = "何",
+                    last: String = "。", extra: String = "海") -> String {
+            let speech = trial([left, [("远处", 0)]])
+            speech.append([.init(text: "河", gap: 0), .init(text: second, gap: 0.3, earlierLead: lead),
+                           .init(text: third, gap: 1), .init(text: extra, gap: 4)])
+            speech.append([.init(text: last, gap: 0)])
+            return speech.correctedText("看见远处河" + last)
+        }
+        c("a final choice needs both a prior lead and the original terminator",
+          ending(4) == "看见远处桥。" && ending(0) == "看见远处河。" &&
+          ending(.infinity) == "看见远处河。" && ending(4, last: "，") == "看见远处河，")
+        c("guard protected choices, repeated tokens and unsupported readings",
+          ending(4, second: "不") == "看见远处河。" && ending(4, third: "河") == "看见远处河。" &&
+          ending(4, third: "风") == "看见远处河。" && ending(4, extra: "我") == "看见远处河。")
+
+    }
+
+    private static func tokenChoiceFixtures(_ c: (String, Bool) -> Void) {
+        typealias Choice = QwenShortSpeech.Choice
+        func index(_ values: [(String, Float)], _ left: String, _ words: [String] = []) -> Int32 {
+            let row = values.map { Choice(text: $0.0, gap: $0.1) }
+            return QwenTokenSelection.select(row, previous: left, terms: { words })
+        }
+        let clear: [(String, Float)] = [("花园", 0), ("花", 0.6)]
+        c("defer the ambiguous suffix after one character",
+          index(clear, "看") == 1 && index(clear, "看看") == 0 &&
+          index(clear, "") == 0 && index(clear, "花") == 0)
+        c("when alternatives remain, a word boundary needs stronger evidence",
+          index([("花园", 0), ("花", 0.6), ("灯", 3)], "看") == 0 &&
+          index([("花园", 0), ("花", 0.2), ("花朵", 4)], "看") == 0 &&
+          index([("花园", 0), ("花", 0.1), ("春风", 6)], "看") == 0 &&
+          index([("花园", 0), ("花", 0.21), ("春", 6)], "看") == 0 &&
+          index([("花园", 0), ("花", 0.18), ("春", 6)], "看") == 1)
+        c("another plausible word leaves the original boundary intact",
+          index([("花园", 0), ("花", 0.6), ("灯", 1.2)], "看") == 0 &&
+          index([("花园", 0), ("花", 0.6), ("灯", 2.1), ("朵", 2.2), ("瓣", 2.3)], "看") == 0)
+        c("keep the winner if any retained alternative involves a person, number or action",
+          index(clear + [("他", 4)], "看") == 0 && index(clear + [("8", 4)], "看") == 0 &&
+          index(clear + [("三", 5)], "看") == 0 && index(clear + [("删除", 5)], "看") == 0 &&
+          index([("他人", 0), ("他", 0.1)], "看") == 0 &&
+          index([("三月", 0), ("三", 0.1)], "看") == 0 &&
+          index([("删除", 0), ("删", 0.1)], "看") == 0 &&
+          index([("不去", 0), ("不", 0.2)], "看") == 0 && index(clear, "你") == 0)
+        c("never change punctuation or a repeated word on context alone",
+          index([("。", 0), ("，", 0.2)], "昨日") == 0 &&
+          index([("树林", 0), ("树枝", 0.2)], "树枝") == 0)
+        let tree: [(String, Float)] = [("树叶", 0), ("树枝", 0.1), ("树", 0.4)]
+        c("a shared prefix must be present and independently plausible",
+          index(tree, "看") == 2 && index(tree, "你") == 0 && index(tree, "观察") == 0 &&
+          index([("树叶", 0), ("树枝", 0.3), ("树", 0.4)], "看") == 0 &&
+          index([("树叶", 0), ("树枝", 0.1), ("树", 1)], "看") == 0 &&
+          index([("树叶", 0), ("树枝", 0.1), ("枝", 0.2)], "看") == 0)
+        let expansion: [(String, Float)] = [("公园", 0), ("南公园", 0.4), ("南门", 3), ("南", 4)]
+        c("an omitted prefix requires a complete word, a single character and a second word",
+          index(expansion, "走到") == 1 && index(expansion, "往南") == 0 &&
+          index(Array(expansion.prefix(3)), "走到") == 0 &&
+          index([("公园", 0), ("南公园", 0.4), ("南", 4)], "走到") == 0 &&
+          index([("公园", 0), ("南公园", 0.4), ("南门", 1), ("南", 2)], "走到") == 0)
+        c("a suffix needs a full preceding word and no other plausible reading",
+          index([("鲜花", 0), ("花", 0.4), ("草", 2.2)], "路边") == 1 &&
+          index([("鲜花", 0), ("花", 0.4)], "看") == 0 &&
+          index([("鲜花", 0), ("花", 0.4), ("树", 1)], "路边") == 0)
+        let hints: [(String, Float)] = [("公园", 0), ("桃", 0.3), ("公", 2), ("桃花", 3)]
+        c("only an existing character with a matching next sound can receive a vocabulary cue",
+          index(hints, "前面", ["桃源村"]) == 1 && index(hints, "前面") == 0 &&
+          index(hints, "前面", ["桃花村"]) == 0 && index(hints, "前面", ["桃源"]) == 0 &&
+          index(hints, "看", ["桃源村"]) == 0 && index(Array(hints.prefix(3)), "前面", ["桃源村"]) == 0)
+        c("avoid conflicting and sensitive terms",
+          index(hints, "前面", ["桃源村", "桃园路"]) == 0 &&
+          index(hints, "前面", ["公园门", "桃源村"]) == 0 && index(hints, "前面", ["桃园一号"]) == 0 &&
+          index(hints, "前面", ["桃源A"]) == 0)
+        let joined: [(String, Float)] = [("花", 0), ("园", 0.12), ("圆", 2), ("花园", 3), ("花源", 4)]
+        c("near tie with independent joined and single spellings",
+          index(joined, "路过") == 1 && index(Array(joined.dropLast()), "路过") == 0 &&
+          index(Array(joined.prefix(3)) + [("花源", 3), ("花缘", 4)], "路过") == 0)
+        c("the competing reading must outweigh the first syllable on its own",
+          index([("花", 0), ("园", 0.19), ("圆", 2.7), ("花园", 5), ("花源", 6)], "路过") == 0 &&
+          index([("花", 0), ("园", 0.25), ("圆", 1), ("花园", 2), ("花源", 3)], "路过") == 0 &&
+          index([("花", 0), ("园", 0.1), ("元", 1), ("花园", 2), ("花店", 3)], "路过") == 0)
+        let split: [(String, Float)] = [("山林", 0), ("竹", 0.2), ("竹林", 0.6), ("逐", 1.3), ("珠", 2)]
+        c("three spellings support a complete word with the same ending",
+          index(split, "路过") == 2 && index(Array(split.prefix(4)), "路过") == 0 &&
+          index([("山林", 0), ("竹", 0.2), ("竹园", 0.6), ("逐", 1.3), ("珠", 2)], "路过") == 0)
+        c("a weak or conflicting full word keeps the winner",
+          index([("山林", 0), ("竹", 0.4), ("竹林", 0.95), ("逐", 2), ("珠", 3)], "路过") == 0 &&
+          index(split + [("山坡", 2.1), ("衫", 2.5)], "路过") == 0 &&
+          index([("山林", 0), ("竹", 0.2), ("树林", 0.5), ("逐", 1), ("珠", 2)], "路过") == 0)
+        c("reading evidence never bypasses safety or repeats the preceding character",
+          index(joined, "我") == 0 && index(split, "，") == 0 && index(joined, "赏花") == 0 &&
+          index(split, "绿竹") == 0 && index(split + [("8", 4)], "路过") == 0 &&
+          index(joined + [("不", 5)], "路过") == 0 && index(joined + [("", 5)], "路过") == 0 &&
+          index(split + [("\u{fffd}", 4)], "路过") == 0)
+        func row(_ fields: [(String, Float)]) -> [Choice] {
+            fields.map { Choice(text: $0.0, gap: $0.1) }
+        }
+        let brand: [(String, Float)] = [("云", 0), ("SunLake", 2.2), (" SunLake", 2.8),
+                                        ("Sun", 4.1), ("sunlake", 5), (" sunlake", 5.7)]
+        func mixed(_ values: [(String, Float)], _ left: String = "查看", short: Bool = true) -> Int32 {
+            var state = QwenTokenSelection.Context()
+            return state.choose(row(values), previous: left, offset: 1, short: short)
+        }
+        c("a short utterance may use a complete mixed-case spelling",
+          mixed(brand, "查看") == 1 && mixed(brand, "查看", short: false) == 0)
+        c("the generic gap limit still applies outside the spelling check",
+          index(brand, "查看") == 0 && mixed(Array(brand.dropLast()), "查看") == 0 &&
+          mixed(brand + [("SunLake", 6)], "查看") == 0 && mixed(brand + [("Lake", 6)], "查看") == 0)
+        c("unsafe left context, competing words, broken rows and numbers veto spelling changes",
+          mixed(brand, "我") == 0 && mixed(brand, "，") == 0 && mixed(brand, "Open") == 0 &&
+          mixed(brand + [("2", 6)], "查看") == 0 && mixed(brand + [("不", 6)], "查看") == 0 &&
+          mixed(brand + [("外", 6)], "查看") == 0 && mixed(brand + [("", 6)], "查看") == 0 &&
+          mixed(brand + [("Z", .nan)], "查看") == 0 && mixed(brand + [("S", 0.2)], "查看") == 0)
+        let plain = brand.map { ($0.0.replacingOccurrences(of: "SunLake", with: "Sunlake"), $0.1) }
+        let weak = brand.map { ($0.0, $0.1 == 0 ? 0 : $0.1 + 0.55) }
+        c("no title-case guess, ordinary acronym or weak spelling",
+          mixed(plain, "查看") == 0 && mixed(brand.map { ($0.0.uppercased(), $0.1) }, "查看") == 0 &&
+          mixed(weak, "查看") == 0)
+        let pause: [(String, Float)] = [("，", 0), ("青", 0.71), ("清", 0.8), ("青年", 3)]
+        let after: [(String, Float)] = [("青", 0), ("清", 0.32), ("轻", 0.55), ("青年", 2)]
+        func across(_ first: [(String, Float)], _ next: [(String, Float)],
+                    offset: Int32 = 4, previous: String = "河边", mark: String = "，") -> Int32 {
+            var state = QwenTokenSelection.Context()
+            guard state.choose(row(first), previous: previous, offset: 3, short: false) == 0 else { return -1 }
+            return state.choose(row(next), previous: mark, offset: offset, short: false)
+        }
+        c("only adjacent steps can reuse the same comma evidence",
+          across(pause, after) == 1 && across(pause, after, offset: 5) == 0 &&
+          across(pause, after, previous: "我") == 0 && across(pause, after, mark: "。") == 0)
+        c("a new decode or a missing compound keeps the leading choice",
+          mixed(after, "，") == 0 && across(pause, Array(after.dropLast()) + [("青山", 2)]) == 0 &&
+          across(pause, after + [("清水", 3)]) == 0 && across(pause + [("清水", 4)], after) == 0)
+        c("ambiguous comma checks reject unsafe or inconsistent alternatives",
+          across(pause, after + [("不", 3)]) == 0 && across(pause + [("7", 4)], after) == 0 &&
+          across(pause, [("青", 0), ("轻", 0.3), ("清", 0.5), ("青年", 2)]) == 0 &&
+          across(pause, [("青", 0), ("清", 0.01), ("轻", 0.5), ("青年", 2)]) == 0)
+        let foreign: [(String, Float)] = [("，", Float(0)), ("青", 0.71), ("风", 0.8), ("青年", 3)]
+        c("phonetic check cannot be bypassed by a matching compound",
+          across(foreign, [("青", 0), ("风", 0.32), ("轻", 0.55), ("青年", 2)]) == 0)
+
+        func supported(_ pairs: [(String, Float)], _ lead: Float, _ third: Float = 0,
+                       previous: String = "看看", certain: Bool = true, short: Bool = true) -> Int32 {
+            let choices = pairs.enumerated().map { i, item in
+                Choice(text: item.0, gap: item.1, earlierLead: i == 1 ? lead : i == 2 ? third : 0)
+            }
+            var context = QwenTokenSelection.Context()
+            return context.choose(choices, previous: previous, offset: 2,
+                                  short: short, clearPrefix: certain)
+        }
+        let voices: [(String, Float)] = [("时",0),("石",0.4),("诗",1),("市",2),("室",3)]
+        let splitSound: [(String, Float)] = [("山",0),("客人",1.8),("课",2),("是",3)]
+        let pauseSound: [(String, Float)] = [("呀",0),("，",1.7),("哎",4.8)]
+        c("a late homophone reversal requires multiple independent readings",
+          supported(voices, 2) == 1 && supported(voices, 0) == 0 &&
+          supported(voices, .nan) == 0 && supported(voices, 2, certain: false) == 0 &&
+          supported(voices, 2, short: false) == 0 &&
+          supported(Array(voices.dropLast()) + [("石",3)], 2) == 0)
+        c("a strong competing pronunciation or protected choice blocks the vote",
+          supported(Array(voices.prefix(2)) + [("山",1)] + Array(voices.dropFirst(2)), 2) == 0 &&
+          supported(voices + [("你",5)], 2) == 0 && supported(voices, 2, previous: "不") == 0)
+        c("a distinct same-reading syllable can beat its compound",
+          supported(splitSound, 0, 2) == 2 && supported(splitSound, 0, 0) == 0 &&
+          supported(splitSound, 0, .infinity) == 0 &&
+          supported(splitSound, 0, 2, certain: false) == 0 && supported(splitSound, 0, 2, short: false) == 0)
+        c("compounds need a clear third candidate with the same reading",
+          supported([("山",0),("客人",1.8),("树",2),("是",3)], 0, 2) == 0 &&
+          supported([("山",0),("客人",1.8),("课",2),("是",2.2)], 0, 2) == 0 &&
+          supported(splitSound + [("8",4)], 0, 2) == 0 && supported(splitSound, 0, 2, previous: "讲课") == 0)
+        c("a strong comma can win only against an isolated hesitation",
+          supported(pauseSound, 3, short: false) == 1 && supported(pauseSound, 1, short: false) == 0 && supported(pauseSound, 3) == 0 &&
+          supported(pauseSound, 3, previous: "啊呀", short: false) == 0 && supported(pauseSound, 3, previous: "山", short: false) == 0 &&
+          supported([("了",0),("，",1.7)], 3, short: false) == 0 && supported([("呀",0),("。",1.7)], 3, short: false) == 0 &&
+          supported([("呀",0),("，",1.7),("哦",2)], 3, short: false) == 0 && supported(pauseSound + [("别",5)], 3, short: false) == 0)
+        let prefixCheck = QwenShortSpeech()
+        prefixCheck.append(row([("晴天",0)]))
+        c("unambiguous context must refer to the actual preceding step",
+          prefixCheck.clearPredecessor("晴天", before: 1) &&
+          !prefixCheck.clearPredecessor("晴天", before: 2) && !prefixCheck.clearPredecessor("天气", before: 1))
+        prefixCheck.append(row([("看看",0),("看看吧",2)]))
+        c("a competing predecessor or a missing observation invalidates the short vote",
+          !prefixCheck.clearPredecessor("看看", before: 2))
+        prefixCheck.append([])
+        c("invalid observations cannot be reused", !prefixCheck.clearPredecessor("看看", before: 2))
+
+
+        func contextual(_ values: [(String, Float)], start: Bool = false,
+                        previous: String = "云", pause: String? = nil,
+                        short: Bool = false, earlier: Float = 0, leads: [Int: Float] = [:]) -> Int32 {
+            var context = QwenTokenSelection.Context()
+            let row = values.enumerated().map { index, item in
+                Choice(text: item.0, gap: item.1, earlierLead: index == 1 ? earlier : 0,
+                       contextLead: leads[index] ?? 0)
+            }
+            return context.choose(row, previous: start ? "" : previous, offset: start ? 0 : 2,
+                                  short: short, pausePrefix: pause)
+        }
+        let opening: [(String, Float)] = [("河",0),("清",2.8),("青山",3.2),("河流边",4),("河岸上",5),("轻",6)]
+        c("beginning needs independent pronunciations and a complete short utterance",
+          contextual(opening, start: true, short: true) == 2 &&
+          contextual(opening, start: true) == 0 &&
+          contextual(Array(opening.dropLast()), start: true, short: true) == 0 &&
+          contextual(Array(opening.dropLast()) + [("清",6)], start: true, short: true) == 0)
+        c("never pick a protected opening or an outlier",
+          contextual([("你",0)] + opening.dropFirst(), start: true, short: true) == 0 &&
+          contextual([("河",0),("清",2.8),("青山",5.8),("河流边",6),("河岸上",6.5),("轻",7)],
+                     start: true, short: true) == 0)
+        let place: [(String, Float)] = [("白",0),("六十",0.04),("六",4),("六十七",4.2)]
+        func atPause(_ row: [(String, Float)], prefix: String? = "再往前看，", lead: Float = 2) -> Int32 {
+            contextual(row, previous: "，", pause: prefix, earlier: lead)
+        }
+        c("a tied place value needs three consistent forms at a neutral pause",
+          atPause(place) == 1 && atPause(place, lead: 0) == 0 && atPause(place, lead: .nan) == 0 &&
+          atPause(place, prefix: nil) == 0 && contextual(place, earlier: 2) == 0 &&
+          atPause(Array(place.dropLast()) + [("七十八",5)]) == 0)
+        c("leave amounts, identifiers, negation, competing quantities and existing values alone",
+          atPause(place, prefix: "转账，") == 0 && atPause(place, prefix: "不要，") == 0 &&
+          atPause(place, prefix: "共计5，") == 0 && atPause(place, prefix: "电话号，") == 0 &&
+          atPause([("三",0)] + place.dropFirst()) == 0 && atPause(place + [("九",5)]) == 0 &&
+          atPause(place + [("发送",5)]) == 0 && atPause(place + [("她",5)]) == 0)
+        let paired: [(String, Float)] = [("树林",0),("阳",0.4),("树",1.5),("，",2),("明年",4.2),("明天",4.4)]
+        c("require a unique pair of earlier-supported words and a decisive lead",
+          contextual(paired, leads: [4:1,5:3]) == 5 && contextual(paired, leads: [4:3,5:1]) == 4 &&
+          contextual(paired, leads: [4:1,5:1.1]) == 0 && contextual(paired, leads: [4:3]) == 0 &&
+          contextual(paired, leads: [4:1,5:.infinity]) == 0)
+        c("refrain when a competing split is protected, ambiguous, or does not match the original head",
+          contextual(paired + [("明早",4.8)], leads: [4:1,5:3]) == 0 &&
+          contextual(paired + [("删除",6)], leads: [4:1,5:3]) == 0 &&
+          contextual(paired, previous: "你", leads: [4:1,5:3]) == 0 &&
+          contextual([("晴天",0)] + paired.dropFirst(), leads: [4:1,5:3]) == 0)
+
+
+        var lookups = 0
+        let safe = QwenTokenSelection.select(tree.map { Choice(text: $0.0, gap: $0.1) }, previous: "看") {
+            lookups += 1
+            return []
+        }
+        c("unrelated choices do not consult the vocabulary", safe == 2 && lookups == 0)
+        c("foreign, damaged, repeated and non-finite choices retain the winner",
+          index([], "看") == 0 && index([("园园", 0), ("园", 0.2)], "看") == 0 &&
+          index([("花园", 0), ("花", .nan)], "看") == 0 && index([("花园", 0), ("花", .infinity)], "看") == 0 &&
+          index([("树枝", 0), ("树", 0.2), ("枝", 0.1)], "看") == 0 &&
+          index([("AB", 0), ("A", 0.2)], "看") == 0 && index(clear + [("朵", 8)], "看") == 0 &&
+          index([("花园", 0), ("花", 0)], "看") == 0 && index([("花园", 0), ("花", 1.2)], "看") == 0)
+    }
+
+    static func qwenFallback(_ check: (String, Bool) -> Void) {
+        shortMandarin(check)
+        tokenChoiceFixtures(check)
+        let cpu = FakeTranscriber("cpu")
+        var loads = 0, attempts = 0, intact = true
+        var stop = false
+        let samples = (1...16000).map { Float($0) / 16000 }
+        let transcriber = QwenLocalTranscriber(vadPath: nil, options: LocalRecognitionOptions(),
+            accelerated: { pcm, _, _, cancelled in
+                attempts += 1
+                intact = intact && pcm == samples
+                if attempts == 1 { stop = true; return nil }
+                return attempts == 2 ? "gpu" : nil
+            }, makeCPU: { loads += 1; return cpu })
+        let recording = LocalMemoizedTranscriber(transcriber)
+        recording.shouldDecode = { !stop }
+        recording.isRollingPreview = true
+        let preview = recording.transcribe(samples)
+        check("release discards an obsolete preview without loading CPU or caching it",
+              preview.isEmpty && recording.decodes == 0 && loads == 0)
+        stop = false
+        recording.isRollingPreview = false
+        check("the final still decodes the entire recording",
+              recording.transcribe(samples) == "gpu" && attempts == 2 && loads == 0)
+        check("a GPU failure retries all samples on CPU",
+              transcriber.transcribe(samples) == "cpu" && cpu.seen == [samples.count] && loads == 1)
+        check("Qwen receives the original audio", intact && attempts == 3)
+        check("a failed backend does not repeatedly reload",
+              transcriber.transcribe(samples) == "cpu" && attempts == 3 && loads == 1)
+        check("oversized audio stays with the segmenter",
+              transcriber.transcribe(Array(repeating: 0, count: LocalDecoder.directLimit + 1)).isEmpty &&
+              cpu.seen == [samples.count, samples.count])
+        var emptyAttempts = 0
+        let noSpeech = QwenLocalTranscriber(vadPath: nil, options: LocalRecognitionOptions(),
+            accelerated: { _, _, _, _ in
+                emptyAttempts += 1
+                return emptyAttempts == 1 ? "" : "next"
+            }, makeCPU: { loads += 1; return cpu })
+        check("a 100 ms empty tail cannot disable acceleration for the next recording",
+              noSpeech.transcribe(Array(samples.prefix(1600))).isEmpty &&
+              noSpeech.transcribe(samples) == "next" && emptyAttempts == 2 && loads == 1)
+        let edge = LocalDecoder.sampleRate * 2 / 5
+        let quiet = [Float](repeating: 0.015, count: edge)
+        let voice = [Float](repeating: 0.1, count: 2 * edge)
+        let late = quiet + voice
+        let gate = QwenLocalTranscriber.calibrateShortSpeech
+        check("delayed and front-loaded short speech are gain independent",
+              gate(late) && gate(late.map { $0 * 0.01 }) && gate(voice + quiet))
+        check("silence, invalid samples and steady speech bypass calibration",
+              !gate(Array(repeating: 0, count: late.count)) && !gate(voice) && !gate(late + [Float.nan]))
+        let clean = [Float](repeating: 0.0005, count: edge)
+        check("near-silent leading or trailing audio preserves standard precision",
+              !gate(clean + voice) && !gate(voice + clean))
+        var otherOptions = LocalRecognitionOptions()
+        otherOptions.language = "yue"
+        let other = QwenLocalTranscriber(vadPath: nil, options: otherOptions,
+            accelerated: { _, on, _, _ in on.calibrate || on.selectTokens ? "adjusted" : "standard" }, makeCPU: { nil })
+        check("an explicit non-Mandarin preference skips the short-clip adjustment",
+              other.transcribe(late) == "standard")
+        let automatic = QwenLocalTranscriber(vadPath: nil, options: LocalRecognitionOptions(),
+            accelerated: { _, on, _, _ in on.calibrate || on.selectTokens ? "adjusted" : "standard" }, makeCPU: { nil })
+        check("unresolved automatic language preserves standard precision", automatic.transcribe(late) == "standard")
+        let oneWindow = quiet + [Float](repeating: 0.1, count: 8 * LocalDecoder.sampleRate - edge)
+        check("calibration needs disjoint edge windows and at most one attention window",
+              !gate(quiet + voice.prefix(edge - 1)) && gate(quiet + voice.prefix(edge)) &&
+              gate(oneWindow) && !gate(oneWindow + [0.1]))
+        var stopChecks = 0, cpuLoads = 0
+        let cancellable = QwenLocalTranscriber(vadPath: nil, options: LocalRecognitionOptions(),
+            accelerated: { _, _, _, cancelled in cancelled() ? nil : "ready" },
+            makeCPU: { cpuLoads += 1; return cpu })
+        let interrupted = cancellable.decode(late, stop: { stopChecks += 1; return stopChecks == 2 })
+        check("a momentary cancellation cannot demote the GPU or return a valid empty transcript",
+              interrupted == nil && cancellable.transcribe(late) == "ready" && cpuLoads == 0)
+        var flags: [Bool] = []
+        let mandarin = LocalRecognitionOptions().resolved(forLanguages: ["zh-CN"])
+        let isolated = QwenLocalTranscriber(vadPath: nil, options: mandarin,
+            accelerated: { pcm, options, _, _ in
+                flags.append(options.calibrate)
+                return pcm == late ? (options.calibrate ? "short" : "segment") : "other"
+            }, makeCPU: { nil })
+        let memo = LocalMemoizedTranscriber(isolated)
+        check("a short segment cannot leak its inference into a standalone dictation",
+              memo.transcribeSegment(late) == "segment" && memo.transcribe(late) == "short" &&
+              memo.transcribeSegment(late) == "segment" && flags == [false, true] && memo.hits == 1)
+        let long = [Float](repeating: 0.1, count: LocalDecoder.directLimit) + late
+        check("the long decoder preserves an uncalibrated short tail and its cached result",
+              LocalDecoder.transcribe(long, with: memo) == "other segment" && flags == [false, true, false] &&
+              memo.hits == 2)
+        check("missing GPU resources cannot create a decoder",
+              CadenzaQwenCreate(nil, nil, 2) == nil)
+    }
+    #endif
+
+
     static func recorder(_ c: (String, Bool) -> Void) {
+        do {
+            let rate = LocalDecoder.sampleRate, shift = LocalDecoder.vadWindow / 2
+            let level = LocalRecognitionOptions().vadThreshold
+            var lengths: [Int] = []
+            func run(_ length: Int = 16000, _ threshold: Float = 0.5, first: [Range<Int>] = [],
+                     second: [Range<Int>] = []) -> [Range<Int>] {
+                lengths.removeAll()
+                let pcm = (0..<length).map { Float($0) }
+                return LocalDecoder.qwenSpeechGate(pcm, threshold: threshold) { probe in
+                    lengths.append(probe.count)
+                    if lengths.count == 1 { return first }
+                    guard probe.first == Float(shift), probe.last == pcm.last else { return [] }
+                    return second
+                }
+            }
+            let positive = [123..<10001]
+            c("Qwen voiced gate needs one pass", run(first: positive) == positive && lengths == [rate])
+            c("Qwen second phase preserves the original time base", run(second: [0..<8000]) == [shift..<(shift+8000)] && lengths == [rate, rate-shift])
+            c("Qwen empty second phase stays silent", run().isEmpty && lengths.count == 2)
+            c("Qwen second gate rejects short and invalid spans", run(second: [0..<7999, -1..<8000, 0..<rate]).isEmpty)
+            c("Qwen respects custom sensitivity", run(rate, level + 0.1, second: positive).isEmpty && lengths == [rate])
+            c("Qwen skips retry on very short input", run(rate - 1, level, second: positive).isEmpty && lengths == [rate-1])
+            let long = LocalDecoder.directLimit + 1
+            c("Qwen long segment boundaries remain unchanged", run(long, level, second: positive).isEmpty && lengths == [long])
+        }
+        do {
+            let first = [Float](repeating: 0.02, count: LocalDecoder.directLimit)
+            let original = LocalDecoder.recognitionSamples(first)
+            func prepared(_ pcm: [Float]) -> [Float] { LocalDecoder.recognitionSamples(pcm, stableLongGain: true) }
+            let steady = first + [Float](repeating: 0.021, count: 16000)
+            c("quiet Qwen prefix stays byte identical", prepared(steady).prefix(first.count).elementsEqual(original))
+            c("ordinary gain stays available for other engines", !LocalDecoder.recognitionSamples(steady).prefix(first.count).elementsEqual(original))
+            let rise = first + [Float](repeating: 0.04, count: 16000)
+            c("Qwen recomputes gain on a real volume change", prepared(rise) == LocalDecoder.recognitionSamples(rise))
+            let loud = first + [Float](repeating: 0.08, count: 16000)
+            c("Qwen leaves normal volume untouched", prepared(loud) == loud)
+            let spike = steady + [0.102]
+            c("Qwen avoids adding clipping to a late transient", prepared(spike) == LocalDecoder.recognitionSamples(spike) && (prepared(spike).last ?? 1) < 1)
+            c("short Qwen stays unchanged", prepared(first) == original)
+        }
+        #if LOCAL_QWEN_METAL
+        qwenFallback(c)
+        #endif
         let work = tempDir("rec"); defer { try? FileManager.default.removeItem(at: work) }
         let e = LocalModelEntry(id: "rec-model", version: "1.0.0", displayName: [:], summary: [:], kind: "sensevoice", languages: ["zh"], downloadSize: 1, installedSize: 1, minAppVersion: "1.0.0", license: "", changelog: "", files: [], requiredFiles: ["model.int8.onnx"])
         let center = LocalModelCenter(root: work); center.testInject(e)
@@ -861,7 +1312,39 @@ enum LocalModelFixtures {
         return failures == 0 ? 0 : 1
     }
 
+    // Optional integration test with an existing model and synthesized audio only.
+    private static func realQwen(_ path: String) -> Int32 {
+        guard let entry = LocalModelCatalog.builtin.first(where: { $0.id == "qwen3-asr-06b-int8" }),
+              let samples = synthesize("今天下午三点开会。", voice: "Tingting") else {
+            print("[local-model-real] FAIL: Qwen catalog entry or Mandarin system voice unavailable")
+            return 1
+        }
+        let dir = URL(fileURLWithPath: path, isDirectory: true)
+        func check(_ threads: Int) -> Bool {
+            var options = LocalRecognitionOptions()
+            options.threads = threads
+            options.language = "zh"
+            guard let decoder = try? LocalTranscriberLoader.load(dir: dir, entry: entry, options: options) else { return false }
+            let text = decoder.transcribe(samples)
+            let spoken = text.contains("下午") && text.contains("开会")
+            #if LOCAL_QWEN_METAL
+            let active = (decoder as? QwenLocalTranscriber)?.isUsingMetal == true
+            guard active == (threads > 1) else { return false }
+            #else
+            let active = false
+            #endif
+            print("[local-model-real] Qwen threads=\(threads) metal=\(active) words=\(spoken)")
+            return spoken
+        }
+        let preferred = autoreleasepool { check(2) }
+        let single = autoreleasepool { check(1) }
+        return preferred && single ? 0 : 1
+    }
+
     static func realModel() -> Int32 {
+        if let dir = ProcessInfo.processInfo.environment["CADENZA_TEST_QWEN_DIR"] {
+            return realQwen(dir)
+        }
         func line(_ ok: Bool?, _ name: String) { print("[local-model-real] \(ok == nil ? "SKIP" : ok! ? "PASS" : "FAIL"): \(name)") }
         guard LocalTranscriberLoader.supported else { line(nil, "当前构建不含推理库"); return 0 }
         let entry = LocalModelCatalog.builtin[0]
