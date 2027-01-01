@@ -225,7 +225,7 @@ final class ScreenshotCanvasView: NSView, NSTextFieldDelegate {
         ctx.restoreGState()
         guard !locked else { return }
         stroke(sel, ctx, width: 1.5)
-        if recognition == nil { drawHandles(sel, ctx); drawObjectChrome(ctx) } else if !translationPreview { drawRecognition(ctx) }
+        if recognition == nil { drawHandles(sel, ctx); drawObjectChrome(ctx) } else { drawRecognition(ctx) }
         drawSizeLabel(sel, ctx)
         if case .resizing = mode { drawLoupe(ctx) } else if case .selecting = mode { drawLoupe(ctx) }
         drawToast(ctx)
@@ -279,7 +279,7 @@ final class ScreenshotCanvasView: NSView, NSTextFieldDelegate {
 
     private func drawRecognition(_ ctx: CGContext) {
         guard let boxes = recognition else { return }
-        for b in boxes {
+        for b in boxes where !translationPreview || b.selected {
             ctx.setFillColor(accent.copy(alpha: b.selected ? 0.34 : 0.13) ?? accent)
             ctx.addPath(CGPath(roundedRect: b.rect.insetBy(dx: -2, dy: -1), cornerWidth: 3, cornerHeight: 3, transform: nil)); ctx.fillPath()
             if b.selected { ctx.setStrokeColor(accent); ctx.setLineWidth(1.2); ctx.stroke(b.rect.insetBy(dx: -2, dy: -1)) }
@@ -411,7 +411,6 @@ final class ScreenshotCanvasView: NSView, NSTextFieldDelegate {
         guard !locked else { return }
         commitEditor()
         lastMouse = p; reeditCandidate = nil
-        if translationPreview { return }
         if recognition != nil { recognitionToggle(at: p); mode = .picking; return }
         guard let sel = selection else {
             onSelectionBegan?(self)
@@ -542,7 +541,16 @@ final class ScreenshotCanvasView: NSView, NSTextFieldDelegate {
 
     // MARK: 键盘
 
+    var onCompare: ((Bool) -> Void)?
+    override func keyUp(with event: NSEvent) {
+        if translationPreview && event.keyCode == 49 { onCompare?(false); return }
+        super.keyUp(with: event)
+    }
     override func keyDown(with event: NSEvent) {
+        if translationPreview && event.keyCode == 49 && !event.modifierFlags.contains(.command) {
+            if !event.isARepeat { onCompare?(true) }
+            return
+        }
         if !handleKey(code: event.keyCode, characters: event.charactersIgnoringModifiers ?? "", flags: event.modifierFlags) { super.keyDown(with: event) }
     }
 
@@ -555,6 +563,8 @@ final class ScreenshotCanvasView: NSView, NSTextFieldDelegate {
         let key = characters.lowercased()
         if translationPreview {
             if code == 53 { onKeyCommand?(.exitRecognition) }
+            else if cmd && key == "a" { onKeyCommand?(.selectAllText) }
+            else if cmd && key == "c" && selectedRecognizedCount > 0 { onKeyCommand?(.copySelectedText) }
             else if code == 36 || code == 76 || (cmd && key == "c") { onKeyCommand?(.confirm) }
             else if cmd && key == "s" { onKeyCommand?(.save) }
             return true
@@ -589,7 +599,7 @@ final class ScreenshotCanvasView: NSView, NSTextFieldDelegate {
         if selection == nil {
             if shift && code == 56 { return false }
             if key == "c", let text = colorText(at: lastMouse ?? .zero) {
-                pasteboard.clearContents(); pasteboard.setString(text, forType: .string)   // 用户按下 C，明确要求复制
+                CaptureClipboard.copy(text, to: pasteboard)   // 用户按下 C，明确要求复制
                 showToast(L10n.format("screenshot.color.copied", text)); return true
             }
             return false
@@ -701,6 +711,13 @@ final class ScreenshotCanvasView: NSView, NSTextFieldDelegate {
         }
         setSelected(nil); mode = .idle; needsDisplay = true
     }
+    func coverSelectedText() {
+        guard let boxes = recognition, let selection, !translationPreview else { return }
+        let covers = boxes.filter(\.selected).map {
+            AnnotationObject(shape: .rectangle($0.rect.insetBy(dx: -3, dy: -2).integral.intersection(selection)), color: .black, filled: true)
+        }
+        if !covers.isEmpty { mutate { $0.append(contentsOf: covers) } }
+    }
     func hideRecognition() { translationPreview = false; translatedCrop = nil; recognition = nil; needsDisplay = true }
     var recognitionActive: Bool { recognition != nil }
     var recognizedCount: Int { recognition?.count ?? 0 }
@@ -711,6 +728,15 @@ final class ScreenshotCanvasView: NSView, NSTextFieldDelegate {
         guard let boxes = recognition else { return "" }
         let chosen = boxes.filter(\.selected)
         return (onlySelected && !chosen.isEmpty ? chosen : boxes).map(\.text).joined(separator: "\n")
+    }
+    var selectedIndices: Set<Int> {
+        guard let recognition else { return [] }
+        return Set(recognition.indices.filter { recognition[$0].selected })
+    }
+    func restoreSelection(_ indices: Set<Int>) {
+        guard let boxes = recognition else { return }
+        for i in boxes.indices { recognition?[i].selected = indices.contains(i) }
+        needsDisplay = true
     }
     var selectedRecognizedCount: Int { recognition?.filter(\.selected).count ?? 0 }
 

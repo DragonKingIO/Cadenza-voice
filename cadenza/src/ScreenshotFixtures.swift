@@ -102,6 +102,7 @@ enum ScreenshotFixtures {
 
     static func run(_ check: (String, Bool) -> Void) {
         func c(_ name: String, _ ok: Bool) { check("Screenshot " + name, ok) }
+        CaptureToolFixtures.run(c)
         geometry(c); objects(c); colors(c); renderer(c); canvas(c); ocrCore(c); translation(c); inlineTranslation(c); paragraphs(c); codes(c); codeBesideParagraph(c); singleInstance(c); providers(c); router(c); ocrPage(c); pins(c); outputs(c); settings(c); icons(c)
     }
 
@@ -450,7 +451,21 @@ enum ScreenshotFixtures {
         c("识别叠加：全选", cv.selectedRecognizedCount == 2)
         cv.handleKey(code: 53, characters: "", flags: []); cv.handleKey(code: 0, characters: "a", flags: .command); cv.handleKey(code: 8, characters: "c", flags: .command); cv.handleKey(code: 36, characters: "", flags: [])
         c("识别叠加：Esc 返回、⌘A 全选、⌘C / Return 复制文字", rig.commands == [.exitRecognition, .selectAllText, .copySelectedText, .copySelectedText])
+        cv.coverSelectedText()
+        if let png = cv.renderedImage().flatMap(ScreenshotRenderer.pngData),
+           let decoded = NSBitmapImageRep(data: png)?.cgImage {
+            let first = cv.recognition![0].rect
+            let crop = cv.selection!
+            let x = Int((first.midX - crop.minX) * cv.display.scale)
+            let y = Int((first.midY - crop.minY) * cv.display.scale)
+            c("Solid cover survives flattened PNG export", isDark(pixel(decoded, x, y)))
+        } else { c("Solid cover PNG", false) }
+        cv.undo()
         cv.translationPreview = true
+        rig.commands.removeAll()
+        cv.handleKey(code: 8, characters: "c", flags: .command)
+        c("Translation preview copies selected text", rig.commands == [.copySelectedText])
+        cv.selectAllRecognized(false)
         rig.commands.removeAll()
         cv.handleKey(code: 8, characters: "c", flags: .command)
         cv.handleKey(code: 1, characters: "s", flags: .command)
@@ -553,7 +568,50 @@ enum ScreenshotFixtures {
         c("关闭叠加后不复用旧选区", original.forSelection(on: cv) == original)
     }
 
+    private static func ocrRecovery(_ c: (String, Bool) -> Void) {
+        let empty = OCRResult(text: "", lines: [], engine: "vision")
+        let once = waitFor { () -> Bool in
+            var count = 0
+            let result = try await VisionOCREngine.recognizeLocally { _ in count += 1; return empty }
+            return count == 1 && result == empty
+        }
+        c("A blank crop completes without an extra OCR pass", (try? once?.get()) == true)
+        let cancelled = waitFor { () -> Bool in
+            var count = 0
+            do {
+                _ = try await VisionOCREngine.recognizeLocally { _ in count += 1; throw CancellationError() }
+                return false
+            } catch is CancellationError { return count == 1 }
+        }
+        c("A cancelled crop cannot start a recovery request", (try? cancelled?.get()) == true)
+        let failed = waitFor { () -> Bool in
+            var count = 0
+            do {
+                _ = try await VisionOCREngine.recognizeLocally { _ in
+                    count += 1
+                    throw NSError(domain: "test.vision", code: 13)
+                }
+                return false
+            } catch OCRError.failed { return count == 2 }
+        }
+        c("A persistent error stops after one local retry", (try? failed?.get()) == true)
+        let image = textImage("Hello World 2026")
+        let retry = waitFor(45) { () -> Bool in
+            var count = 0
+            let value = try await VisionOCREngine.recognizeLocally { pass in
+                count += 1
+                if pass == .standard { throw NSError(domain: "test.vision", code: 13) }
+                return try await VisionOCREngine.perform(image, pass: pass)
+            }
+            let text = value.text.lowercased()
+            return count == 2 && value.engine == "vision" && value.hasBoxes &&
+                text.contains("hello") && text.contains("world") && text.contains("2026")
+        }
+        c("Real local recovery preserves text and crop coordinates", (try? retry?.get()) == true)
+    }
+
     static func ocrCore(_ c: (String, Bool) -> Void) {
+        ocrRecovery(c)
         let lines = [OCRLine(text: "second", box: CGRect(x: 0.1, y: 0.40, width: 0.3, height: 0.1)),
                      OCRLine(text: "first-right", box: CGRect(x: 0.6, y: 0.81, width: 0.3, height: 0.1)),
                      OCRLine(text: "first-left", box: CGRect(x: 0.1, y: 0.80, width: 0.3, height: 0.1)),
@@ -936,6 +994,8 @@ enum ScreenshotFixtures {
         c("状态栏菜单：有截图项并显示快捷键", item != nil && item?.subtitleText == "⌃⇧A" && item?.isEnabled == true)
         let more = menu.items.first { $0.identifier?.rawValue == "screenshot.more" }?.submenu
         c("状态栏菜单：更多截图方式含全屏、延时 3/5/10 秒、重复上次区域、直接识字", more?.items.contains { $0.identifier?.rawValue == "screenshot.full" } == true && more?.items.first { $0.identifier?.rawValue == "screenshot.delay" }?.submenu?.items.map(\.tag) == [3, 5, 10] && more?.items.contains { $0.identifier?.rawValue == "screenshot.repeat" } == true && more?.items.first { $0.identifier?.rawValue == "screenshot.ocr" }?.subtitleText == "⌃⇧S")
+        c("Status menu opens local recents", more?.items.first { $0.identifier?.rawValue == "screenshot.shelf" }?.action == NSSelectorFromString("showCaptureShelf"))
+        c("Status menu opens silent recording selection", more?.items.first { $0.identifier?.rawValue == "screenshot.movie" }?.action == NSSelectorFromString("startRegionMovie"))
         c("状态栏菜单：截图并翻译可直达框选", more?.items.first { $0.identifier?.rawValue == "screenshot.translate" }?.action == NSSelectorFromString("startScreenshotTranslation"))
         c("状态栏菜单：没有贴图时不显示贴图菜单", !menu.items.contains { $0.identifier?.rawValue == "pins" })
         snapshot.pinCount = 2; snapshot.pinsClickThrough = true

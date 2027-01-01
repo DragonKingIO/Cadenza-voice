@@ -444,7 +444,7 @@ final class SettingsModel {
     func removeToggleShortcut() { persist { $0.toggleTrigger = nil; $0.toggleShortcutEnabled = false; $0.syncInputMode() } }
     func copy() {
         guard !previewReadOnly,let t = pipeline?.lastTranscript, !t.isEmpty else { return }
-        NSPasteboard.general.clearContents(); NSPasteboard.general.setString(t, forType: .string)
+        CaptureClipboard.copy(t)
         copied = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.copied = false }
     }
@@ -1345,7 +1345,7 @@ struct AboutView: View {
             Section {
                 Button{showingLicense=true} label:{HStack{SettingLabel(L10n.tr("about.openLicense"),symbol:"doc.text.fill",tint:Color(nsColor:.systemGray));Spacer();Image(systemName:"chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)}.contentShape(Rectangle())}.buttonStyle(.plain)
                 Button{
-                    NSPasteboard.general.clearContents();NSPasteboard.general.setString(Brand.name+"\n"+versionLine+"\nmacOS "+ProcessInfo.processInfo.operatingSystemVersionString,forType:.string);copiedFeedback=true
+                    CaptureClipboard.copy(Brand.name+"\n"+versionLine+"\nmacOS "+ProcessInfo.processInfo.operatingSystemVersionString);copiedFeedback=true
                 } label:{HStack{SettingLabel(L10n.tr(copiedFeedback ? "ui.8f6f8d979c98":"about.copyFeedback"),symbol:copiedFeedback ? "checkmark":"doc.on.clipboard.fill",tint:.blue);Spacer()}.contentShape(Rectangle())}.buttonStyle(.plain)
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {

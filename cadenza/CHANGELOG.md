@@ -5,6 +5,19 @@ What changed in each version, for people who use Cadenza. The format follows
 Each release is also published, with its package and checksum, on
 [GitHub Releases](https://github.com/DragonKingIO/Cadenza-voice/releases).
 
+## 1.3.15 — 2027-01-01
+
+### Added
+
+- Record a selected area as a silent MP4. Pause, resume, preview, save or discard the recording. Dictation stays available while you record.
+- Keep selected images and text in Recents. Clipboard history is off by default and only collects new text when enabled for the current session.
+
+### Improved
+
+- Read tall screenshots in sections, keep columns in reading order and cover selected text before sharing an image.
+- Hold Space to compare a translated screenshot with the original. Local OCR and translation can recover from some temporary failures without sending data to another service.
+- Capture work yields to dictation. Opening or quitting an app no longer ends a recording just because the Dock changes size.
+
 ## 1.3.14 — 2026-12-27
 
 ### Improved

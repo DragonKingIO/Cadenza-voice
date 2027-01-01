@@ -67,6 +67,8 @@ final class ScreenshotToolbarModel {
     var canRedo = false
     var recognizing = false
     var translating = false
+    var movie = false
+    @ObservationIgnored var onRecord: () -> Void = {}
     var hasTranslation = false
     var showingTranslation = false
     @ObservationIgnored var onToggleOriginal: () -> Void = {}
@@ -82,6 +84,8 @@ final class ScreenshotToolbarModel {
     @ObservationIgnored var onRedo: () -> Void = {}
     @ObservationIgnored var onDelete: () -> Void = {}
     @ObservationIgnored var onSave: () -> Void = {}
+    @ObservationIgnored var onCover: () -> Void = {}
+    @ObservationIgnored var onCollect: (Bool) -> Void = { _ in }
     @ObservationIgnored var onPin: () -> Void = {}
     @ObservationIgnored var onTranslate: () -> Void = {}
     @ObservationIgnored var onOCR: () -> Void = {}
@@ -307,7 +311,12 @@ struct ScreenshotActionBarView: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 6) {
-            if model.hasTranslation { translatedBar } else if let summary = model.recognition { recognitionBar(summary) } else { actionBar }
+            if model.movie {
+                HStack(spacing: 6) {
+                    PrimaryButton(icon: "frame", title: L10n.tr("capture.record"), help: L10n.tr("capture.record"), action: model.onRecord)
+                    closeButton
+                }.padding(.horizontal, 6).frame(height: 46).glass(23)
+            } else if model.hasTranslation { translatedBar } else if let summary = model.recognition { recognitionBar(summary) } else { actionBar }
             if model.recognition == nil, let tool = model.optionsTool, tool.usesColor || tool.usesLevel || tool.usesFill || tool.usesArrowStyle || tool.usesTextStyle {
                 ScreenshotOptionsBar(model: model, tool: tool).transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
             }
@@ -322,13 +331,26 @@ struct ScreenshotActionBarView: View {
         .padding(10).fixedSize()
     }
 
+    private var extras: some View {
+        Menu {
+            Button(L10n.tr("screenshot.save.short"), action: model.onSave)
+            Button(L10n.tr("capture.addImage")) { model.onCollect(false) }
+            if model.hasTranslation {
+                Button(L10n.tr("capture.addText")) { model.onCollect(true) }
+            }
+        } label: { ShotGlyph(name: "tray", size: 25).frame(width: 34, height: 32) }
+        .menuStyle(.borderlessButton).fixedSize().help(L10n.tr("menu.screenshot.more"))
+        .accessibilityLabel(L10n.tr("menu.screenshot.more"))
+    }
+
     private var translatedBar: some View {
         HStack(spacing: 2) {
             ActionButton(icon: "back", title: L10n.tr("screenshot.recog.back")) { model.onBackToAnnotate() }
             ActionButton(icon: "translate", title: L10n.tr(model.showingTranslation ? "screenshot.translate.source" : "screenshot.translate.output")) { model.onToggleOriginal() }
-            ActionButton(icon: "copytext", title: L10n.tr("screenshot.translate.copy")) { model.onCopyText() }
+            .help(L10n.tr("capture.compare"))
+            ActionButton(icon: "copytext", title: L10n.tr(model.showingTranslation ? "screenshot.translate.copy" : "screenshot.ocr.copy")) { model.onCopyText() }
             ActionButton(icon: "float", title: L10n.tr("screenshot.pin.short")) { model.onPin() }
-            ActionButton(icon: "tray", title: L10n.tr("screenshot.save.short")) { model.onSave() }
+            extras
             PrimaryButton(icon: "clip", title: L10n.tr("screenshot.copy.short"), help: L10n.tr("screenshot.confirm"), action: model.onConfirm)
             closeButton
         }.padding(.horizontal, 6).frame(height: 46).glass(23)
@@ -339,7 +361,7 @@ struct ScreenshotActionBarView: View {
             ActionButton(icon: "scan", title: L10n.tr("screenshot.ocr.short"), disabled: model.recognizing) { model.onOCR() }
             ActionButton(icon: "translate", title: L10n.tr("screenshot.translate"), disabled: model.recognizing) { model.onTranslate() }
             ActionButton(icon: "float", title: L10n.tr("screenshot.pin.short")) { model.onPin() }
-            ActionButton(icon: "tray", title: L10n.tr("screenshot.save.short")) { model.onSave() }
+            extras
             PrimaryButton(icon: "clip", title: L10n.tr("screenshot.copy.short"), help: L10n.tr("screenshot.confirm"), action: model.onConfirm)
             closeButton
         }
@@ -353,6 +375,12 @@ struct ScreenshotActionBarView: View {
                 ActionButton(icon: "back", title: L10n.tr("screenshot.recog.back")) { model.onBackToAnnotate() }
                 if s.hasOverlay { ActionButton(icon: "selecttext", title: L10n.tr("screenshot.recog.selectAll"), disabled: model.recognizing) { model.onSelectAllText() } }
                 ActionButton(icon: "translate", title: L10n.tr(s.selectedCount > 0 ? "screenshot.translate.selected" : "screenshot.translate"), disabled: s.lineCount == 0 || model.recognizing) { model.onTranslate() }
+                Menu {
+                    Button(L10n.tr("capture.addText")) { model.onCollect(true) }
+                    Button(L10n.tr("capture.cover")) { model.onCover() }.disabled(s.selectedCount == 0)
+                } label: { ShotGlyph(name: "tray", size: 23).frame(width: 30, height: 30) }
+                .menuStyle(.borderlessButton).fixedSize().disabled(model.recognizing || s.lineCount == 0)
+                .accessibilityLabel(L10n.tr("menu.screenshot.more"))
                 ActionButton(icon: "openwindow", title: L10n.tr("screenshot.recog.window"), disabled: model.recognizing) { model.onOpenResultWindow() }
                 PrimaryButton(icon: "copytext", title: s.selectedCount > 0 ? L10n.format("screenshot.recog.copySelected", s.selectedCount) : L10n.tr("screenshot.recog.copyAll"), help: L10n.tr("screenshot.ocr.copy"), action: model.onCopyText)
                 closeButton

@@ -1828,3 +1828,17 @@
 "shot.vision.optional" = "OCR com modelo de visão (opcional)";
 "instance.other.title" = "Outra cópia de %@ ainda está aberta";
 "instance.other.body" = "Ela não foi encerrada. Com duas cópias abertas, cada ditado é digitado duas vezes. Encerre a outra cópia e tente novamente.";
+
+"capture.shelf" = "Recentes e área de transferência";
+"capture.collect" = "Coletar novos textos copiados";
+"capture.privacy" = "Apenas nesta sessão. Até 1 hora, 40 itens e 24 MB. Textos confidenciais podem ser incluídos.";
+"capture.exclude" = "IDs de pacote excluídos, separados por vírgulas";
+"capture.empty" = "Adicione imagem ou texto pela barra de captura";
+"capture.addText" = "Manter texto atual";
+"capture.addImage" = "Manter imagem atual";
+"capture.added" = "Adicionado aos recentes";
+"capture.compare" = "Segure Espaço para ver o original";
+"capture.record" = "Gravar área sem áudio";
+"capture.discard" = "Descartar gravação";
+"capture.failed" = "Ação incompleta. Verifique as permissões e o espaço livre.";
+"capture.cover" = "Ocultar texto selecionado";

@@ -789,7 +789,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     @objc private func cancel() { pipeline?.forceEnd(reason: L10n.tr("ui.d8ccc062b1d5")) }
     @objc private func copyResult() {
         guard let value = pipeline?.lastTranscript, !value.isEmpty else { return }
-        NSPasteboard.general.clearContents(); NSPasteboard.general.setString(value, forType: .string)
+        CaptureClipboard.copy(value)
     }
     @objc private func clearResult() { pipeline?.clearTranscript(); refresh() }
     @objc private func requestPermissions() { onRequestPermissions?() }
@@ -801,7 +801,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         guard let window = window else { return }
         let info = L10n.format("ui.992c69be18d8", String(describing: Brand.name)) + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? L10n.tr("ui.0d1c116274f9")) + "\nmacOS " + ProcessInfo.processInfo.operatingSystemVersionString + L10n.tr("ui.46a469f64904") + (configStore?.config.engine ?? L10n.tr("ui.4d8c1c5b4283")) + L10n.tr("ui.0707e7e430f5") + (TCC.listenAllowed() ? L10n.tr("ui.521e65ffc7d0") : L10n.tr("ui.94bc3d40defe"))
         let alert = NSAlert(); alert.messageText = L10n.tr("ui.9397bd8233f0"); alert.informativeText = info + L10n.tr("ui.0ef87c15708a"); alert.addButton(withTitle: L10n.tr("ui.045e09f57e10")); alert.addButton(withTitle: L10n.tr("ui.2cd0f3be8738"))
-        alert.beginSheetModal(for: window) { response in if response == .alertFirstButtonReturn { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(info, forType: .string) } }
+        alert.beginSheetModal(for: window) { response in if response == .alertFirstButtonReturn { CaptureClipboard.copy(info) } }
     }
     @objc private func openMic() { if TCC.micStatus() == .notDetermined { requestPermissions() } else { openPrivacy("Privacy_Microphone") } }
     @objc private func openSpeech() { if configStore?.config.engine == "apple" && TCC.speechStatus() == .notDetermined { requestPermissions() } else { openPrivacy("Privacy_SpeechRecognition") } }

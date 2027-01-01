@@ -109,7 +109,7 @@ final class VoicePipeline {
     var coordinatedCancel:(()->Bool)?
     var coordinatedFinal:((String?)->Void)?
     private var recordingAccessibility:RecordingAccessibilityLease?
-    var copyToClipboard:(String)->Void={text in NSPasteboard.general.clearContents();NSPasteboard.general.setString(text,forType:.string)}
+    var copyToClipboard:(String)->Void={text in CaptureClipboard.copy(text)}
 
     private(set) var session: VoiceSession?
     private(set) var diagnosticTarget:WechatDiagnosticTarget?

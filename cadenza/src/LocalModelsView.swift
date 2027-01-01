@@ -307,8 +307,7 @@ enum LocalModelImport {
         }
     }
     static func copyLinks(_ entry: LocalModelEntry) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(entry.files.compactMap { $0.urls.first }.joined(separator: "\n"), forType: .string)
+        CaptureClipboard.copy(entry.files.compactMap { $0.urls.first }.joined(separator: "\n"))
     }
 }
 

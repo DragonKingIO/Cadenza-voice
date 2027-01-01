@@ -3,6 +3,7 @@ import CoreGraphics
 import ImageIO
 import UniformTypeIdentifiers
 import Vision
+import CoreML
 import CoreImage
 import CryptoKit
 import AppKit
@@ -83,9 +84,7 @@ enum OCRLayout {
                 last.append(line); rows[rows.count - 1] = last
             } else { rows.append([line]) }
         }
-        let ordered = rows.flatMap { $0.sorted { $0.box.minX < $1.box.minX } }
-        let text = rows.map { row in row.sorted { $0.box.minX < $1.box.minX }.map(\.text).joined(separator: " ") }.joined(separator: "\n")
-        return (text, ordered)
+        return CaptureReading.layout(rows.map { $0.sorted { $0.box.minX < $1.box.minX } })
     }
 }
 
@@ -95,11 +94,104 @@ struct VisionOCREngine: OCREngine {
     let id = "vision"
     let uploadsImage = false
 
-    static func readLines(_ image: CGImage) throws -> [OCRLine] {
+    enum Pass { case standard, recovery }
+
+    func recognize(_ image: CGImage) async throws -> OCRResult {
+        try await CapturePriority.yieldToVoice()
+        let slices = CaptureReading.slices(width: image.width, height: image.height)
+        guard slices.count > 1 else { return try await read(image) }
+        var lines = [OCRLine]()
+        for crop in slices {
+            try Task.checkCancellation()
+            try await CapturePriority.yieldToVoice()
+            guard let part = image.cropping(to: crop) else { throw OCRError.tooSmall }
+            let block = try await read(part)
+            CaptureReading.merge(block.lines, crop: crop, height: CGFloat(image.height), into: &lines)
+        }
+        try Task.checkCancellation()
+        let page = OCRLayout.join(lines)
+        return OCRResult(text: page.text, lines: page.ordered, engine: id)
+    }
+
+    private func read(_ image: CGImage) async throws -> OCRResult {
+        try await Self.recognizeLocally { pass in
+            try await Self.perform(image, pass: pass)
+        }
+    }
+
+    /// An empty result is a successful read. Retry only a thrown engine error,
+    /// and never cross the local OCR boundary or revive a cancelled selection.
+    static func recognizeLocally(_ read: (Pass) async throws -> OCRResult) async throws -> OCRResult {
+        var pass = Pass.standard
+        while true {
+            try Task.checkCancellation()
+            let start = ProcessInfo.processInfo.systemUptime
+            do {
+                let result = try await read(pass)
+                try Task.checkCancellation()
+                let elapsed = Int((ProcessInfo.processInfo.systemUptime - start) * 1000)
+                if pass == .recovery || elapsed >= 1500 {
+                    Log.write("screenshot-vision-complete pass=\(pass) elapsedMs=\(elapsed)")
+                }
+                return result
+            } catch {
+                let failure = error as NSError
+                if Task.isCancelled || error is CancellationError ||
+                    (failure.domain == VNErrorDomain && failure.code == VNErrorCode.requestCancelled.rawValue) {
+                    throw CancellationError()
+                }
+                // Only numerical status, never the image, recognized text or error description.
+                Log.write("screenshot-vision-failed pass=\(pass) code=\(failure.code)")
+                guard pass == .standard else { throw OCRError.failed(error.localizedDescription) }
+                pass = .recovery
+            }
+        }
+    }
+
+    private static func request(for pass: Pass) -> VNRecognizeTextRequest {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = true
         request.automaticallyDetectsLanguage = true
+        guard pass == .recovery else { return request }
+
+        // A fresh request avoids reusing a failed compute operation. Revision 2
+        // has a different recognizer and supports both Chinese scripts in accurate
+        // mode. Keep automatic language detection for other UI languages.
+        let ui = Locale.Language(identifier: L10n.language)
+        if ui.languageCode?.identifier == "zh",
+           VNRecognizeTextRequest.supportedRevisions.contains(VNRecognizeTextRequestRevision2) {
+            request.revision = VNRecognizeTextRequestRevision2
+            let order = ui.maximalIdentifier.contains("Hant")
+                ? ["zh-Hant", "zh-Hans", "en-US"] : ["zh-Hans", "zh-Hant", "en-US"]
+            if let available = try? request.supportedRecognitionLanguages(), Set(order).isSubset(of: available) {
+                request.automaticallyDetectsLanguage = false
+                request.recognitionLanguages = order
+            } else {
+                request.revision = VNRecognizeTextRequest.defaultRevision
+                request.automaticallyDetectsLanguage = true
+            }
+        }
+        if let devices = try? request.supportedComputeStageDevices[.main],
+           let cpu = devices.first(where: { if case .cpu = $0 { return true }; return false }) {
+            request.setComputeDevice(cpu, for: .main)
+        }
+        return request
+    }
+
+    // Vision predates Sendable. Configuration is complete before dispatch.
+    // The worker owns results. The only concurrent operation is VNRequest.cancel().
+    private final class Work: @unchecked Sendable {
+        let request: VNRecognizeTextRequest
+        init(_ request: VNRecognizeTextRequest) { self.request = request }
+    }
+
+    // Also used by the existing native helper when the parent runs under Rosetta.
+    static func readLines(_ image: CGImage) throws -> [OCRLine] {
+        try readLines(image, using: request(for: .standard))
+    }
+
+    private static func readLines(_ image: CGImage, using request: VNRecognizeTextRequest) throws -> [OCRLine] {
         try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
         return (request.results ?? []).compactMap { obs in
             guard let candidate = obs.topCandidates(1).first else { return nil }
@@ -107,22 +199,25 @@ struct VisionOCREngine: OCREngine {
         }
     }
 
-    func recognize(_ image: CGImage) async throws -> OCRResult {
-        try await withCheckedThrowingContinuation { continuation in
-            DispatchQueue.global(qos: .userInitiated).async {
-                // Running Vision inside Rosetta can fail even for a blank image.
-                // Prefer the native slice there, and fall back to the original request
-                // if the native process is unavailable. Never use fast Latin-only OCR.
-                let lines: [OCRLine]
-                do {
-                    lines = try NativeVisionRetry.retry(image) ?? Self.readLines(image)
-                } catch {
-                    continuation.resume(throwing: OCRError.failed(error.localizedDescription))
-                    return
+    static func perform(_ image: CGImage, pass: Pass) async throws -> OCRResult {
+        let work = Work(request(for: pass))
+        return try await withTaskCancellationHandler {
+            try Task.checkCancellation()
+            return try await withCheckedThrowingContinuation { continuation in
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let request = work.request
+                    do {
+                        let native = pass == .standard ? NativeVisionRetry.retry(image) : nil
+                        let lines = try native ?? readLines(image, using: request)
+                        let joined = OCRLayout.join(lines)
+                        continuation.resume(returning: OCRResult(text: joined.text, lines: joined.ordered, engine: "vision"))
+                    } catch {
+                        continuation.resume(throwing: error)
+                    }
                 }
-                let joined = OCRLayout.join(lines)
-                continuation.resume(returning: OCRResult(text: joined.text, lines: joined.ordered, engine: "vision"))
             }
+        } onCancel: {
+            work.request.cancel()
         }
     }
 }
@@ -570,6 +665,7 @@ struct OCRRouter {
         } else {
             result = try await local.recognize(image)
         }
+        try await CapturePriority.yieldToVoice()
         result.codes = await BarcodeScanner.scan(image)
         return result
     }

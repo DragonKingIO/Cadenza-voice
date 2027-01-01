@@ -1828,3 +1828,17 @@
 "shot.vision.optional" = "画像認識モデルによる OCR（任意）";
 "instance.other.title" = "別の%@がまだ動作しています";
 "instance.other.body" = "終了できませんでした。2 つ同時に動作すると、音声入力が毎回 2 回入力されます。もう一方を終了してから、もう一度お試しください。";
+
+"capture.shelf" = "最近の項目とクリップボード";
+"capture.collect" = "新しくコピーしたテキストを収集";
+"capture.privacy" = "今回の起動中のみ。最大 1 時間、40 件、24 MB。機密情報が含まれる可能性があります。";
+"capture.exclude" = "除外するアプリのバンドル ID（カンマ区切り）";
+"capture.empty" = "撮影ツールバーから画像やテキストを追加";
+"capture.addText" = "表示中のテキストを保持";
+"capture.addImage" = "表示中の画像を保持";
+"capture.added" = "最近の項目に追加しました";
+"capture.compare" = "スペースを長押しして原文と比較";
+"capture.record" = "範囲を録画（音声なし）";
+"capture.discard" = "録画を破棄";
+"capture.failed" = "処理が完了しませんでした。権限と空き容量を確認してください。";
+"capture.cover" = "選択した文字を隠す";

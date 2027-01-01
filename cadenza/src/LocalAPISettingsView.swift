@@ -99,7 +99,7 @@ struct DeveloperView: View {
         }
     }
 
-    private func copy(_ text: String) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string) }
+    private func copy(_ text: String) { CaptureClipboard.copy(text, sensitive: true) }
 
     var body: some View {
         SettingsPage {
@@ -295,7 +295,7 @@ struct AddDeviceSheet: View {
                 Label(L10n.tr("developer.devices.token.warning"), systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Button(L10n.tr(copied ? "developer.token.copied" : "developer.token.copy")) {
-                        NSPasteboard.general.clearContents(); NSPasteboard.general.setString(created.token, forType: .string); copied = true
+                        CaptureClipboard.copy(created.token, sensitive: true); copied = true
                     }
                     Spacer()
                     Button(L10n.tr("developer.devices.done")) { onClose() }.keyboardShortcut(.defaultAction)

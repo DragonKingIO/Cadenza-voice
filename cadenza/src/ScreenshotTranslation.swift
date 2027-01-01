@@ -29,6 +29,14 @@ struct ScreenshotTranslation {
         failed = output.isEmpty
     }
 
+    static func confidentLanguage(of text: String) -> Locale.Language? {
+        let detector = NLLanguageRecognizer()
+        detector.processString(text)
+        guard let source = detector.dominantLanguage,
+              (detector.languageHypotheses(withMaximum: 1)[source] ?? 0) > 0.8 else { return nil }
+        return Locale.Language(identifier: source.rawValue)
+    }
+
     static func preferredTarget(for text: String, ui: String, supported: [String],
                                 preferredLanguages: [String] = Locale.preferredLanguages) -> String {
         func match(_ code: String) -> String? {
@@ -38,11 +46,7 @@ struct ScreenshotTranslation {
         }
         guard let preferred = match(ui) ?? match("en") ?? supported.first else { return "" }
         // Avoid starting an unsupported same-language session for a clearly monolingual crop.
-        let detector = NLLanguageRecognizer()
-        detector.processString(text)
-        guard let source = detector.dominantLanguage,
-              (detector.languageHypotheses(withMaximum: 1)[source] ?? 0) > 0.8,
-              let detected = Locale.Language(identifier: source.rawValue).languageCode,
+        guard let detected = confidentLanguage(of: text)?.languageCode,
               detected == Locale.Language(identifier: preferred).languageCode else { return preferred }
         // Apple cannot translate between variants of one language, e.g. en and en-GB.
         let choices = (["en"] + preferredLanguages + ["zh-Hans"]).compactMap(match) + supported
@@ -58,9 +62,9 @@ private struct DeviceTranslationTask: View {
         Color.clear.allowsHitTesting(false)
             .translationTask(source: nil, target: Locale.Language(identifier: request.target)) { session in
                 do {
-                    let response = try await session.translate(request.source)
+                    let response = try await ShotDevice.translate([request.source], using: session)
                     guard !Task.isCancelled else { return }
-                    finish(request.id, response.targetText)
+                    finish(request.id, response.first)
                 } catch {
                     guard !Task.isCancelled else { return }
                     finish(request.id, nil)
@@ -120,8 +124,7 @@ struct ScreenshotTranslationPane: View {
             .background(skin.card, in: RoundedRectangle(cornerRadius: 13))
             HStack {
                 Button(L10n.tr(copied ? "screenshot.ocr.copied" : "screenshot.translate.copy")) {
-                    NSPasteboard.general.clearContents()
-                    copied = NSPasteboard.general.setString(state.output, forType: .string)
+                    copied = CaptureClipboard.copy(state.output)
                 }.disabled(state.output.isEmpty)
                 Spacer()
                 Button {

@@ -147,6 +147,8 @@ enum StatusMenuController {
         if !s.ocrShortcut.isEmpty {direct.valueText=s.ocrShortcut;alignValues([(direct,s.ocrShortcut)])}
         moreMenu.addItem(direct)
         moreMenu.addItem(item("screenshot.translate", L10n.tr("menu.screenshot.translate"), "startScreenshotTranslation", enabled: !s.busy, symbol: "character.bubble"))
+        moreMenu.addItem(item("screenshot.movie", L10n.tr("capture.record"), "startScreenshotMovie", enabled: !s.busy, symbol: "record.circle"))
+        moreMenu.addItem(item("screenshot.shelf", L10n.tr("capture.shelf"), "showCaptureShelf", symbol: "tray.full"))
         more.submenu=moreMenu;menu.addItem(more)
         if s.pinCount>0 {
             let pins=item("pins",L10n.format("menu.pins",s.pinCount),symbol:"pin"),pinMenu=NSMenu();pinMenu.autoenablesItems=false

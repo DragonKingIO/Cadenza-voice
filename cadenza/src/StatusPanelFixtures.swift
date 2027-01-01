@@ -134,6 +134,15 @@ enum StatusPanelFixtures {
         check("choosing a microphone runs the menu's selector with its value and keeps the panel", sent.count == 1 && microphone.0?.action == NSSelectorFromString("selectMicrophone:") && microphone.0?.target === target && microphone.0?.representedObject as? String == "fixture-mic" && microphone.1 && refreshed == 1)
         let manage = choose("engine", -1)
         check("managing engines from the pill closes the panel first", sent.count == 1 && manage.0?.action == NSSelectorFromString("showEngineSettings") && !manage.1)
+        var deferredCapture: (() -> Void)?
+        controller.afterLeaving = { deferredCapture = $0 }
+        let movie = choose("screenshot.more", -2)
+        check("Region recording waits for the panel to disappear", sent.isEmpty && deferredCapture != nil && !movie.1)
+        deferredCapture?()
+        check("Region recording uses the capture action", sent.count == 1 && movie.0?.action == NSSelectorFromString("startScreenshotMovie"))
+        controller.afterLeaving = { $0() }
+        let shelf = choose("screenshot.more", -1)
+        check("Recents opens from the capture submenu", sent.count == 1 && !shelf.1 && shelf.0?.action == NSSelectorFromString("showCaptureShelf"))
         let more2 = choose("screenshot.more", 0)
         check("a capture from the pill closes the panel before it starts", sent.count == 1 && more2.0?.action == NSSelectorFromString("startFullScreenshot") && !more2.1)
 

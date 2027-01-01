@@ -88,7 +88,7 @@ struct OCRResultView: View {
                             ShotGlyph(name: "qr", size: 20)
                             Text(verbatim: code.payload).font(.callout).lineLimit(2).textSelection(.enabled)
                             Spacer()
-                            Button(L10n.tr("screenshot.code.copy")) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(code.payload, forType: .string) }.buttonStyle(.borderless)
+                            Button(L10n.tr("screenshot.code.copy")) { CaptureClipboard.copy(code.payload) }.buttonStyle(.borderless)
                             if code.isURL { Button(L10n.tr("screenshot.code.open")) { if let url = URL(string: code.payload.trimmingCharacters(in: .whitespacesAndNewlines)) { NSWorkspace.shared.open(url) } }.buttonStyle(.borderless) }
                         }.padding(8).background(skin.card, in: RoundedRectangle(cornerRadius: 10))
                     }
@@ -109,8 +109,7 @@ struct OCRResultView: View {
                             .onChange(of: text) { _, _ in copied = false }
                         HStack {
                             Button(L10n.tr(copied ? "screenshot.ocr.copied" : "screenshot.ocr.copy")) {
-                                NSPasteboard.general.clearContents()
-                                copied = NSPasteboard.general.setString(text, forType: .string)
+                                copied = CaptureClipboard.copy(text)
                             }.disabled(text.isEmpty).keyboardShortcut("c", modifiers: [.command, .shift])
                             if #available(macOS 15, *) {} else if #available(macOS 14.4, *) {
                                 ScreenshotSystemTranslateButton(source: text, automatic: translate)

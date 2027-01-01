@@ -110,6 +110,7 @@ struct ShotOverlay {
     let image: CGImage
     let text: String
     let target: String
+    var regions: [OCRLine] = []
 
     static func frame(_ box: CGRect, in size: CGSize) -> CGRect {
         CGRect(x: box.minX * size.width, y: (1 - box.maxY) * size.height,
@@ -351,7 +352,8 @@ struct ShotOverlay {
     // Leave the UI thread free while preparing large, multi-column captures.
     static func prepare(_ original: CGImage, blocks: [ShotBlock], translated: [String], target: String,
                         font: String, protected: [CGRect], codes: [CGRect]) async throws -> ShotOverlay {
-        try render(original, blocks: blocks, translated: translated, target: target, font: font, protected: protected, codes: codes)
+        try await CapturePriority.yieldToVoice()
+        return try render(original, blocks: blocks, translated: translated, target: target, font: font, protected: protected, codes: codes)
     }
 
     static func render(_ original: CGImage, lines: [OCRLine], translated: [String], target: String, font: String,
@@ -408,6 +410,7 @@ struct ShotOverlay {
                 .map { own[$0] }.sorted()
             return alike[alike.count / 2]
         }
+        var regions = [OCRLine]()
         for i in rows.indices {
             try Task.checkCancellation()
             var area = rows[i].dropFirst().reduce(rows[i][0]) { $0.union($1) }
@@ -420,6 +423,9 @@ struct ShotOverlay {
             let pitch = count > 1 ? (rows[i][count - 1].midY - rows[i][0].midY) / CGFloat(count - 1) : 0
             let fit = layout(texts[i], in: area, obstacles: occupied, pixels: pixels, family: font, lineHeight: height, pitch: pitch, codes: codeRects)
             occupied.append(fit.rect)
+            regions.append(OCRLine(text: translated[i], box: CGRect(
+                x: fit.rect.minX / size.width, y: 1 - fit.rect.maxY / size.height,
+                width: fit.rect.width / size.width, height: fit.rect.height / size.height)))
             let (color, outline) = ink(fit.rect, pixels: pixels)
             var attrs: [NSAttributedString.Key:Any] = [.font: fit.font, .foregroundColor: color]
             if let outline { attrs[.strokeColor] = outline; attrs[.strokeWidth] = -4.0 }
@@ -432,13 +438,87 @@ struct ShotOverlay {
             ctx.restoreGState()
         }
         guard let image = ctx.makeImage() else { throw ShotFailure.invalid }
-        return ShotOverlay(image: image, text: translated.joined(separator: "\n"), target: target)
+        return ShotOverlay(image: image, text: translated.joined(separator: "\n"), target: target, regions: regions)
     }
 }
 
 @available(macOS 15.0, *)
 enum ShotDevice {
     static func translate(_ lines: [String], using session: TranslationSession) async throws -> [String] {
+        try Task.checkCancellation()
+        guard !lines.isEmpty else { return [] }
+        return try await withRecovery(lines, using: session) { current in
+            try await request(lines, using: current)
+        }
+    }
+
+    /// A translation session can report a missing resource even though the
+    /// language pair is installed. Confirm availability again before opening
+    /// one local-only session. It cannot start a download or ask the user twice.
+    static func withRecovery(_ lines: [String], using session: TranslationSession,
+                             perform: (TranslationSession) async throws -> [String]) async throws -> [String] {
+        try Task.checkCancellation()
+        do { return try await perform(session) }
+        catch {
+            try Task.checkCancellation()
+            guard #available(macOS 26, *), TranslationError.notInstalled ~= error,
+                  let target = session.targetLanguage,
+                  let source = session.sourceLanguage ?? recoverySource(lines),
+                  source.languageCode != target.languageCode else { throw error }
+            let installed = try await confirmInstallation {
+                await LanguageAvailability().status(from: source, to: target)
+            }
+            guard installed else {
+                Log.write("screenshot-translation-resource-unavailable")
+                throw error
+            }
+            let local = TranslationSession(installedSource: source, target: target)
+            guard !local.canRequestDownloads else { throw error }
+            Log.write("screenshot-translation-retry installed=1")
+            return try await perform(local)
+        }
+    }
+
+    /// When the local translation service starts, its first status can be
+    /// stale. Recheck availability only on a missing-resource error. There is
+    /// still just one translation retry, and only after explicit confirmation.
+    static func confirmInstallation(_ status: () async -> LanguageAvailability.Status) async throws -> Bool {
+        for pause: UInt64 in [0, 120_000_000, 320_000_000, 700_000_000] {
+            try Task.checkCancellation()
+            if pause > 0 { try await Task.sleep(nanoseconds: pause) }
+            let value = await status()
+            try Task.checkCancellation()
+            switch value {
+            case .installed: return true
+            case .supported: continue
+            case .unsupported: return false
+            @unknown default: return false
+            }
+        }
+        return false
+    }
+
+    /// With automatic detection, never impose one source on a mixed-language
+    /// selection or on a line whose language could not be established.
+    static func recoverySource(_ lines: [String]) -> Locale.Language? {
+        var source: Locale.Language?
+        for line in lines {
+            guard line.contains(where: { $0.isLetter }),
+                  let detected = ScreenshotTranslation.confidentLanguage(of: line),
+                  source == nil || source == detected else { return nil }
+            source = detected
+        }
+        return source
+    }
+
+    private static func request(_ lines: [String], using session: TranslationSession) async throws -> [String] {
+        try Task.checkCancellation()
+        if lines.count == 1 {
+            // A single paragraph needs no batch identifier round trip.
+            let reply = try await session.translate(lines[0])
+            try Task.checkCancellation()
+            return [reply.targetText]
+        }
         let input = lines.enumerated().map { TranslationSession.Request(sourceText: $0.element, clientIdentifier: String($0.offset)) }
         let replies = try await session.translations(from: input)
         try Task.checkCancellation()
@@ -462,7 +542,11 @@ private struct ShotDeviceTask: View {
                 do {
                     let ordered = try await ShotDevice.translate(lines, using: session)
                     complete(ordered)
-                } catch { if !Task.isCancelled { complete(nil) } }
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    Log.write("screenshot-translation-failed stage=device code=\((error as NSError).code)")
+                    complete(nil)
+                }
             }
     }
 }
@@ -494,6 +578,9 @@ final class ShotOverlayJob {
                                                             font: options.font, protected: protected, codes: codes)
                 guard !Task.isCancelled, let self, self.token == id else { return }
                 self.task = nil; self.token = UUID()
+                if output == nil, strings != nil {
+                    Log.write("screenshot-translation-failed stage=render")
+                }
                 let error = options.engine == .device ? "screenshot.translate.failed" : "shot.service.error"
                 completion(output, output == nil ? L10n.tr(error) : "")
             }

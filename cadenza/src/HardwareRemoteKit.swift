@@ -1071,8 +1071,7 @@ final class HardwareRemoteCenter: NSObject, CBCentralManagerDelegate, CBPeripher
 
         case .copyLastResult:
             guard let text = pipeline?.lastTranscript, !text.isEmpty else { return }
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(text, forType: .string)
+            CaptureClipboard.copy(text)
 
         case .openSettings: NSApp.sendAction(Selector(("showSettings")), to: nil, from: nil)
         case .startScreenshot: NSApp.sendAction(Selector(("startScreenshot")), to: nil, from: nil)

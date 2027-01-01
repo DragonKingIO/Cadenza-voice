@@ -110,6 +110,8 @@ extension ScreenshotFixtures {
         c("Font, target and provider settings survive a restart", restored == initial)
         let line = OCRLine(text: "Text", box: CGRect(x: 0.125, y: 0.5, width: 0.25, height: 0.25))
         let overlay = try? ShotOverlay.render(image, lines: [line], translated: ["Test"], target: "en", font: prefs.font)
+        c("Rendered translation carries selectable text and bounds", overlay?.regions.first?.text == "Test" &&
+          overlay?.regions.first.map { CGRect(x: 0, y: 0, width: 1, height: 1).contains($0.box) && !$0.box.isEmpty } == true)
         c("Bottom-left OCR coordinates map to top-left crop pixels", ShotOverlay.frame(line.box, in: CGSize(width: 240, height: 120)) == CGRect(x: 30, y: 30, width: 60, height: 30))
         c("Missing coordinates do not replace the crop", (try? ShotOverlay.render(image, lines: [OCRLine(text:"A", box:.zero)], translated:["B"], target:"en", font:"")) == nil)
         if let rendered = overlay?.image, let pixels = PixelSampler(rendered) {
@@ -149,6 +151,38 @@ extension ScreenshotFixtures {
                 c("Translated text remains copyable in full", out.text == "• OK")
             } else { c("Restore a label on a gradient", false) }
         } else { c("Sample gradient crop", false) }
+        if #available(macOS 15, *) {
+            let warmup = waitFor(5) { () -> Bool in
+                var count = 0
+                let ready = try await ShotDevice.confirmInstallation {
+                    count += 1
+                    return count == 1 ? .supported : .installed
+                }
+                var unsupported = 0
+                let missing = try await ShotDevice.confirmInstallation { unsupported += 1; return .unsupported }
+                return ready && count == 2 && !missing && unsupported == 1
+            }
+            c("Recheck stale availability but stop at an unsupported language", (try? warmup?.get()) == true)
+            let cancelled = waitFor(5) { () -> Bool in
+                let attempt = Task { () -> Bool in
+                    var count = 0
+                    do {
+                        _ = try await ShotDevice.confirmInstallation {
+                            count += 1
+                            withUnsafeCurrentTask { $0?.cancel() }
+                            return .installed
+                        }
+                        return false
+                    } catch { return error is CancellationError && count == 1 }
+                }
+                return await attempt.value
+            }
+            c("Cancelling during the status check prevents the second translation", (try? cancelled?.get()) == true)
+            c("No language is forced for an empty or numeric selection",
+              ShotDevice.recoverySource([]) == nil && ShotDevice.recoverySource(["12345"]) == nil)
+            c("A mixed-language selection cannot be retried as one source",
+              ShotDevice.recoverySource(["The meeting starts tomorrow morning.", "明天上午九点开始开会。"]) == nil)
+        }
         if #available(macOS 26, *), ProcessInfo.processInfo.environment["CADENZA_TEST_INSTALLED_TRANSLATION"] == "1" {
             let sample = textImage("Meeting at 9 AM", size: 52)
             let output = try? waitFor(45) {
@@ -160,6 +194,36 @@ extension ScreenshotFixtures {
             c("Real Vision and installed Apple translation produce Chinese in the crop", output?.text.range(of: "[一-龥]", options: .regularExpression) != nil && output?.image.width == sample.width)
             if let dir = DataDirectory.customURL, let image = output?.image, let png = ScreenshotRenderer.pngData(image) {
                 try? png.write(to: dir.appendingPathComponent("synthetic-overlay.png"))
+            }
+            let localRetry = waitFor(45) { () -> Bool in
+                let session = TranslationSession(installedSource: Locale.Language(identifier: "en"), target: Locale.Language(identifier: "zh-Hans"))
+                var calls = 0
+                let result = try await ShotDevice.withRecovery(["Meeting at 9 AM"], using: session) { current in
+                    calls += 1
+                    if calls == 1 { throw TranslationError.notInstalled }
+                    guard current !== session, !current.canRequestDownloads else { return [] }
+                    return [try await current.translate("Meeting at 9 AM").targetText]
+                }
+                return calls == 2 && result.first?.range(of: "[一-龥]", options: .regularExpression) != nil
+            }
+            c("An installed pair can recover through a fresh download-free session", (try? localRetry?.get()) == true)
+            let bounded = waitFor(20) { () -> Bool in
+                let session = TranslationSession(installedSource: Locale.Language(identifier: "en"), target: Locale.Language(identifier: "zh-Hans"))
+                for (failure, expected) in [(TranslationError.notInstalled, 2), (.alreadyCancelled, 1), (.unsupportedLanguagePairing, 1), (.internalError, 1)] {
+                    var calls = 0
+                    do {
+                        _ = try await ShotDevice.withRecovery(["Meeting at 9 AM"], using: session) { _ in
+                            calls += 1
+                            throw failure
+                        }
+                        return false
+                    } catch { if !(failure ~= error) || calls != expected { return false } }
+                }
+                return true
+            }
+            c("No translation retry loop, cancellation revival or retry of unrelated errors", (try? bounded?.get()) == true)
+            if let image = output?.image, let png = ScreenshotRenderer.pngData(image) {
+                try? png.write(to: AppPaths.supportDir.appendingPathComponent("synthetic-overlay.png"))
             }
         }
     }

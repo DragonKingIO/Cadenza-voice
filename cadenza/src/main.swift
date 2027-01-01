@@ -485,6 +485,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     private func startScreenshotSupport() {
+        MainActor.assumeIsolated { CapturePriority.busy = { [weak self] in self?.pipeline.hasActiveSession == true } }
         SharedCredentials.aiModels = { [weak self] in self?.configStore.config.llmProfiles.map { ($0.preset, $0.keyName) } ?? [] }
         screenshot.makeRouter = { [weak self] settings in
             OCRRouter(settings: settings, profiles: self?.configStore.config.llmProfiles ?? [], currentShotSettings: { [weak self] in
@@ -508,6 +509,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     @objc func startDelayedScreenshot(_ sender: NSMenuItem) { screenshot.start(.interactive, delay: TimeInterval(sender.tag)) }
     @objc func repeatScreenshot() { screenshot.start(.repeatLast) }
     @objc func startScreenshotTranslation() { screenshot.start(.translate) }
+    @MainActor @objc func startScreenshotMovie() {
+        if CaptureMovie.shared.phase == .idle { screenshot.start(.movie) }
+        else { CaptureMovie.shared.bringForward() }
+    }
+    @MainActor @objc func showCaptureShelf() { CaptureShelf.shared.show() }
     @objc func startDirectOCR() { screenshot.start(.directOCR) }
     @objc func closeAllPins() { PinManager.shared.closeAll(); refreshStatus() }
     @objc func togglePinsHidden() { PinManager.shared.setHidden(!PinManager.shared.hidden); refreshStatus() }
@@ -725,7 +731,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
     @objc private func copyLastRecognition() {
         guard !pipeline.hasActiveSession,let text=pipeline.lastTranscript,!text.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else{return}
-        NSPasteboard.general.clearContents();NSPasteboard.general.setString(text,forType:.string)
+        CaptureClipboard.copy(text)
     }
     @objc private func showOriginalRecognition() {
         guard pipeline.canViewOriginalTranscript else { return }
@@ -954,6 +960,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func applicationWillTerminate(_ notification: Notification) { PermissionGuide.reopen.appWillQuit() }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if MainActor.assumeIsolated({ CaptureMovie.shared.phase != .idle }) {
+            MainActor.assumeIsolated {
+                CaptureMovie.shared.stop()
+                CaptureMovie.shared.bringForward()
+            }
+            return .terminateCancel
+        }
         if wechatDiagnosticWindow?.flow.requestTermination() == .refuse{return .terminateCancel}
         if enhancedDiagnosticActive {
             enhancedQuitPending=true;enhancedCancellation.request();wechatDiagnosticWindow?.flow.cancel()

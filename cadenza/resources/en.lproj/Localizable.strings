@@ -1827,3 +1827,17 @@
 "shot.vision.optional" = "Vision model OCR (optional)";
 "instance.other.title" = "Another copy of %@ is still running";
 "instance.other.body" = "It did not quit. Two running copies type every dictation twice. Quit the other copy, then try again.";
+
+"capture.shelf" = "Recents & Clipboard";
+"capture.collect" = "Collect newly copied text";
+"capture.privacy" = "This session only. Up to 1 hour, 40 items and 24 MB. Sensitive text may slip through.";
+"capture.exclude" = "Excluded app bundle IDs, separated by commas";
+"capture.empty" = "Add an image or text from the capture toolbar";
+"capture.addText" = "Keep current text";
+"capture.addImage" = "Keep current image";
+"capture.added" = "Added to Recents";
+"capture.compare" = "Hold Space to compare with the original";
+"capture.record" = "Record region (silent)";
+"capture.discard" = "Discard recording";
+"capture.failed" = "Could not complete the action. Check permissions and free space.";
+"capture.cover" = "Cover selected text";

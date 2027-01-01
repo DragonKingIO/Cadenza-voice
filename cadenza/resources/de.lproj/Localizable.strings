@@ -1828,3 +1828,17 @@
 "shot.vision.optional" = "Bildmodell für OCR (optional)";
 "instance.other.title" = "Eine weitere Kopie von %@ läuft noch";
 "instance.other.body" = "Sie wurde nicht beendet. Zwei laufende Kopien schreiben jedes Diktat doppelt. Beenden Sie die andere Kopie und versuchen Sie es erneut.";
+
+"capture.shelf" = "Verlauf und Zwischenablage";
+"capture.collect" = "Neu kopierten Text sammeln";
+"capture.privacy" = "Nur diese Sitzung. Bis zu 1 Stunde, 40 Einträge und 24 MB. Vertrauliche Inhalte können erfasst werden.";
+"capture.exclude" = "Ausgeschlossene Bundle-IDs, durch Kommas getrennt";
+"capture.empty" = "Bild oder Text über die Aufnahmeleiste hinzufügen";
+"capture.addText" = "Aktuellen Text behalten";
+"capture.addImage" = "Aktuelles Bild behalten";
+"capture.added" = "Zum Verlauf hinzugefügt";
+"capture.compare" = "Leertaste für das Original halten";
+"capture.record" = "Bereich aufnehmen (stumm)";
+"capture.discard" = "Aufnahme verwerfen";
+"capture.failed" = "Vorgang unvollständig. Rechte und Speicherplatz prüfen.";
+"capture.cover" = "Auswahl schwärzen";

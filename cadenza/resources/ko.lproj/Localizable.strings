@@ -1828,3 +1828,17 @@
 "shot.vision.optional" = "비전 모델 OCR(선택 사항)";
 "instance.other.title" = "다른 %@이(가) 아직 실행 중입니다";
 "instance.other.body" = "종료되지 않았습니다. 두 개가 함께 실행되면 받아쓰기가 매번 두 번 입력됩니다. 다른 앱을 종료한 다음 다시 시도하세요.";
+
+"capture.shelf" = "최근 항목 및 클립보드";
+"capture.collect" = "새로 복사한 텍스트 수집";
+"capture.privacy" = "이번 실행 동안 최대 1시간, 40개, 24MB까지 보관합니다. 민감한 정보가 포함될 수 있습니다.";
+"capture.exclude" = "제외할 앱 번들 ID를 쉼표로 구분";
+"capture.empty" = "캡처 도구 막대에서 이미지나 텍스트 추가";
+"capture.addText" = "현재 텍스트 보관";
+"capture.addImage" = "현재 이미지 보관";
+"capture.added" = "최근 항목에 추가됨";
+"capture.compare" = "스페이스 바를 길게 눌러 원본과 비교";
+"capture.record" = "영역 녹화(무음)";
+"capture.discard" = "녹화 버리기";
+"capture.failed" = "작업이 완료되지 않았습니다. 권한과 여유 공간을 확인하세요.";
+"capture.cover" = "선택한 텍스트 가리기";

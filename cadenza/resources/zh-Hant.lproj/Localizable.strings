@@ -1828,3 +1828,17 @@
 "shot.vision.optional" = "視覺模型辨識（選用）";
 "instance.other.title" = "另一個%@仍在執行";
 "instance.other.body" = "它沒有結束。兩個同時執行時，每次聽寫都會輸入兩遍。請先結束另一個，再重試。";
+
+"capture.shelf" = "最近項目與剪貼板";
+"capture.collect" = "收集新拷貝的文字";
+"capture.privacy" = "僅限本次使用，最多 1 小時、40 項、24 MB。可能無法過濾所有敏感資訊。";
+"capture.exclude" = "排除的套件識別碼，以半形逗號分隔";
+"capture.empty" = "從截圖工具列加入圖片或文字";
+"capture.addText" = "收藏目前文字";
+"capture.addImage" = "收藏目前圖片";
+"capture.added" = "已加入最近項目";
+"capture.compare" = "按住空白鍵對照原圖";
+"capture.record" = "區域錄影（無聲）";
+"capture.discard" = "捨棄錄影";
+"capture.failed" = "未能完成，請檢查權限與可用空間。";
+"capture.cover" = "遮蓋所選文字";

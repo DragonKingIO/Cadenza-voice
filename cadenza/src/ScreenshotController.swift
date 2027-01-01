@@ -3,6 +3,7 @@ import SwiftUI
 
 /// 开始截图的方式
 enum ScreenshotLaunch: Equatable {
+    case movie
     case interactive          // 框选区域（默认）
     case fullScreen           // 鼠标所在屏幕整屏
     case repeatLast           // 再次框住上一次的区域
@@ -38,6 +39,31 @@ final class ScreenshotController {
     }
     private let overlayJob = ShotOverlayJob()
     private var overlay: ShotOverlay?
+    private var comparing = false
+    private var selectedSource = Set<Int>()
+    private var selectedTranslation = Set<Int>()
+    private var sourceLines: [OCRLine] = []
+    private func displaySide(translated: Bool) {
+        guard let overlay, let canvas = active else { return }
+        pendingCopyFinish = nil
+        if translated != model.showingTranslation {
+            if model.showingTranslation { selectedTranslation = canvas.selectedIndices }
+            else { selectedSource = canvas.selectedIndices }
+        }
+        model.showingTranslation = translated
+        canvas.translatedCrop = translated ? overlay.image : nil
+        canvas.showRecognition(translated ? overlay.regions : sourceLines)
+        canvas.restoreSelection(translated ? selectedTranslation : selectedSource)
+        refreshRecognitionSummary()
+    }
+    private var currentText: String {
+        guard let canvas = active else { return "" }
+        if let overlay {
+            if canvas.selectedRecognizedCount > 0 { return canvas.recognizedText() }
+            return model.showingTranslation ? overlay.text : OCRLayout.join(sourceLines).text
+        }
+        return lastResult?.forSelection(on: canvas).text ?? ""
+    }
     private var lastResult: OCRResult?
     private var lastImage: CGImage?
     private var recognizedRegion: CGRect?
@@ -51,7 +77,7 @@ final class ScreenshotController {
     // MARK: 开始
 
     func start(_ mode: ScreenshotLaunch = .interactive, delay: TimeInterval = 0) {
-        guard !counting, canStart() else { return }
+        guard !counting, canStart(), MainActor.assumeIsolated({ CaptureMovie.shared.phase == .idle }) else { return }
         if let review, isActive { review.makeKeyAndOrderFront(nil); return }
         guard !isActive else { return }
         guard ScreenCapturePermission.granted else {
@@ -67,7 +93,7 @@ final class ScreenshotController {
 
     private func begin(_ mode: ScreenshotLaunch) {
         guard !isActive else { return }
-        isActive = true; launch = mode
+        isActive = true; launch = mode; model.movie = mode == .movie
         Task { @MainActor [weak self] in
             do {
                 let displays = try await ScreenshotCapture.captureAll()
@@ -93,9 +119,20 @@ final class ScreenshotController {
             canvas.directMode = launch == .directOCR
             canvas.onSelectionBegan = { [weak self] c in self?.selectionBegan(on: c) }
             canvas.onSelectionChanged = { [weak self] c, finished in self?.selectionChanged(c, finished: finished) }
+            canvas.onCompare = { [weak self] pressed in
+                guard let self else { return }
+                if pressed && self.model.showingTranslation {
+                    self.comparing = true
+                    self.displaySide(translated: false)
+                } else if !pressed && self.comparing {
+                    self.comparing = false
+                    self.displaySide(translated: true)
+                }
+            }
             canvas.onRecognizedSelectionChanged = { [weak self] in
                 guard let self else { return }
-                if self.model.translating || self.overlay != nil { self.clearTranslation(); self.model.recognizing = false }
+                self.pendingCopyFinish = nil
+                if self.model.translating { self.clearTranslation(); self.model.recognizing = false }
                 self.refreshRecognitionSummary()
             }
             canvas.onObjectsChanged = { [weak self] in self?.syncHistoryState() }
@@ -122,7 +159,7 @@ final class ScreenshotController {
         case .repeatLast:
             if let last = lastRegion, let canvas = canvases.first(where: { ScreenshotCapture.displayID(of: $0.display.screen) == last.displayID }) { canvas.presetSelection(last.rect) }
             else { CountdownHUD.toast(L10n.tr("screenshot.repeat.none")); finish() }
-        case .interactive, .directOCR, .translate: break
+        case .interactive, .directOCR, .translate, .movie: break
         }
     }
 
@@ -188,7 +225,7 @@ final class ScreenshotController {
         // 操作条：贴在选区下方，右缘与选区对齐（hosting 视图比卡片多出一圈阴影空白，横向放宽同样的量）
         let actionFrame = ScreenshotGeometry.toolbarFrame(selection: sel.insetBy(dx: -pad, dy: 0), size: actionBar.fittingSize, bounds: canvas.bounds, gap: 0)
         actionBar.frame = actionFrame
-        palette.isHidden = model.recognition != nil
+        palette.isHidden = model.movie || model.recognition != nil
         palette.frame = ScreenshotGeometry.paletteFrame(selection: sel.offsetBy(dx: 0, dy: -pad + 2), size: palette.fittingSize, bounds: canvas.bounds, avoiding: actionFrame, gap: -4)
     }
 
@@ -203,18 +240,34 @@ final class ScreenshotController {
         model.onUndo = { [weak self] in self?.active?.undo() }
         model.onRedo = { [weak self] in self?.active?.redo() }
         model.onDelete = { [weak self] in self?.active?.deleteSelected() }
+        model.onRecord = { [weak self] in self?.recordRegion() }
         model.onSave = { [weak self] in self?.save() }
         model.onPin = { [weak self] in self?.pin() }
+        model.onCover = { [weak self] in
+            guard let self, let canvas = self.active, canvas.selectedRecognizedCount > 0 else { return }
+            canvas.coverSelectedText()
+            self.leaveRecognition()
+        }
+        model.onCollect = { [weak self] text in
+            guard let self, let canvas = self.active else { return }
+            let notify: (Bool) -> Void = { [weak canvas] ok in
+                canvas?.showToast(L10n.tr(ok ? "capture.added" : "capture.failed"))
+            }
+            MainActor.assumeIsolated {
+                if text { notify(CaptureShelf.shared.add(.text(self.currentText))) }
+                else if let image = canvas.renderedImage() { CaptureShelf.shared.keep(image, notify: notify) }
+                else { notify(false) }
+            }
+        }
         model.onTranslate = { [weak self] in
             guard let self else { return }
             if self.model.recognition != nil, self.lastResult?.hasBoxes == true { self.translateInPlace() }
             else { self.recognize(translate: true) }
         }
         model.onToggleOriginal = { [weak self] in
-            guard let self, let canvas = self.active, let overlay = self.overlay else { return }
-            self.model.showingTranslation.toggle()
-            canvas.translatedCrop = self.model.showingTranslation ? overlay.image : nil
-            self.scheduleLayout()
+            guard let self else { return }
+            self.comparing = false
+            self.displaySide(translated: !self.model.showingTranslation)
         }
         model.onOCR = { [weak self] in self?.recognize() }
         model.onCancel = { [weak self] in self?.finish() }
@@ -224,7 +277,7 @@ final class ScreenshotController {
         model.onCopyText = { [weak self] in self?.copyRecognizedText() }
         model.onOpenResultWindow = { [weak self] in self?.openResultWindow() }
         model.onCopyCode = { [weak self] code in
-            NSPasteboard.general.clearContents(); NSPasteboard.general.setString(code.payload, forType: .string)
+            CaptureClipboard.copy(code.payload)
             self?.active?.showToast(L10n.tr("screenshot.code.copied"))
         }
         model.onOpenCode = { code in if let url = URL(string: code.payload.trimmingCharacters(in: .whitespacesAndNewlines)) { NSWorkspace.shared.open(url) } }
@@ -252,6 +305,10 @@ final class ScreenshotController {
     }
 
     private func handle(_ command: ScreenshotKeyCommand) {
+        if launch == .movie {
+            if command == .cancel { finish() }
+            return
+        }
         switch command {
         case .cancel: finish()
         case .confirm: if active?.selection != nil { confirm() }
@@ -273,6 +330,14 @@ final class ScreenshotController {
     }
 
     // MARK: 输出
+
+    private func recordRegion() {
+        guard launch == .movie, let canvas = active, let area = canvas.selection,
+              let id = ScreenshotCapture.displayID(of: canvas.display.screen), canStart() else { return }
+        let size = canvas.bounds.size
+        finish()
+        MainActor.assumeIsolated { CaptureMovie.shared.start(id: id, area: area, screenSize: size) }
+    }
 
     func confirm() {
         guard let canvas = active, let image = canvas.renderedImage() else { return }
@@ -321,7 +386,7 @@ final class ScreenshotController {
                     self.model.recognition = RecognitionSummary(lineCount: result.isEmpty ? 0 : max(1, result.lines.count), engineNote: Self.engineNote(result), codes: result.codes, hasOverlay: false)
                 }
                 self.scheduleLayout()
-                if translate { self.translateInPlace() } else { self.openResultWindow() }
+                if translate { self.translateInPlace() } else if !result.hasBoxes { self.openResultWindow() }
             } catch {
                 guard !Task.isCancelled, let self, self.isActive, self.active === canvas else { return }
                 self.model.recognizing = false
@@ -346,7 +411,8 @@ final class ScreenshotController {
     }
 
     private func clearTranslation() {
-        overlayJob.cancel(); overlay = nil
+        overlayJob.cancel(); overlay = nil; comparing = false; sourceLines = []
+        selectedSource.removeAll(); selectedTranslation.removeAll()
         active?.translationPreview = false; active?.translatedCrop = nil
         model.hasTranslation = false; model.showingTranslation = false; model.translating = false
     }
@@ -371,6 +437,11 @@ final class ScreenshotController {
             self.model.recognizing = false; self.model.translating = false; self.model.message = message
             self.overlay = value; canvas.translationPreview = value != nil; canvas.translatedCrop = value?.image
             self.model.hasTranslation = value != nil; self.model.showingTranslation = value != nil
+            if value != nil {
+                self.sourceLines = lines
+                self.selectedSource = []; self.selectedTranslation = []
+                self.displaySide(translated: true)
+            }
             self.scheduleLayout()
         }
     }
@@ -384,9 +455,9 @@ final class ScreenshotController {
 
     private func copyRecognizedText() {
         guard let canvas = active, !model.recognizing else { return }
-        let text = overlay?.text ?? lastResult?.forSelection(on: canvas).text ?? ""
+        let text = currentText
         guard !text.isEmpty else { return }
-        NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string)     // 用户点击“复制文字”
+        CaptureClipboard.copy(text)     // 用户点击“复制文字”
         canvas.showToast(L10n.tr("screenshot.ocr.copied"))
         let dismiss = DispatchWorkItem { [weak self, weak canvas] in
             guard let self, let canvas, self.active === canvas else { return }
@@ -429,7 +500,7 @@ final class ScreenshotController {
                 let text = result.isEmpty ? (result.codes.first?.payload ?? "") : result.text
                 if text.isEmpty { message = L10n.tr("screenshot.ocr.empty") }
                 else {
-                    NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string)   // 由用户触发的“直接识字”快捷键明确要求复制
+                    CaptureClipboard.copy(text)   // 由用户触发的“直接识字”快捷键明确要求复制
                     message = result.isEmpty ? L10n.tr("screenshot.code.copied") : L10n.format("screenshot.ocr.directCopied", result.lines.count)
                     if result.fallbackReason != nil { message += " · " + L10n.tr("screenshot.ocr.usedLocal") }
                 }

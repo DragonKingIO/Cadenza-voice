@@ -1827,3 +1827,17 @@
 "shot.vision.optional" = "视觉模型识别（可选）";
 "instance.other.title" = "另一个%@仍在运行";
 "instance.other.body" = "它没有退出。两个同时运行时，每次听写都会输入两遍。请先退出另一个，再重试。";
+
+"capture.shelf" = "最近项目与剪贴板";
+"capture.collect" = "收集新复制的文本";
+"capture.privacy" = "仅本次运行，最多 1 小时、40 条、24 MB。敏感内容可能无法完全过滤。";
+"capture.exclude" = "排除应用的包标识，用英文逗号分隔";
+"capture.empty" = "从截图工具栏添加图片或文字";
+"capture.addText" = "收藏当前文字";
+"capture.addImage" = "收藏当前图片";
+"capture.added" = "已加入最近项目";
+"capture.compare" = "按住空格对照原图";
+"capture.record" = "区域录屏（无声）";
+"capture.discard" = "放弃录屏";
+"capture.failed" = "操作未完成，请检查权限和可用空间。";
+"capture.cover" = "遮盖所选文字";

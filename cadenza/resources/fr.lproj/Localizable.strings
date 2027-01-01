@@ -1828,3 +1828,17 @@
 "shot.vision.optional" = "OCR par modèle de vision (facultatif)";
 "instance.other.title" = "Une autre copie de %@ est encore ouverte";
 "instance.other.body" = "Elle ne s’est pas fermée. Avec deux copies ouvertes, chaque dictée est saisie deux fois. Quittez l’autre copie, puis réessayez.";
+
+"capture.shelf" = "Récents et presse-papiers";
+"capture.collect" = "Collecter le texte copié";
+"capture.privacy" = "Session en cours uniquement. Limites de 1 h, 40 éléments et 24 Mo. Du texte sensible peut être collecté.";
+"capture.exclude" = "Identifiants des apps exclues, séparés par des virgules";
+"capture.empty" = "Ajoutez une image ou du texte depuis la barre de capture";
+"capture.addText" = "Conserver le texte actuel";
+"capture.addImage" = "Conserver l’image actuelle";
+"capture.added" = "Ajouté aux récents";
+"capture.compare" = "Maintenez Espace pour voir l’original";
+"capture.record" = "Filmer la zone sans son";
+"capture.discard" = "Supprimer la vidéo";
+"capture.failed" = "Action inachevée. Vérifiez les autorisations et l’espace libre.";
+"capture.cover" = "Masquer la sélection";
