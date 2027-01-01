@@ -25,13 +25,13 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="cadenza/docs/branding/readme/recording.png" width="180" alt="Plush recording indicator"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · On supported Apple silicon Macs, Qwen3-ASR can use Metal for offline dictation and distinguish similar-sounding words in short Mandarin phrases from context. Intel Macs and single-thread mode use the CPU.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.15"><b>v1.3.15</b></a> · Record a silent video of a screen region while you dictate. Compare translations with the original and keep recent captures in memory. Clipboard history is off by default.
 </p>
 
 ## <img src="cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Your first dictation
 
 1. **Install.** Open the DMG, drag the app to Applications and launch it there. This preview is signed ad hoc and **is not notarized**. If macOS blocks it, verify the download came from the official release before choosing **System Settings → Privacy & Security → Open Anyway**.
-2. **Grant access.** The microphone captures speech. Accessibility lets the app insert text. Input Monitoring detects the shortcut. Only Apple’s built-in engine needs Speech Recognition permission. Screen Recording is optional for screenshots.
+2. **Grant access.** The microphone captures speech. Accessibility lets the app insert text. Input Monitoring detects the shortcut. Only Apple’s built-in engine needs Speech Recognition permission. Screen Recording is optional for screenshots and region recording.
 3. **Choose a model.** Open settings from the menu bar and download a local model that supports your language. Try it in Notes. Press <kbd>Esc</kbd> to cancel. If text doesn’t appear, copy the last result from the menu bar.
 
 ## <img src="cadenza/docs/branding/readme/pen.webp" width="32" alt=""> What you can do
@@ -55,7 +55,7 @@ Sizes are approximate. Start with SenseVoice if it covers your language. The oth
 
 ## <img src="cadenza/docs/branding/readme/lock.webp" width="32" alt=""> What leaves your Mac?
 
-- **Local recognition** keeps audio on your Mac. There is no telemetry. The app stores credentials in Keychain and keeps the latest result in memory. It saves no recordings.
+- **Local recognition** keeps audio on your Mac. There is no telemetry. The app stores credentials in Keychain and keeps the latest result in memory. It does not save dictation audio.
 - **Cloud recognition** sends audio to a provider you authorize. Vocabulary hints may go with it. Cancelling cannot recall audio already sent. You can configure a compatible local model as a fallback.
 - **Cloud polishing and translation** send recognized text to the service you choose, even when speech recognition is local. Both features are optional. Learn [what each option sends](cadenza/PRIVACY.md).
 

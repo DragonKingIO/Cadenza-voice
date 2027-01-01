@@ -25,13 +25,13 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-zh.mp4"><img src="cadenza/docs/branding/readme/recording.png" width="180" alt="毛绒录音声波"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · 支持 Metal 的 Apple 芯片 Mac 可用 GPU 运行本地 Qwen3-ASR，并结合上下文区分普通话短句里的近音词。Intel Mac 和单线程模式使用 CPU。
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.15"><b>v1.3.15</b></a> · 录制屏幕选区时也能听写，视频不含声音。截图译文可与原图对照，最近使用的图片和文字暂存在内存中。剪贴板历史默认关闭。
 </p>
 
 ## <img src="cadenza/docs/branding/readme/keys.webp" width="32" alt=""> 第一次听写
 
 1. **安装应用。** 打开 DMG，把随言拖进“应用程序”，再从那里启动。预览版使用临时签名，**尚未经过 Apple 公证**。如果 macOS 拦截，请先核对下载来源和发布页提供的校验和，再到“系统设置 → 隐私与安全性”中点“仍要打开”。
-2. **允许必要权限。** 麦克风用于录音，辅助功能用于写入文字，输入监控用于识别全局快捷键。只有选用 Apple 自带识别才需要语音识别权限，截图时才需要屏幕录制权限。
+2. **允许必要权限。** 麦克风用于录音，辅助功能用于写入文字，输入监控用于识别全局快捷键。只有选用 Apple 自带识别才需要语音识别权限，截图或录制选区时才需要屏幕录制权限。
 3. **下载模型，试说一句。** 从菜单栏打开“设置 → 语音识别 → 本地模型”，下载支持你所说语言的模型。打开备忘录试试。录音时按 <kbd>Esc</kbd> 可取消，写入失败时可从菜单栏复制上次结果。
 
 ## <img src="cadenza/docs/branding/readme/pen.webp" width="32" alt=""> 日常怎么用
@@ -55,7 +55,7 @@
 
 ## <img src="cadenza/docs/branding/readme/lock.webp" width="32" alt=""> 哪些内容会离开 Mac？
 
-- **本地识别**让录音留在 Mac 上。随言不收集使用统计，不保存录音。上次识别结果只保留在内存里，服务凭据放在系统钥匙串中。
+- **本地识别**让录音留在 Mac 上。随言不收集使用统计，不保存听写录音。上次识别结果只保留在内存里，服务凭据放在系统钥匙串中。
 - **云端识别**需要你逐家授权。服务商会收到音频，也可能收到词库提示。取消录音无法撤回已经发送的音频。云端不可用时，可以让支持当前语种的本地模型接手。
 - **云端润色和翻译**会把识别后的文字发送给所选服务，即使听写用的是本地模型。这两项功能都可选。详见[隐私说明](cadenza/PRIVACY.zh-CN.md)。
 

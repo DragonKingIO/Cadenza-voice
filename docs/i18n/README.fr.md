@@ -25,13 +25,13 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Onde en peluche pendant l’enregistrement"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · Sur les Mac compatibles équipés d’une puce Apple, Qwen3-ASR peut utiliser Metal pour la dictée hors ligne et distinguer, grâce au contexte, les mots de prononciation proche dans les phrases courtes en mandarin. Les Mac Intel et le mode monothread utilisent le processeur.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.15"><b>v1.3.15</b></a> · Enregistrez une zone de l’écran sans son tout en dictant. Comparez la traduction à l’image originale. L’historique du presse-papiers est désactivé par défaut.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Votre première dictée
 
 1. **Installez l’app.** Ouvrez le fichier DMG, faites glisser l’app dans le dossier Applications, puis lancez-la depuis ce dossier. Cette préversion porte une signature ad hoc et **n’est pas notariée**. Si macOS bloque son ouverture, vérifiez que vous l’avez téléchargée depuis la page officielle de la version avant de choisir **Réglages Système → Confidentialité et sécurité → Ouvrir quand même**.
-2. **Accordez les autorisations.** Le microphone capte votre voix. L’autorisation d’accessibilité permet à l’app d’insérer du texte. La surveillance de l’entrée permet de détecter le raccourci clavier. Seul le moteur intégré d’Apple nécessite l’autorisation de reconnaissance vocale. L’autorisation d’enregistrement de l’écran est facultative et sert aux captures d’écran.
+2. **Accordez les autorisations.** Le microphone capte votre voix. L’autorisation d’accessibilité permet à l’app d’insérer du texte. La surveillance de l’entrée permet de détecter le raccourci clavier. Seul le moteur intégré d’Apple nécessite l’autorisation de reconnaissance vocale. L’autorisation d’enregistrement de l’écran est facultative et sert aux captures et à l’enregistrement d’une zone de l’écran.
 3. **Choisissez un modèle.** Ouvrez les réglages depuis la barre des menus et téléchargez un modèle local qui prend en charge votre langue. Essayez-le dans Notes. Appuyez sur <kbd>Esc</kbd> pour annuler. Si l’insertion échoue, copiez le dernier résultat depuis la barre des menus.
 
 ## <img src="../../cadenza/docs/branding/readme/pen.webp" width="32" alt=""> Ce que vous pouvez faire
@@ -55,7 +55,7 @@ Les tailles sont approximatives. Commencez par SenseVoice s’il prend en charge
 
 ## <img src="../../cadenza/docs/branding/readme/lock.webp" width="32" alt=""> Quelles données quittent votre Mac ?
 
-Avec la reconnaissance locale, l’audio reste sur votre Mac. L’app ne collecte aucune donnée d’analyse et ne conserve pas les enregistrements. La reconnaissance dans le cloud nécessite votre autorisation pour chaque fournisseur et peut aussi transmettre des indications de vocabulaire. L’annulation ne permet pas de récupérer l’audio déjà envoyé. Les fonctions facultatives d’amélioration du texte et de traduction dans le cloud envoient le texte reconnu au service choisi, même si la reconnaissance est locale. Vos identifiants restent dans le trousseau de macOS.
+Avec la reconnaissance locale, l’audio reste sur votre Mac. L’app ne collecte aucune donnée d’analyse et ne conserve pas le son des dictées. La reconnaissance dans le cloud nécessite votre autorisation pour chaque fournisseur et peut aussi transmettre des indications de vocabulaire. L’annulation ne permet pas de récupérer l’audio déjà envoyé. Les fonctions facultatives d’amélioration du texte et de traduction dans le cloud envoient le texte reconnu au service choisi, même si la reconnaissance est locale. Vos identifiants restent dans le trousseau de macOS.
 
 **Préversion initiale.** Certaines apps ne prennent pas en charge l’insertion directe. Les champs de mot de passe sont exclus. Les huit versions autres que l’anglais et le chinois simplifié ont été traduites automatiquement et attendent une relecture par des locuteurs natifs.
 

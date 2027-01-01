@@ -15,11 +15,27 @@ Naming: **Settings → Speech** is the voice-input engine (speech to text). **Se
 
 More ways, from the menu: full screen, delayed (3 / 5 / 10 s), repeat last area, and *Screenshot and copy text* (optional second shortcut, no selection UI beyond the area).
 
+### Record a region
+
+Choose **More Capture Options → Record region (silent)** in the menu bar, select an area and confirm. Use the floating controls to pause, resume or stop. Preview the result and choose **Save** for an MP4, or discard it. Cadenza uses a temporary local video file until you save or discard the recording. An unexpected exit can leave a temporary file behind.
+
+Only the selected area is recorded. Other windows that move into it can appear in the video. The MP4 has no audio track. You can still dictate into another app while recording. Cadenza reduces video frame rate during dictation to give speech recognition priority. A change to the Dock alone does not end recording. Sleep, session changes, a change in the recorded display’s geometry, or low disk space can interrupt it.
+
+### Recents & Clipboard
+
+Keep an image or recognized text from the capture toolbar, then open **More Capture Options → Recents & Clipboard** to use it again. Entries stay in memory for up to one hour, with limits of 40 items and 24 MiB. A saved movie entry points to the file on disk. Removing it from Recents leaves the file in place.
+
+Automatic clipboard collection starts off. **Collect newly copied text** applies to the current session and does not import existing clipboard contents. You can exclude apps by bundle ID. Password managers, sensitive clipboard markers and some common secret formats are filtered, but unmarked sensitive text may still be included. Turn collection off before copying sensitive information and clear Recents to remove existing entries.
+
 ### Recognition
 
 *Recognize Text* opens an editable text window. Use **Back** to select lines on the image when positions are available. Click lines, ⌘A selects all, *Copy* copies the selection. QR and bar codes found in the area are listed with Copy / Open. *Open window* shows the selected lines, or the full result if no lines are selected.
 
+Tall images are read in overlapping sections with Apple Vision. Select recognized lines and use **Cover selected text** to hide them in the image. Review the result before sharing, especially when recognition missed a line.
+
 ### Translate a screenshot
+
+Hold Space to compare the translated image with the original, then release to return to the translation.
 
 Apple Vision and Apple translation are selected by default. No service account, API key or model selection is required. Download the language pair before going offline. Online OCR and vision models are optional. When the local-only lock is on, the app uses Apple Vision and Apple translation in place of remote services and keeps your saved selections for later. Installed PP-OCR and explicitly selected loopback models remain available.
 

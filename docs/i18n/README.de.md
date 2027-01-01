@@ -25,13 +25,13 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Plüschwelle bei der Aufnahme"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · Auf unterstützten Macs mit Apple-Chip kann Qwen3-ASR mit Metal offline diktierte Texte erkennen und in kurzen Sätzen auf Mandarin ähnlich klingende Wörter anhand des Kontexts unterscheiden. Intel-Macs und der Einzelthreadmodus verwenden die CPU.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.15"><b>v1.3.15</b></a> · Nimm einen Bildschirmbereich ohne Ton auf und diktiere dabei weiter. Vergleiche Übersetzungen mit dem Original. Der Zwischenablageverlauf ist standardmäßig deaktiviert.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Dein erstes Diktat
 
 1. **Installieren.** Öffne die DMG-Datei, ziehe die App in den Ordner „Programme“ und starte sie von dort. Diese Vorabversion ist ad hoc signiert und **nicht notarisiert**. Falls macOS die App blockiert, vergewissere dich, dass der Download aus der offiziellen Veröffentlichung stammt. Wähle erst dann **Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen**.
-2. **Zugriff erlauben.** Das Mikrofon nimmt deine Stimme auf. Über die Bedienungshilfen kann die App Text einfügen. Die Eingabeüberwachung erkennt den Tastaturkurzbefehl. Nur die integrierte Spracherkennung von Apple benötigt die Berechtigung „Spracherkennung“. Für Bildschirmfotos kannst du optional die Bildschirmaufnahme erlauben.
+2. **Zugriff erlauben.** Das Mikrofon nimmt deine Stimme auf. Über die Bedienungshilfen kann die App Text einfügen. Die Eingabeüberwachung erkennt den Tastaturkurzbefehl. Nur die integrierte Spracherkennung von Apple benötigt die Berechtigung „Spracherkennung“. Für Bildschirmfotos und Bereichsaufnahmen kannst du optional die Bildschirmaufnahme erlauben.
 3. **Modell auswählen.** Öffne die Einstellungen über die Menüleiste und lade ein lokales Modell herunter, das deine Sprache unterstützt. Probiere es in der App „Notizen“ aus. Mit <kbd>Esc</kbd> brichst du das Diktat ab. Falls das Einfügen fehlschlägt, kannst du das letzte Ergebnis über die Menüleiste kopieren.
 
 ## <img src="../../cadenza/docs/branding/readme/pen.webp" width="32" alt=""> Was du mit Cadenza machen kannst
@@ -55,7 +55,7 @@ Die Größenangaben sind Näherungswerte. Beginne mit SenseVoice, wenn es deine 
 
 ## <img src="../../cadenza/docs/branding/readme/lock.webp" width="32" alt=""> Welche Daten verlassen deinen Mac?
 
-Bei der lokalen Spracherkennung bleiben die Audiodaten auf deinem Mac. Die App erhebt keine Analysedaten und speichert keine Aufnahmen. Für die Spracherkennung in der Cloud musst du jedem Anbieter einzeln deine Zustimmung geben. Dabei können auch Hinweise aus deinem Wörterbuch übertragen werden. Bereits gesendete Audiodaten lassen sich durch einen Abbruch nicht zurückholen. Die optionale Textüberarbeitung und Übersetzung in der Cloud senden den erkannten Text an den gewählten Dienst, auch bei lokaler Spracherkennung. Deine Zugangsdaten bleiben im macOS-Schlüsselbund.
+Bei der lokalen Spracherkennung bleiben die Audiodaten auf deinem Mac. Die App erhebt keine Analysedaten und speichert keine Diktataufnahmen. Für die Spracherkennung in der Cloud musst du jedem Anbieter einzeln deine Zustimmung geben. Dabei können auch Hinweise aus deinem Wörterbuch übertragen werden. Bereits gesendete Audiodaten lassen sich durch einen Abbruch nicht zurückholen. Die optionale Textüberarbeitung und Übersetzung in der Cloud senden den erkannten Text an den gewählten Dienst, auch bei lokaler Spracherkennung. Deine Zugangsdaten bleiben im macOS-Schlüsselbund.
 
 **Frühe Vorabversion.** Einige Apps unterstützen das direkte Einfügen nicht. Passwortfelder sind ausgeschlossen. Die acht weiteren Sprachfassungen neben Englisch und vereinfachtem Chinesisch wurden maschinell übersetzt. Die Prüfung durch Muttersprachler steht noch aus.
 

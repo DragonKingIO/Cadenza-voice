@@ -25,13 +25,13 @@
 <p align="center">
   <a href="https://dragonkingio.github.io/cadenza-site/video/intro-en.mp4"><img src="../../cadenza/docs/branding/readme/recording.png" width="180" alt="Onda de peluche al grabar"></a>
   <br>
-  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.14"><b>v1.3.14</b></a> · En los Mac compatibles con chip de Apple, Qwen3-ASR puede usar Metal para el dictado sin conexión y distinguir por el contexto palabras de sonido similar en frases cortas en mandarín. Los Mac con Intel y el modo de un solo hilo usan la CPU.
+  <a href="https://github.com/DragonKingIO/Cadenza-voice/releases/tag/v1.3.15"><b>v1.3.15</b></a> · Graba una zona de la pantalla sin sonido mientras dictas. Compara la traducción con la imagen original. El historial del portapapeles está desactivado de forma predeterminada.
 </p>
 
 ## <img src="../../cadenza/docs/branding/readme/keys.webp" width="32" alt=""> Tu primer dictado
 
 1. **Instala la app.** Abre el DMG, arrastra la app a Aplicaciones y ábrela desde allí. Esta versión preliminar tiene una firma ad hoc y **no está notarizada por Apple**. Si macOS la bloquea, comprueba que la descarga procede de la versión oficial antes de elegir **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**.
-2. **Concede los permisos.** El micrófono capta tu voz. Accesibilidad permite que la app inserte texto. Monitorización de entrada detecta el atajo de teclado. Solo el motor integrado de Apple necesita el permiso de Reconocimiento de voz. El permiso de Grabación de pantalla es opcional y sirve para hacer capturas.
+2. **Concede los permisos.** El micrófono capta tu voz. Accesibilidad permite que la app inserte texto. Monitorización de entrada detecta el atajo de teclado. Solo el motor integrado de Apple necesita el permiso de Reconocimiento de voz. El permiso de Grabación de pantalla es opcional y permite hacer capturas y grabar una zona de la pantalla.
 3. **Elige un modelo.** Abre los ajustes desde la barra de menús y descarga un modelo local compatible con tu idioma. Pruébalo en Notas. Pulsa <kbd>Esc</kbd> para cancelar. Si no se inserta el texto, copia el último resultado desde la barra de menús.
 
 ## <img src="../../cadenza/docs/branding/readme/pen.webp" width="32" alt=""> Qué puedes hacer
@@ -55,7 +55,7 @@ Los tamaños son aproximados. Empieza con SenseVoice si es compatible con tu idi
 
 ## <img src="../../cadenza/docs/branding/readme/lock.webp" width="32" alt=""> ¿Qué datos salen de tu Mac?
 
-Con el reconocimiento local, el audio permanece en tu Mac. La app no recopila datos de análisis ni guarda grabaciones. El reconocimiento en la nube requiere tu autorización para cada proveedor y también puede enviar sugerencias de vocabulario. Cancelar el dictado no permite retirar el audio que ya se ha enviado. Las funciones opcionales de mejora del texto y traducción en la nube envían el texto reconocido al servicio elegido, incluso si usas el reconocimiento local. Las credenciales permanecen en el llavero de macOS.
+Con el reconocimiento local, el audio permanece en tu Mac. La app no recopila datos de análisis ni guarda el audio del dictado. El reconocimiento en la nube requiere tu autorización para cada proveedor y también puede enviar sugerencias de vocabulario. Cancelar el dictado no permite retirar el audio que ya se ha enviado. Las funciones opcionales de mejora del texto y traducción en la nube envían el texto reconocido al servicio elegido, incluso si usas el reconocimiento local. Las credenciales permanecen en el llavero de macOS.
 
 **Versión preliminar en fase inicial.** Algunas apps no admiten la inserción directa de texto. Los campos de contraseña quedan excluidos. Las traducciones a los ocho idiomas adicionales al inglés y al chino simplificado se han generado automáticamente y están pendientes de revisión por hablantes nativos.
 
