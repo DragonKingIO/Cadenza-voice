@@ -75,7 +75,7 @@ struct CaptureShelfBuffer {
     private var reading = false
     private var saving: Task<Void, Never>?
     func keep(_ image: CGImage, notify: @escaping (Bool) -> Void) {
-        guard saving == nil else { return }
+        guard saving == nil else { notify(false); return }
         saving = Task {
             do { try await CapturePriority.yieldToVoice() }
             catch { return }

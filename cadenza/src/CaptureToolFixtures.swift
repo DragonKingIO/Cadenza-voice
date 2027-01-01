@@ -60,6 +60,15 @@ enum CaptureToolFixtures {
         }
         check("Defer image work during dictation", (try? yielded?.get()) == true)
         MainActor.assumeIsolated {
+            let shelf = CaptureShelf()
+            let image = ScreenshotFixtures.textImage("Sample")
+            var secondSave: Bool?
+            shelf.keep(image) { _ in }
+            shelf.keep(image) { secondSave = $0 }
+            check("A second image request gets feedback while the first is pending", secondSave == false)
+            shelf.clear()
+        }
+        MainActor.assumeIsolated {
             let player = AVPlayer()
             let actions = NSView()
             let preview = MoviePreviewPane(player: player, actions: actions)
