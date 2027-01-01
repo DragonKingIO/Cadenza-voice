@@ -139,10 +139,10 @@ enum StatusPanelFixtures {
         let movie = choose("screenshot.more", -2)
         check("Region recording waits for the panel to disappear", sent.isEmpty && deferredCapture != nil && !movie.1)
         deferredCapture?()
-        check("Region recording uses the capture action", sent.count == 1 && movie.0?.action == NSSelectorFromString("startScreenshotMovie"))
+        check("Region recording uses the capture action", sent.count == 1 && movie.0?.action == #selector(AppDelegate.startScreenshotMovie))
         controller.afterLeaving = { $0() }
         let shelf = choose("screenshot.more", -1)
-        check("Recents opens from the capture submenu", sent.count == 1 && !shelf.1 && shelf.0?.action == NSSelectorFromString("showCaptureShelf"))
+        check("Recents opens from the capture submenu", sent.count == 1 && !shelf.1 && shelf.0?.action == #selector(AppDelegate.showCaptureShelf))
         let more2 = choose("screenshot.more", 0)
         check("a capture from the pill closes the panel before it starts", sent.count == 1 && more2.0?.action == NSSelectorFromString("startFullScreenshot") && !more2.1)
 

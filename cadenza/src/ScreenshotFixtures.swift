@@ -994,8 +994,8 @@ enum ScreenshotFixtures {
         c("状态栏菜单：有截图项并显示快捷键", item != nil && item?.subtitleText == "⌃⇧A" && item?.isEnabled == true)
         let more = menu.items.first { $0.identifier?.rawValue == "screenshot.more" }?.submenu
         c("状态栏菜单：更多截图方式含全屏、延时 3/5/10 秒、重复上次区域、直接识字", more?.items.contains { $0.identifier?.rawValue == "screenshot.full" } == true && more?.items.first { $0.identifier?.rawValue == "screenshot.delay" }?.submenu?.items.map(\.tag) == [3, 5, 10] && more?.items.contains { $0.identifier?.rawValue == "screenshot.repeat" } == true && more?.items.first { $0.identifier?.rawValue == "screenshot.ocr" }?.subtitleText == "⌃⇧S")
-        c("Status menu opens local recents", more?.items.first { $0.identifier?.rawValue == "screenshot.shelf" }?.action == NSSelectorFromString("showCaptureShelf"))
-        c("Status menu opens silent recording selection", more?.items.first { $0.identifier?.rawValue == "screenshot.movie" }?.action == NSSelectorFromString("startRegionMovie"))
+        c("Status menu opens local recents", more?.items.first { $0.identifier?.rawValue == "screenshot.shelf" }?.action == #selector(AppDelegate.showCaptureShelf))
+        c("Status menu opens silent recording selection", more?.items.first { $0.identifier?.rawValue == "screenshot.movie" }?.action == #selector(AppDelegate.startScreenshotMovie))
         c("状态栏菜单：截图并翻译可直达框选", more?.items.first { $0.identifier?.rawValue == "screenshot.translate" }?.action == NSSelectorFromString("startScreenshotTranslation"))
         c("状态栏菜单：没有贴图时不显示贴图菜单", !menu.items.contains { $0.identifier?.rawValue == "pins" })
         snapshot.pinCount = 2; snapshot.pinsClickThrough = true

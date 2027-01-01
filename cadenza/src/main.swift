@@ -6,8 +6,10 @@ import Speech
 
 // A translated copy can retry Vision locally in this executable's native slice.
 // Exit before permission probes, data directory setup, or application startup.
-if CommandLine.arguments.count == 2, CommandLine.arguments[1] == "--native-vision-stdin" {
-    DispatchQueue.global(qos: .userInitiated).async { exit(NativeVisionRetry.runChild()) }
+if CommandLine.arguments.count == 2,
+   [NativeVisionRetry.standardFlag, NativeVisionRetry.recoveryFlag].contains(CommandLine.arguments[1]) {
+    let pass: VisionOCREngine.Pass = CommandLine.arguments[1] == NativeVisionRetry.recoveryFlag ? .recovery : .standard
+    DispatchQueue.global(qos: .userInitiated).async { exit(NativeVisionRetry.runChild(pass: pass)) }
     dispatchMain()
 }
 

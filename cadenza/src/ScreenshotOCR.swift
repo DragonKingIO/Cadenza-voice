@@ -187,8 +187,8 @@ struct VisionOCREngine: OCREngine {
     }
 
     // Also used by the existing native helper when the parent runs under Rosetta.
-    static func readLines(_ image: CGImage) throws -> [OCRLine] {
-        try readLines(image, using: request(for: .standard))
+    static func readLines(_ image: CGImage, pass: Pass) throws -> [OCRLine] {
+        try readLines(image, using: request(for: pass))
     }
 
     private static func readLines(_ image: CGImage, using request: VNRecognizeTextRequest) throws -> [OCRLine] {
@@ -207,7 +207,7 @@ struct VisionOCREngine: OCREngine {
                 DispatchQueue.global(qos: .userInitiated).async {
                     let request = work.request
                     do {
-                        let native = pass == .standard ? NativeVisionRetry.retry(image) : nil
+                        let native = NativeVisionRetry.retry(image, pass: pass)
                         let lines = try native ?? readLines(image, using: request)
                         let joined = OCRLayout.join(lines)
                         continuation.resume(returning: OCRResult(text: joined.text, lines: joined.ordered, engine: "vision"))

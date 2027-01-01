@@ -17,7 +17,10 @@ enum NativeVisionRetry {
         let box: CGRect
     }
 
-    static func retry(_ image: CGImage) -> [OCRLine]? {
+    static let standardFlag = "--native-vision-stdin"
+    static let recoveryFlag = "--native-vision-recovery-stdin"
+
+    static func retry(_ image: CGImage, pass: VisionOCREngine.Pass) -> [OCRLine]? {
         #if arch(x86_64)
         var translated: Int32 = 0
         var size = MemoryLayout<Int32>.size
@@ -48,7 +51,7 @@ enum NativeVisionRetry {
 
         let child = Process()
         child.executableURL = URL(fileURLWithPath: "/usr/bin/arch")
-        child.arguments = ["-arm64", executable.path, "--native-vision-stdin"]
+        child.arguments = ["-arm64", executable.path, pass == .recovery ? recoveryFlag : standardFlag]
         child.standardInput = input.fileHandleForReading
         child.standardOutput = output.fileHandleForWriting
         child.standardError = FileHandle.nullDevice
@@ -79,7 +82,7 @@ enum NativeVisionRetry {
         #endif
     }
 
-    static func runChild() -> Int32 {
+    static func runChild(pass: VisionOCREngine.Pass) -> Int32 {
         #if arch(arm64)
         let deadline = DispatchTime.now() + budget
         guard prepare(STDIN_FILENO, writing: false), prepare(STDOUT_FILENO, writing: true),
@@ -96,7 +99,7 @@ enum NativeVisionRetry {
               image.width == width, image.height == height,
               CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete else { return 1 }
         do {
-            let lines = try VisionOCREngine.readLines(image)
+            let lines = try VisionOCREngine.readLines(image, pass: pass)
             let result = try JSONEncoder().encode(lines.map { WireLine(text: $0.text, box: $0.box) })
             guard result.count <= outputLimit,
                   send(result, to: STDOUT_FILENO, until: deadline) else { return 1 }
